@@ -3,91 +3,19 @@ import * as T from 'three';
 import { DIRS, MAX_PROXIES } from '../core/rules';
 import type { BattleEvent } from '../core/types';
 import type { World } from '../core/world';
-import { bake, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
+import { instance, p, setAt } from './kit';
+import { createHull, createTurret } from './tank-models';
 
-const tankColors = [p.friendly, p.scout, p.gunner, p.heavy];
-const tankWidths = [0.86, 0.7, 0.82, 0.92],
-  tankDepths = [0.91, 0.77, 0.87, 0.94],
-  tankHeights = [0.25, 0.2, 0.24, 0.3];
+export { createHull, createTurret } from './tank-models';
+
+/** Same two instanced batches per archetype; satin paint is shared by all tank parts. */
+const tankPaint = new T.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.64,
+  metalness: 0,
+});
 /** Instance capacity per archetype: every tank in the largest stress fixture. */
 const CAPACITY = MAX_PROXIES + 1;
-
-export function createHull(kind: number) {
-  const w = tankWidths[kind],
-    d = tankDepths[kind],
-    h = tankHeights[kind],
-    c = tankColors[kind];
-  const parts: Part[] = [];
-  for (const side of [-1, 1]) {
-    const x = side * (w / 2 - 0.1);
-    parts.push(
-      part(0.2, 0.21, d, x, 0.125, 0, p.track, 0.075),
-      part(0.12, 0.14, d * 0.71, x + side * 0.058, 0.125, 0, p.steelDark, 0.035),
-    );
-    for (const z of [-d * 0.25, 0, d * 0.25])
-      parts.push(
-        cylinder(0.066, 0.066, 0.028, x + side * 0.13, 0.125, z, p.steel, 8, 0, Math.PI / 2),
-      );
-    for (const z of [-0.3, -0.15, 0, 0.15, 0.3])
-      parts.push(part(0.17, 0.025, 0.042, x, 0.236, z, p.steelDark, 0.008));
-  }
-  parts.push(
-    part(w * 0.79, h, d * 0.84, 0, 0.2 + h / 2, 0, c, 0.065),
-    part(w * 0.65, 0.048, d * 0.66, 0, 0.225 + h, 0, c, 0.023),
-  );
-  parts.push(
-    part(w * 0.45, 0.036, 0.066, 0, 0.251 + h, d * 0.22, kind === 0 ? p.gold : p.enemy, 0.012),
-  );
-  if (kind === 3)
-    for (const side of [-1, 1])
-      parts.push(part(0.16, 0.1, 0.34, side * 0.31, 0.35, 0.03, p.track, 0.035));
-  return bake(parts);
-}
-export function createTurret(kind: number) {
-  const c = tankColors[kind],
-    w = tankWidths[kind];
-  const y = 0.24 + tankHeights[kind],
-    r = kind === 3 ? 0.29 : kind === 1 ? 0.2 : 0.25,
-    len = kind === 2 ? 0.36 : kind === 1 ? 0.23 : 0.27;
-  const parts: Part[] = [
-    cylinder(r * 0.9, r, 0.065, 0, y + 0.012, 0, p.track, 14),
-    part(w * 0.59, 0.16, 0.43, 0, y + 0.1, -0.015, c, 0.075),
-    cylinder(0.061, 0.068, len, 0, y + 0.105, -0.2 - len / 2, c, 10, Math.PI / 2),
-    cylinder(0.083, 0.083, 0.085, 0, y + 0.105, -0.2 - len, p.track, 12, Math.PI / 2),
-    cylinder(0.055, 0.055, 0.005, 0, y + 0.105, -0.245 - len, p.ink, 12, Math.PI / 2),
-  ];
-  parts.push(
-    cylinder(
-      0.095,
-      0.095,
-      0.018,
-      0,
-      y + 0.19,
-      0.025,
-      p.cream,
-      kind === 1 ? 3 : kind === 3 ? 6 : 16,
-    ),
-  );
-  if (kind === 2) {
-    parts.push(
-      part(0.065, 0.018, 0.027, -0.02, y + 0.204, 0.02, p.ink, 0.006),
-      part(0.027, 0.018, 0.065, 0.023, y + 0.204, 0.001, p.ink, 0.006),
-    );
-  } else
-    parts.push(
-      cylinder(
-        0.045,
-        0.045,
-        0.02,
-        0,
-        y + 0.204,
-        0.025,
-        kind === 0 ? p.friendlyDark : p.ink,
-        kind === 1 ? 3 : kind === 3 ? 6 : 12,
-      ),
-    );
-  return bake(parts);
-}
 
 type Pose = { x: number; z: number; angle: number };
 
@@ -103,8 +31,8 @@ export class TankLayer {
   constructor(scene: T.Scene) {
     for (let i = 0; i < 4; i++) {
       this.meshes.push({
-        hull: instance(scene, createHull(i), colorMat, CAPACITY, true),
-        turret: instance(scene, createTurret(i), colorMat, CAPACITY, true),
+        hull: instance(scene, createHull(i), tankPaint, CAPACITY, true),
+        turret: instance(scene, createTurret(i), tankPaint, CAPACITY, true),
       });
     }
     const shadowGeom = new T.CircleGeometry(0.48, 20);
