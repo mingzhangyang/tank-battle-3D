@@ -18,6 +18,8 @@ export class Input {
     window.addEventListener(
       'keydown',
       (e) => {
+        // Preserve native keyboard navigation and scrolling in modal menus.
+        if (document.querySelector('dialog[open]')) return;
         if (
           e.target instanceof HTMLElement &&
           e.target.closest('input,select,button,textarea,a,[contenteditable]')

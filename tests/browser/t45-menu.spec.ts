@@ -67,3 +67,20 @@ test('front and settings fit small and short viewports with reduced motion', asy
     await page.locator('#settings-done').click();
   }
 });
+
+test('arrow keys scroll the field guide while its heading has focus', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 400 });
+  await page.goto('/');
+  const canvas = page.locator('#battle');
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await page.locator('#show-stages').click();
+  const guide = page.locator('#front-menu');
+  const heading = page.locator('#guide-title');
+  await expect(heading).toBeFocused();
+  expect(await guide.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await guide.evaluate((el) => (el.scrollTop = 0));
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => guide.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect(heading).toBeFocused();
+  await expect(canvas).toHaveAttribute('data-tick', '0');
+});

@@ -1,8 +1,11 @@
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
+import { prepareCapture } from '../src/app/capture-world';
+import { DIRS } from '../src/core/rules';
 import { FIXTURE_SEED } from '../src/core/fixture';
 import { World } from '../src/core/world';
 import { createHull, createTurret, TankLayer } from '../src/render/tanks';
+import { View } from '../src/render/view';
 
 describe('T4.1 tank production geometry', () => {
   it('keeps each archetype within its art budget with finite coloured vertices', () => {
@@ -63,5 +66,31 @@ describe('T4.1 tank production geometry', () => {
       mesh.geometry.dispose();
       mesh.dispose();
     }
+  });
+});
+
+describe('T4.5 vehicle capture facing', () => {
+  it('faces all four tank fronts toward the camera, sides across it, and rears away', () => {
+    // The View constructor only sets renderer properties; no WebGL context is needed.
+    const view = new View(new T.Scene(), {} as T.WebGLRenderer, 6.5, 6.5);
+    const towardCamera = view.camera.getWorldDirection(new T.Vector3()).negate();
+    for (const scenario of ['front', 'side', 'rear']) {
+      const world = new World(FIXTURE_SEED, 0, { rules: 'campaign' });
+      expect(prepareCapture(world, scenario, () => {})).toBe('still');
+      expect(world.tanks.map((tank) => tank.kind)).toEqual([0, 1, 2, 3]);
+      for (const tank of world.tanks) {
+        const [dx, dz] = DIRS[tank.dir];
+        const facing = new T.Vector3(dx, 0, dz).dot(towardCamera);
+        if (scenario === 'front') expect(facing).toBeGreaterThan(0);
+        else if (scenario === 'rear') expect(facing).toBeLessThan(0);
+        else expect(facing).toBeCloseTo(0);
+      }
+    }
+  });
+
+  it('preserves the opposing player and enemy directions in the combat fixture', () => {
+    const world = new World(FIXTURE_SEED, 0, { rules: 'campaign' });
+    expect(prepareCapture(world, 'combat', () => {})).toBe('still');
+    expect(world.tanks.map((tank) => tank.dir)).toEqual([0, 2, 2, 2]);
   });
 });
