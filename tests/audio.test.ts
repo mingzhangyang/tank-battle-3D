@@ -9,7 +9,7 @@ import { World } from '../src/core/world';
 
 function output() {
   return {
-    ready: true,
+    ready: true as boolean,
     now: 1,
     resume: vi.fn(async () => {}),
     levels: vi.fn(),
