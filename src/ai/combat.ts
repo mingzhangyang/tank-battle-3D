@@ -20,16 +20,10 @@ function clearLeg(from: Point, to: Point, occupied: readonly Point[]) {
 }
 
 /** Check the same x-then-z cardinal movement used by the controller. */
-function reachable(
-  map: TileGrid,
-  from: Point,
-  to: Point,
-  occupied: readonly Point[],
-  speed: number,
-) {
+function reachable(map: TileGrid, from: Point, to: Point, tanks: readonly Point[], speed: number) {
   const corner = { x: to.x, z: from.z };
   for (const [a, b] of [[from, corner], [corner, to]]) {
-    if (!clearLeg(a, b, occupied)) return false;
+    if (!clearLeg(a, b, tanks)) return false;
     const distance = Math.hypot(b.x - a.x, b.z - a.z);
     const step = speed / HZ;
     for (let d = Math.min(step, distance); ; d = Math.min(d + step, distance)) {
@@ -71,8 +65,9 @@ export function route(
       const x = here.x + dx,
         z = here.z + dz,
         next = Math.floor(z) * map.width + Math.floor(x);
-      if (blocked(map, x, z) || parent[next] !== -1 || !clearLeg(here, { x, z }, occupied))
+      if (blocked(map, x, z) || parent[next] !== -1 || !clearLeg(here, { x, z }, occupied)) {
         continue;
+      }
       parent[next] = n;
       queue.push(next);
     }
@@ -109,11 +104,10 @@ function firingPoint(
   const candidates = [here];
   if (Math.abs(target.z - here.z) <= 0.5) candidates.push({ x: here.x, z: target.z });
   if (Math.abs(target.x - here.x) <= 0.5) candidates.push({ x: target.x, z: here.z });
-  return (
-    candidates.find(
-      (p) => aim(p, target, map, base) !== null && reachable(map, here, p, occupied, speed),
-    ) ?? null
-  );
+  const candidate = candidates.find((p) => {
+    return aim(p, target, map, base) !== null && reachable(map, here, p, occupied, speed);
+  });
+  return candidate ?? null;
 }
 
 export class CombatAI implements TankController {
@@ -162,14 +156,15 @@ export class CombatAI implements TankController {
       if (ctx.tick < brain.replanAt) return;
       const occupied = ctx.tanks.filter((t) => t !== tank);
       const speed = SPEEDS[tank.kind];
-      const firing = (p: Point) =>
-        firingPoint(p, target, ctx.map, target === base, occupied, speed);
+      const firing = (p: Point) => {
+        return firingPoint(p, target, ctx.map, target === base, occupied, speed);
+      };
       if (offCenter) {
         // A failed move may leave us in a cell whose center is occupied. Recover
         // to a reachable center instead of repeatedly attempting the same blocked move.
         const candidates = [here, ...DIRS.map(([x, z]) => ({ x: here.x + x, z: here.z + z }))];
-        brain.waypoint =
-          candidates.find((p) => reachable(ctx.map, tank, p, occupied, speed)) ?? null;
+        const recovery = candidates.find((p) => reachable(ctx.map, tank, p, occupied, speed));
+        brain.waypoint = recovery ?? null;
         if (!brain.waypoint) {
           // If x-first is blocked, try the z leg first and replan from there.
           for (const p of candidates) {
