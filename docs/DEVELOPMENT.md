@@ -31,22 +31,24 @@ Core loop: choose stage → defend base → defeat incoming waves → earn score
 | Testing | Vitest for core rules, Playwright for browser/viewport smoke and input; visual reference captures; local validation before PR |
 | Delivery | Static Assets, hashed bundles, lazy-loaded audio; PWA after base gameplay; no server for V1 |
 
-Recommended module boundaries (initial scaffold, not existing files):
+Recommended module boundaries. Status after the pre-T2 structural refactor: ✅ exists, ◐ partial, ○ planned.
 
 ```
 src/
-  core/          # types, tick, commands, RNG, entities, collision, damage
-  maps/          # schema, validation, loading, navigation grid
-  ai/            # behavior state machines, path planning, decisions
-  render/        # scene, camera, tank factory, tiles, effects, quality
-  input/         # keyboard, touch, gamepad, action state
-  audio/         # sound pools, mixer, mute and unlock
-  ui/            # screen routing, HUD, settings, accessibility
-  app/           # game orchestration, saves, pause and lifecycle
-  assets/        # optimized original runtime assets
-tests/           # deterministic fixtures, browser and perf scripts
-art/             # design source and concepts, not bundled by default
+  core/          ✅ types (Tank.team), rules, rng, clock, collision, fixture (seed + scripted command), world
+  maps/          ◐ schema, meadow map, loader + minimal validator, per-World mutable TileGrid; navigation grid T3
+  ai/            ◐ TankController interface + T1 ProxyWander; state machines and path planning T3
+  render/        ✅ battlefield (composition), view (camera/lights), quality, terrain (per-tile re-layout), tanks, projectiles, effects, kit
+  input/         ◐ keyboard + touch action state; gamepad later
+  audio/         ○ sound pools, mixer, mute and unlock (T4)
+  ui/            ◐ HUD/overlay/lab DOM bindings; screen routing, settings, accessibility later
+  app/           ◐ game loop, pause and lifecycle, adaptive quality, benchmark lab; saves later
+  assets/        ○ optimized original runtime assets (T4)
+tests/           deterministic golden fixtures, unit, browser and perf scripts
+art/             design source and concepts, not bundled by default
 ```
+
+The World owns its map: `new World(seed, proxies, { map, controller })` loads a fresh `TileGrid` from a `MapDefinition`, so edits (e.g. quarter-brick destruction) never leak between worlds; `TileGrid.version` lets the renderer and future navigation react to changes. Enemy behaviour is a replaceable `TankController` invoked in stable tank order from `World.step`. `FIXTURE_SEED` in `src/core/fixture.ts` is the only copy of the fixture seed. `tests/golden.test.ts` holds bit-exact digests of the 6/19/49-proxy fixtures recorded before the refactor; a structural change must never regenerate them.
 
 Data flow: input → command queue → fixed-tick simulation → immutable render snapshot / events → 3D render + sound + HUD. Rendering must not mutate gameplay state. A render-disabled simulation can replay a seeded command log. Pausing freezes simulation; returning to foreground must not simulate a long hidden interval. Own the event/asset lifecycle; dispose GPU resources and listeners, and handle WebGL context loss with recovery or a restart message.
 

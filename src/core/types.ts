@@ -1,0 +1,21 @@
+import type { HitKind } from '../maps/schema';
+
+/** Which side a tank fights for. Behaviour that differs for the player must key off this. */
+export type Team = 'player' | 'enemy';
+export type Tank = {
+  id: number;
+  team: Team;
+  x: number;
+  z: number;
+  /** Cardinal direction index into DIRS. */
+  dir: number;
+  /** Visual/archetype index: 0 Mint (player), 1 Pip, 2 Bolt, 3 Bastion. */
+  kind: number;
+  cooldown: number;
+};
+export type Projectile = { id: number; x: number; z: number; dir: number };
+export type BattleEvent =
+  | { type: 'fire'; x: number; z: number; tankId: number; dir: number }
+  | { type: 'impact'; x: number; z: number; kind: HitKind };
+export type Command = { direction: number | null; fire: boolean };
+export type Hit = { t: number; kind: HitKind; x: number; z: number };
