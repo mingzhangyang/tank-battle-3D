@@ -3,6 +3,7 @@ import * as T from 'three';
 import type { BattleEvent } from '../core/types';
 import type { World } from '../core/world';
 import type { TileGrid } from '../maps/grid';
+import { CampaignMarkers } from './campaign';
 import { Effects } from './effects';
 import { ProjectileLayer } from './projectiles';
 import type { Tier } from './quality';
@@ -19,6 +20,7 @@ export class Battlefield {
   private tanks: TankLayer;
   private projectiles: ProjectileLayer;
   private effects: Effects;
+  private markers: CampaignMarkers;
   readonly stage: Stage;
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   constructor(canvas: HTMLCanvasElement, map: TileGrid) {
@@ -36,6 +38,7 @@ export class Battlefield {
     this.tanks = new TankLayer(this.scene);
     this.projectiles = new ProjectileLayer(this.scene);
     this.effects = new Effects(this.scene);
+    this.markers = new CampaignMarkers(this.scene);
     this.setQuality('balanced');
     this.reset();
   }
@@ -67,6 +70,7 @@ export class Battlefield {
     this.tanks.render(world, alpha, dt, reduced);
     this.projectiles.render(world, alpha);
     this.effects.render(dt, this.view.currentTier, reduced);
+    this.markers.render(world);
     this.renderer.render(this.scene, this.view.camera);
   }
   get particleCount() {

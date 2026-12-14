@@ -435,3 +435,20 @@ a {
     transform: none;
   }
 }
+
+/* The campaign and laboratory use the same HUD, with mutually exclusive counters. */
+.hud[data-mode='campaign'] .training-stat,
+.hud[data-mode='training'] .campaign-stat {
+  display: none;
+}
+.hud[data-mode='campaign'] {
+  flex-wrap: wrap;
+  column-gap: clamp(8px, 2.4vw, 30px);
+  row-gap: 4px;
+}
+.hud .campaign-note {
+  flex-basis: 100%;
+  white-space: normal;
+  font-size: 11px;
+  color: var(--muted);
+}

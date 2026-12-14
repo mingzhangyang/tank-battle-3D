@@ -23,11 +23,10 @@ TypeScript + Vite + Three.js; WebGL 2 first. A deterministic 2D simulation drive
 
 ## Status
 
-**T2 implementation candidate.** The playable sandbox now has quarter-brick destruction,
-terrain collision, explicit spawn positions and enemy-only depot damage. Tank damage, real AI,
-and the campaign remain T3. T1 physical-device and visual acceptance are still pending; the
-owner authorized starting T2 without claiming those gates passed. See
-[T2 validation](docs/T2_VALIDATION.md).
+**T3 implementation candidate.** Three playable campaign boards, enemy AI, tank damage,
+three lives, respawn protection, waves, scoring, pickups and stage progression. The T1 fixed
+laboratory remains separate. T1 physical-device and visual gates are still pending.
+See [T3 validation](docs/T3_VALIDATION.md).
 
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the current shipped look is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 

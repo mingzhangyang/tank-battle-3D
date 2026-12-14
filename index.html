@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#F4E9D5" />
-    <title>Pocket Battlefield — T2 training ground</title>
+    <title>Pocket Battlefield — Campaign</title>
   </head>
   <body>
     <main class="shell">
       <header class="masthead">
         <div>
           <div class="eyebrow">POCKET BATTLEFIELD <span>· 01</span></div>
-          <h1>Meadow Depot<span>.</span></h1>
+          <h1><b id="stage-name">Meadow Depot</b><span>.</span></h1>
         </div>
         <div class="actions">
           <label class="quality"
@@ -26,17 +26,21 @@
           ><button id="restart" type="button">Reset</button>
         </div>
       </header>
-      <section class="arena" aria-label="Training ground">
-        <div class="hud">
+      <section class="arena" aria-label="Battlefield">
+        <div class="hud" id="hud" data-mode="campaign">
           <div><span>BASE HP</span><strong id="base-health">3/3</strong></div>
-          <div><span>SHOTS</span><strong id="shots">000</strong></div>
-          <div><span>ALL BRICK HITS</span><strong id="hits">000</strong></div>
+          <div class="campaign-stat"><span>LIVES</span><strong id="lives">3</strong></div>
+          <div class="campaign-stat"><span>ENEMIES</span><strong id="enemies">12</strong></div>
+          <div class="campaign-stat"><span>SCORE</span><strong id="score">0000</strong></div>
+          <div class="training-stat"><span>SHOTS</span><strong id="shots">000</strong></div>
+          <div class="training-stat"><span>ALL BRICK HITS</span><strong id="hits">000</strong></div>
           <div class="hud-right"><span>GRAPHICS</span><strong id="stats">—</strong></div>
+          <div class="campaign-stat campaign-note" id="campaign-note" role="status">Wave 1/3</div>
         </div>
         <div class="viewport" id="viewport">
           <canvas
             id="battle"
-            aria-label="Three-dimensional miniature tank training ground"
+            aria-label="Three-dimensional miniature tank battlefield"
           ></canvas>
           <div class="overlay" id="overlay" hidden>
             <div>
@@ -45,7 +49,7 @@
               <button id="resume" type="button">Resume</button>
             </div>
           </div>
-          <div class="corner-label">MEADOW DEPOT <span> / </span> T2 SANDBOX</div>
+          <div class="corner-label"><span id="stage-label">STAGE 1 / 3</span></div>
         </div>
         <div class="controls">
           <div class="dpad" aria-label="Movement">
@@ -56,13 +60,13 @@
           </div>
           <div class="control-legend">
             <strong>Move. Aim. Fire.</strong><span>WASD / arrows · Space</span
-            ><span>Break brick walls; protect the depot. Tank damage comes in T3.</span>
+            ><span>Defend the depot, defeat every enemy and collect upgrades.</span>
           </div>
           <button id="fire" class="fire" aria-label="Fire" type="button">FIRE</button>
         </div>
       </section>
       <footer>
-        <span>FIELD NOTES / T2 · Original procedural 3D art</span
+        <span>FIELD NOTES / T3 · Original procedural 3D art</span
         ><a href="?benchmark=1&quality=balanced">Performance laboratory</a>
       </footer>
       <section id="lab" class="lab" hidden aria-label="Performance laboratory">

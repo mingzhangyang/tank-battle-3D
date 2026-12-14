@@ -1,5 +1,8 @@
 // DOM/HUD bindings. The only module that writes game status into the page.
 import { BASE_MAX_HP, type World } from '../core/world';
+import type { Campaign } from '../core/campaign';
+import { PICKUP_LABELS } from '../core/pickups';
+import { STAGES } from '../maps/campaign';
 import type { Tier } from '../render/quality';
 
 function el<T extends HTMLElement>(id: string) {
@@ -28,6 +31,13 @@ export class Hud {
   private shots = el('shots');
   private hits = el('hits');
   private base = el('base-health');
+  private hud = el('hud');
+  private lives = el('lives');
+  private score = el('score');
+  private enemies = el('enemies');
+  private stageName = el('stage-name');
+  private stageLabel = el('stage-label');
+  private note = el('campaign-note');
   private stats = el('stats');
   private labStatus = el('lab-status');
   private report = el('report');
@@ -46,6 +56,28 @@ export class Hud {
     this.shots.textContent = String(world.playerShots).padStart(3, '0');
     this.hits.textContent = String(world.brickHits).padStart(3, '0');
     this.base.textContent = world.rules === 'training' ? '—' : world.baseHp + '/' + BASE_MAX_HP;
+    const campaign = world.campaign;
+    this.hud.dataset.mode = campaign ? 'campaign' : 'training';
+    const name = STAGES[campaign?.stage ?? 0].name;
+    if (this.stageName.textContent !== name) this.stageName.textContent = name;
+    this.stageLabel.textContent = campaign
+      ? 'STAGE ' + (campaign.stage + 1) + ' / ' + STAGES.length
+      : 'T1 FIXED FIXTURE';
+    if (campaign) {
+      this.lives.textContent = String(campaign.lives);
+      this.score.textContent = String(campaign.score).padStart(4, '0');
+      this.enemies.textContent = String(campaign.remaining);
+      const active = campaign.pickups.active;
+      const notes = ['Wave ' + campaign.wave + '/3'];
+      if (campaign.respawnAt !== null) notes.push('Respawning');
+      else if (campaign.warning) notes.push('Enemy arriving');
+      if (active) notes.push('Pickup: ' + PICKUP_LABELS[active.kind]);
+      if (campaign.pickups.rapidUntil > world.tick) notes.push('Rapid fire');
+      if (campaign.pickups.baseShieldUntil > world.tick) notes.push('Depot shield');
+      const message = notes.join(' · ');
+      if (this.note.textContent !== message) this.note.textContent = message;
+    }
+    this.canvas.dataset.playerShots = String(world.playerShots);
     this.canvas.dataset.tick = String(world.tick);
     this.canvas.dataset.playerX = player.x.toFixed(3);
     this.canvas.dataset.playerZ = player.z.toFixed(3);
@@ -61,6 +93,17 @@ export class Hud {
     this.resume.textContent = 'Resume';
     if (value) this.resume.focus();
     else this.canvas.focus({ preventScroll: true });
+  }
+  showResult(campaign: Campaign) {
+    const cleared = campaign.status === 'cleared';
+    const final = campaign.stage + 1 === STAGES.length;
+    this.pause.textContent = 'Pause';
+    this.pause.setAttribute('aria-pressed', 'true');
+    this.overlay.hidden = false;
+    this.overlayTitle.textContent = cleared ? (final ? 'Campaign complete' : 'Stage cleared') : 'Mission lost';
+    this.overlayText.textContent = 'Score ' + campaign.score + ' · Lives ' + campaign.lives;
+    this.resume.textContent = cleared && !final ? 'Next stage' : 'Play again';
+    this.resume.focus();
   }
   showFailure(title: string, message: string) {
     this.overlay.hidden = false;
