@@ -82,3 +82,43 @@ describe('map schema, loader and per-World grids', () => {
     expect(w.tanks.slice(1).every((t) => t.team === 'enemy')).toBe(true);
   });
 });
+
+describe('T2 map data', () => {
+  it('rejects duplicate bases, invalid masks, path indices and overlapping spawns', () => {
+    expect(validateMap(withRows(['A............', ...MEADOW.rows.slice(1)]))).toContain(
+      'map must have exactly one base tile A',
+    );
+    expect(validateMap({ ...MEADOW, brickMasks: [{ x: 0, z: 0, mask: 1 }] })).toContain(
+      'invalid brick mask entry',
+    );
+    expect(validateMap({ ...MEADOW, brickMasks: [{ x: 2, z: 1, mask: 16 }] })).toContain(
+      'invalid brick mask entry',
+    );
+    expect(validateMap({ ...MEADOW, paths: { rows: [-1] } })).toContain(
+      'invalid decorative path index',
+    );
+    expect(
+      validateMap({
+        ...MEADOW,
+        enemySpawns: [
+          { x: 0.5, z: 0.5 },
+          { x: 0.6, z: 0.5 },
+        ],
+      }),
+    ).toContain('enemy spawn hulls overlap');
+  });
+  it('loads independent initial damage and explicit enemy spawns', () => {
+    const map = {
+      ...MEADOW,
+      brickMasks: [{ x: 2, z: 1, mask: 5 }],
+      enemySpawns: [{ x: 0.5, z: 0.5 }],
+    };
+    const a = new World(1, 6, { map, rules: 'destructible' }),
+      b = new World(1, 6, { map, rules: 'destructible' });
+    expect(a.tanks).toHaveLength(2);
+    expect(a.tanks[1].x).toBe(0.5);
+    a.map.breakQuarter(2, 1, 0);
+    expect(a.map.brickMask(2, 1)).toBe(4);
+    expect(b.map.brickMask(2, 1)).toBe(5);
+  });
+});

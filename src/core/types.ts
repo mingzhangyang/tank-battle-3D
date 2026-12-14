@@ -1,4 +1,4 @@
-import type { HitKind } from '../maps/schema';
+import type { HitKind, Quarter } from '../maps/schema';
 
 /** Which side a tank fights for. Behaviour that differs for the player must key off this. */
 export type Team = 'player' | 'enemy';
@@ -13,9 +13,15 @@ export type Tank = {
   kind: number;
   cooldown: number;
 };
-export type Projectile = { id: number; x: number; z: number; dir: number };
+export type Projectile = { id: number; x: number; z: number; dir: number; team: Team };
 export type BattleEvent =
   | { type: 'fire'; x: number; z: number; tankId: number; dir: number }
   | { type: 'impact'; x: number; z: number; kind: HitKind };
 export type Command = { direction: number | null; fire: boolean };
-export type Hit = { t: number; kind: HitKind; x: number; z: number };
+export type Hit = {
+  t: number;
+  kind: HitKind;
+  x: number;
+  z: number;
+  cell?: { x: number; z: number; quarter?: Quarter };
+};

@@ -1,6 +1,11 @@
 # T1 — Prototype validation and handoff
 
-**Status: implementation candidate, acceptance pending.** Not a completed T1 exit gate. Do not start T2 without the mobile evidence required by DEVELOPMENT.md or explicit documented owner approval to proceed despite a pending/failed gate.
+**Status: implementation candidate, acceptance pending.** Not a completed T1 exit gate.
+
+On 2026-12-14 the owner explicitly authorized starting T2 after reviewing the pending mobile
+gate. This exception is not a performance or visual acceptance pass. The physical-device
+runs and final visual sign-off remain pending. The original T1 training rules and golden
+digests are retained for comparison. Do not start T2 without the mobile evidence required by DEVELOPMENT.md or explicit documented owner approval to proceed despite a pending/failed gate.
 
 ## Run locally
 

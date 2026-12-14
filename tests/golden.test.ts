@@ -60,7 +60,7 @@ function snapshot(world: World) {
 }
 
 function run(proxies: number) {
-  const world = new World(SEED, proxies),
+  const world = new World(SEED, proxies, { rules: 'training' }),
     digest = new Digest(),
     checkpoints: Checkpoint[] = [];
   digest.add(snapshot(world));

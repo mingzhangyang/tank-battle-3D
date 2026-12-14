@@ -74,3 +74,57 @@ describe('T1 deterministic battle simulation', () => {
       }
   });
 });
+
+describe('T2 destructible battlefield', () => {
+  const battle = () => new World(1, 0, { rules: 'destructible' });
+  it('breaks one quarter per shot and restores all quarters on reset', () => {
+    const w = battle();
+    const shoot = () => {
+      Object.assign(w.player, { x: 2.25, z: 0.55, dir: 2, cooldown: 0 });
+      w.fire(w.player);
+      for (let i = 0; i < 12; i++) w.step({ direction: null, fire: false });
+    };
+    shoot();
+    expect(w.map.brickMask(2, 1)).toBe(14);
+    shoot();
+    expect(w.map.brickMask(2, 1)).toBe(10);
+    expect(firstHit(w.map, 2.25, 0.5, 2.25, 1.9)).toBeNull();
+    expect(blocked(w.map, 2.25, 1.5)).toBe(true);
+    w.map.breakQuarter(2, 1, 1);
+    w.map.breakQuarter(2, 1, 3);
+    expect(w.map.get(2, 1)).toBe('.');
+    expect(blocked(w.map, 2.5, 1.5)).toBe(false);
+    expect(battle().map.brickMask(2, 1)).toBe(15);
+  });
+  it('resolves fast shots and seam ties, and preserves steel', () => {
+    const w = battle();
+    expect(firstHit(w.map, 2.5, 0.5, 2.5, 7)?.cell).toEqual({ x: 2, z: 1, quarter: 0 });
+    w.bullets.push({ id: 10, x: 6.5, z: 0.95, dir: 2, team: 'player' });
+    w.step({ direction: null, fire: false });
+    expect(w.bullets).toHaveLength(0);
+    expect(w.map.get(6, 1)).toBe('s');
+  });
+  it('damages the base only with enemy shots and resets its HP', () => {
+    const w = battle();
+    Object.assign(w.player, { x: 6.5, z: 11.55, dir: 2 });
+    w.fire(w.player);
+    expect(w.baseHp).toBe(3);
+    for (let i = 0; i < 3; i++) {
+      w.bullets.push({ id: 100 + i, x: 6.5, z: 11.95, dir: 2, team: 'enemy' });
+      w.step({ direction: null, fire: false });
+      expect(w.baseHp).toBe(2 - i);
+    }
+    expect(w.map.get(6, 12)).toBe('.');
+    expect(battle().baseHp).toBe(3);
+  });
+  it('replays destruction deterministically', () => {
+    const a = new World(2, 6, { rules: 'destructible' }),
+      b = new World(2, 6, { rules: 'destructible' });
+    for (let i = 0; i < 1800; i++) {
+      a.step(scriptedCommand(i));
+      b.step(scriptedCommand(i));
+    }
+    expect(a).toEqual(b);
+    expect(a.map.version).toBeGreaterThan(0);
+  });
+});
