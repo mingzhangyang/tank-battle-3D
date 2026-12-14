@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#F4E9D5" />
-    <title>Pocket Battlefield — T1 training ground</title>
+    <title>Pocket Battlefield — T2 training ground</title>
   </head>
   <body>
     <main class="shell">
@@ -28,7 +28,7 @@
       </header>
       <section class="arena" aria-label="Training ground">
         <div class="hud">
-          <div><span>TRAINING</span><strong>01</strong></div>
+          <div><span>BASE HP</span><strong id="base-health">3/3</strong></div>
           <div><span>SHOTS</span><strong id="shots">000</strong></div>
           <div><span>ALL BRICK HITS</span><strong id="hits">000</strong></div>
           <div class="hud-right"><span>GRAPHICS</span><strong id="stats">—</strong></div>
@@ -45,7 +45,7 @@
               <button id="resume" type="button">Resume</button>
             </div>
           </div>
-          <div class="corner-label">MEADOW DEPOT <span> / </span> T1 PROTOTYPE</div>
+          <div class="corner-label">MEADOW DEPOT <span> / </span> T2 SANDBOX</div>
         </div>
         <div class="controls">
           <div class="dpad" aria-label="Movement">
@@ -56,13 +56,13 @@
           </div>
           <div class="control-legend">
             <strong>Move. Aim. Fire.</strong><span>WASD / arrows · Space</span
-            ><span>Practice shots; walls and tanks are not destructible yet.</span>
+            ><span>Break brick walls; protect the depot. Tank damage comes in T3.</span>
           </div>
           <button id="fire" class="fire" aria-label="Fire" type="button">FIRE</button>
         </div>
       </section>
       <footer>
-        <span>FIELD NOTES / T1 · Original procedural 3D art</span
+        <span>FIELD NOTES / T2 · Original procedural 3D art</span
         ><a href="?benchmark=1&quality=balanced">Performance laboratory</a>
       </footer>
       <section id="lab" class="lab" hidden aria-label="Performance laboratory">

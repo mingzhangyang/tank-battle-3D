@@ -1,7 +1,7 @@
 // App orchestration: fixed-step loop, pause and page lifecycle, adaptive quality and lab runs.
 import { FixedClock } from '../core/clock';
 import { FIXTURE_SEED, scriptedCommand } from '../core/fixture';
-import { World } from '../core/world';
+import { World, type BattleRules } from '../core/world';
 import { Input } from '../input/actions';
 import { Battlefield } from '../render/battlefield';
 import { isTier, type Tier } from '../render/quality';
@@ -14,7 +14,7 @@ import { downloadReport, parseFixture } from './lab';
 const NORMAL_PROXIES = 6;
 
 export class Game {
-  private world = new World(FIXTURE_SEED, NORMAL_PROXIES);
+  private world = new World(FIXTURE_SEED, NORMAL_PROXIES, { rules: 'destructible' });
   private clock = new FixedClock();
   private input: Input | undefined;
   private scene: Battlefield | undefined;
@@ -140,8 +140,8 @@ export class Game {
   private syncHud(now?: number) {
     this.hud.sync(this.world, this.tier, this.scene?.renderer.info.render.calls, now);
   }
-  private reset(proxies = NORMAL_PROXIES) {
-    this.world = new World(FIXTURE_SEED, proxies);
+  private reset(proxies = NORMAL_PROXIES, rules: BattleRules = 'destructible') {
+    this.world = new World(FIXTURE_SEED, proxies, { rules });
     this.clock.reset();
     this.scene?.reset();
     this.input?.clear();
@@ -177,7 +177,7 @@ export class Game {
       tier,
       proxies,
       (s) => hud.setLabStatus(s),
-      () => this.reset(proxies),
+      () => this.reset(proxies, 'training'),
       () => this.stopLab(),
     );
     this.benchmark.start(this.scene);
@@ -193,8 +193,7 @@ export class Game {
     );
     if (!this.lost) {
       if (previous !== undefined) this.setTier(previous);
-      hud.invalidate();
-      this.syncHud();
+      this.reset();
       this.setPaused(true);
     }
   }

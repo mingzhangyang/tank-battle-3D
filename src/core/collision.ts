@@ -1,7 +1,13 @@
 import type { TileGrid } from '../maps/grid';
-import { blocksTank } from '../maps/schema';
+import { blocksTank, FULL_BRICK, QUARTERS, quarterX, quarterZ } from '../maps/schema';
 import { RADIUS } from './rules';
 import type { Hit } from './types';
+
+function overlaps(x: number, z: number, r: number, bx: number, bz: number, size: number) {
+  const dx = x - Math.max(bx, Math.min(x, bx + size)),
+    dz = z - Math.max(bz, Math.min(z, bz + size));
+  return dx * dx + dz * dz < r * r - 1e-10;
+}
 
 /** True if a hull circle at (x, z) overlaps the board edge or any tank-blocking tile. */
 export function blocked(map: TileGrid, x: number, z: number, r = RADIUS) {
@@ -16,16 +22,29 @@ export function blocked(map: TileGrid, x: number, z: number, r = RADIUS) {
       i <= Math.min(map.width - 1, Math.floor(x + r));
       i++
     ) {
-      if (!blocksTank(map.get(i, j))) continue;
-      const dx = x - Math.max(i, Math.min(x, i + 1)),
-        dz = z - Math.max(j, Math.min(z, j + 1));
-      if (dx * dx + dz * dz < r * r - 1e-10) return true;
+      const kind = map.get(i, j);
+      if (!blocksTank(kind)) continue;
+      const mask = map.brickMask(i, j);
+      if (kind !== 'b' || mask === FULL_BRICK) {
+        if (overlaps(x, z, r, i, j, 1)) return true;
+      } else
+        for (const q of QUARTERS)
+          if (mask & (1 << q) && overlaps(x, z, r, i + quarterX(q), j + quarterZ(q), 0.5))
+            return true;
     }
   return false;
 }
 
 /** Entry parameter t in [0, 1] of segment (x,z)→(nx,nz) into unit cell (bx,bz), or null. */
-export function segmentBox(x: number, z: number, nx: number, nz: number, bx: number, bz: number) {
+export function segmentBox(
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+  bx: number,
+  bz: number,
+  size = 1,
+) {
   let lo = 0,
     hi = 1;
   for (const [p, d, min] of [
@@ -33,11 +52,11 @@ export function segmentBox(x: number, z: number, nx: number, nz: number, bx: num
     [z, nz - z, bz],
   ]) {
     if (Math.abs(d) < 1e-12) {
-      if (p < min || p > min + 1) return null;
+      if (p < min || p > min + size) return null;
       continue;
     }
     const a = (min - p) / d,
-      b = (min + 1 - p) / d;
+      b = (min + size - p) / d;
     lo = Math.max(lo, Math.min(a, b));
     hi = Math.min(hi, Math.max(a, b));
     if (lo > hi) return null;
@@ -46,12 +65,40 @@ export function segmentBox(x: number, z: number, nx: number, nz: number, bx: num
 }
 
 /** Nearest swept hit against shot-blocking tiles or the board edge; ties keep row-major order. */
-export function firstHit(map: TileGrid, x: number, z: number, nx: number, nz: number) {
+export function firstHit(
+  map: TileGrid,
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+  quarterBricks = true,
+) {
   let hit: Hit | null = null;
   for (const wall of map.shotBlockers()) {
-    const t = segmentBox(x, z, nx, nz, wall.x, wall.z);
-    if (t !== null && (!hit || t < hit.t))
-      hit = { t, kind: wall.kind, x: x + (nx - x) * t, z: z + (nz - z) * t };
+    if (wall.kind === 'b' && quarterBricks) {
+      for (const q of QUARTERS) {
+        if (!(wall.brickMask & (1 << q))) continue;
+        const t = segmentBox(x, z, nx, nz, wall.x + quarterX(q), wall.z + quarterZ(q), 0.5);
+        if (t !== null && (!hit || t < hit.t))
+          hit = {
+            t,
+            kind: wall.kind,
+            x: x + (nx - x) * t,
+            z: z + (nz - z) * t,
+            cell: { x: wall.x, z: wall.z, quarter: q },
+          };
+      }
+    } else {
+      const t = segmentBox(x, z, nx, nz, wall.x, wall.z);
+      if (t !== null && (!hit || t < hit.t))
+        hit = {
+          t,
+          kind: wall.kind,
+          x: x + (nx - x) * t,
+          z: z + (nz - z) * t,
+          cell: { x: wall.x, z: wall.z },
+        };
+    }
   }
   for (const [p, n, size] of [
     [x, nx, map.width],

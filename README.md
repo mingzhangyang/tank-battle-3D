@@ -23,7 +23,11 @@ TypeScript + Vite + Three.js; WebGL 2 first. A deterministic 2D simulation drive
 
 ## Status
 
-**T1 implementation candidate.** A playable 3D training ground with original procedural tank models, movement/fire, terrain, collision, touch controls, quality tiers and a normal/stress performance laboratory. The physical mobile exit gate and visual acceptance are pending. No T2 work yet.
+**T2 implementation candidate.** The playable sandbox now has quarter-brick destruction,
+terrain collision, explicit spawn positions and enemy-only depot damage. Tank damage, real AI,
+and the campaign remain T3. T1 physical-device and visual acceptance are still pending; the
+owner authorized starting T2 without claiming those gates passed. See
+[T2 validation](docs/T2_VALIDATION.md).
 
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the current shipped look is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 

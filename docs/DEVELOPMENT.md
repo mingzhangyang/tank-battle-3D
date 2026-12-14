@@ -73,6 +73,10 @@ First playable shell target ≤ 500 KB compressed JS/CSS excluding engine chunk,
 
 Test matrix: current desktop Chrome/Firefox/Safari when available; actual iOS Safari and Android Chrome, portrait and landscape, DPR 2+ devices, reduced motion, keyboard only, context lost, offline after cache. **T1 mobile exit gate:** measure the normal-load fixture on at least one physical iOS Safari device and one physical Android Chrome device, both portrait and landscape, at the fixed Balanced tier (no adaptive downshift during samples). Each of the three runs per device/orientation must meet p95 ≤ 33.3 ms. Report the fixture revision, actual devices, browser versions and per-run results. Desktop emulation is not device evidence. If a required measurement is missing, mark the gate pending; if a budget is missed, mark it failed. Do not declare T1 passed or start T2 unless the gate passes; any decision to proceed despite a pending/failed gate requires explicit documented owner approval, and does not turn an unverified/failed result into a pass. Full mobile interaction, accessibility and PWA acceptance remain T5.
 
+Owner decision, 2026-12-14: proceed to T2 with the T1 physical-device and visual gates pending.
+This does not mark either gate passed. Preserve the fixed T1 training workload and original
+golden digests; repeat physical measurements with the revised renderer.
+
 ## 5. Delivery milestones (one independently reviewable PR per milestone)
 
 | Milestone | Scope | Acceptance gates |

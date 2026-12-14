@@ -22,5 +22,14 @@ export const MEADOW: MapDefinition = {
     '.....bAb.....',
   ],
   playerSpawn: { x: 6.5, z: 11.5 },
+  // Six initial positions grouped into three north-side lanes. T1 lab ignores these.
+  enemySpawns: [
+    { x: 0.5, z: 0.5 },
+    { x: 1.5, z: 0.5 },
+    { x: 5.5, z: 0.5 },
+    { x: 6.5, z: 0.5 },
+    { x: 11.5, z: 0.5 },
+    { x: 12.5, z: 0.5 },
+  ],
   paths: { columns: [6], rows: [7] },
 };

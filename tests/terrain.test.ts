@@ -19,15 +19,30 @@ describe('terrain follows per-tile grid edits', () => {
       map = loadMap(MEADOW),
       terrain = new Terrain(scene, map);
     // ground, brick, steel, water
-    expect(counts(scene)).toEqual([169, 29, 6, 8]);
+    expect(counts(scene)).toEqual([169, 116, 6, 8]);
     map.set(2, 1, '.');
     terrain.sync(map);
-    expect(counts(scene)).toEqual([169, 28, 6, 8]);
+    expect(counts(scene)).toEqual([169, 112, 6, 8]);
     map.set(0, 0, 's');
     terrain.sync(map);
-    expect(counts(scene).sort((a, b) => a - b)).toEqual([7, 8, 28, 169]);
+    expect(counts(scene).sort((a, b) => a - b)).toEqual([7, 8, 112, 169]);
     terrain.sync(loadMap(MEADOW));
-    expect(counts(scene).includes(29)).toBe(true);
+    expect(counts(scene).includes(116)).toBe(true);
+  });
+  it('updates only the brick layer for partial damage and restores it on reset', () => {
+    const scene = new T.Scene(),
+      map = loadMap(MEADOW),
+      terrain = new Terrain(scene, map);
+    const before = uploads(scene);
+    map.breakQuarter(2, 1, 0);
+    terrain.sync(map);
+    expect(counts(scene)).toEqual([169, 115, 6, 8]);
+    const after = uploads(scene);
+    expect(after[0]).toBe(before[0]);
+    expect(after[2]).toBeGreaterThan(before[2]);
+    expect(after.slice(3)).toEqual(before.slice(3));
+    terrain.sync(loadMap(MEADOW));
+    expect(counts(scene)).toEqual([169, 116, 6, 8]);
   });
   it('does no GPU work when a reset swaps in an identical map', () => {
     const scene = new T.Scene(),

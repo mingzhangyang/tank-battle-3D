@@ -20,13 +20,18 @@ import {
   SPAWN_CLEARANCE,
   SPEED,
 } from './rules';
-import type { BattleEvent, Command, Hit, Projectile, Tank } from './types';
+import type { BattleEvent, Command, Hit, Projectile, Tank, Team } from './types';
+
+export type BattleRules = 'destructible' | 'training';
+export const BASE_MAX_HP = 3;
 
 export type WorldOptions = {
   /** Map to load; a fresh mutable grid is built for this World. Defaults to Meadow Depot. */
   map?: MapDefinition;
   /** Behaviour for enemy tanks. Defaults to the T1 scripted proxy. */
   controller?: TankController;
+  /** Training preserves the original T1 performance fixture. */
+  rules?: BattleRules;
 };
 
 /** Fire cooldown in ticks after a shot; enemy proxies get a slower, staggered cadence. */
@@ -44,11 +49,14 @@ export class World {
   playerShots = 0;
   impacts = 0;
   brickHits = 0;
+  baseHp = BASE_MAX_HP;
+  readonly rules: BattleRules;
   readonly rng: Rng;
   readonly map: TileGrid;
   readonly controller: TankController;
   constructor(seed = FIXTURE_SEED, proxyCount = 6, options: WorldOptions = {}) {
     const def = options.map ?? MEADOW;
+    this.rules = options.rules ?? 'training';
     this.rng = new Rng(seed);
     this.map = loadMap(def);
     this.controller = options.controller ?? new ProxyWander();
@@ -62,14 +70,17 @@ export class World {
       kind: 0,
       cooldown: 0,
     });
-    const cells = this.map
+    let cells = this.map
       .cells()
       .map((c) => ({ kind: c.kind, x: c.x + 0.5, z: c.z + 0.5 }))
       .filter((c) => c.kind === '.' && Math.hypot(c.x - spawn.x, c.z - spawn.z) > SPAWN_CLEARANCE);
-    for (let i = cells.length - 1; i > 0; i--) {
-      const j = Math.floor(this.rng.next() * (i + 1));
-      [cells[i], cells[j]] = [cells[j], cells[i]];
-    }
+    if (this.rules === 'destructible' && def.enemySpawns)
+      cells = def.enemySpawns.map((s) => ({ ...s, kind: '.' as const }));
+    else
+      for (let i = cells.length - 1; i > 0; i--) {
+        const j = Math.floor(this.rng.next() * (i + 1));
+        [cells[i], cells[j]] = [cells[j], cells[i]];
+      }
     const count = Math.min(MAX_PROXIES, Math.max(0, Math.trunc(proxyCount)), cells.length);
     for (let i = 0; i < count; i++) {
       const c = cells[i];
@@ -109,9 +120,17 @@ export class World {
     tank.z = z;
     return true;
   }
-  private impact(h: Hit) {
+  private impact(h: Hit, team: Team) {
     this.impacts++;
     if (h.kind === 'b') this.brickHits++;
+    if (this.rules === 'destructible' && h.cell) {
+      const { x, z, quarter } = h.cell;
+      if (h.kind === 'b' && quarter !== undefined) this.map.breakQuarter(x, z, quarter);
+      if (h.kind === 'A' && team === 'enemy' && this.baseHp > 0) {
+        this.baseHp--;
+        if (this.baseHp === 0) this.map.set(x, z, '.');
+      }
+    }
     this.events.push({ type: 'impact', x: h.x, z: h.z, kind: h.kind });
   }
   fire(tank: Tank) {
@@ -123,12 +142,12 @@ export class World {
     this.shots++;
     if (tank.team === 'player') this.playerShots++;
     this.events.push({ type: 'fire', x, z, tankId: tank.id, dir: tank.dir });
-    const hit = firstHit(this.map, tank.x, tank.z, x, z);
+    const hit = firstHit(this.map, tank.x, tank.z, x, z, this.rules === 'destructible');
     if (hit) {
-      this.impact(hit);
+      this.impact(hit, tank.team);
       return;
     }
-    this.bullets.push({ id: this.nextId++, x, z, dir: tank.dir });
+    this.bullets.push({ id: this.nextId++, x, z, dir: tank.dir, team: tank.team });
   }
   step(command: Command) {
     this.tick++;
@@ -149,9 +168,9 @@ export class World {
       const [dx, dz] = DIRS[b.dir],
         nx = b.x + (dx * SHOT_SPEED) / HZ,
         nz = b.z + (dz * SHOT_SPEED) / HZ;
-      const hit = firstHit(this.map, b.x, b.z, nx, nz);
+      const hit = firstHit(this.map, b.x, b.z, nx, nz, this.rules === 'destructible');
       if (hit) {
-        this.impact(hit);
+        this.impact(hit, b.team);
         continue;
       }
       b.x = nx;
