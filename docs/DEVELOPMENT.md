@@ -52,7 +52,10 @@ Data flow: input → command queue → fixed-tick simulation → immutable rende
 
 ## 4. Visual and performance budgets
 
-These are engineering targets, not measured claims. Measure on real devices; publish tested hardware, OS, browser version, DPR and quality tier. Use a fixed 13 × 13 stress fixture, deterministic seed, 30 s warm-up + 60 s sample, three repetitions, report median and p95 frame time plus draw calls, triangles, memory estimate and cold-load bytes.
+These are engineering targets, not measured claims. Measure on real devices; publish tested hardware, OS, browser version, DPR and quality tier. Use a fixed deterministic seed and scripted input, 30 s warm-up + 60 s sample, three repetitions per device/orientation/tier. Report each run’s median and p95 frame time plus draw calls, triangles, memory estimate and cold-load bytes.
+
+- **T1 normal-load fixture (acceptance):** fixed 13 × 13 board with representative grass, brick walls, steel, water and base geometry; one playable tank plus six moving/firing enemy proxies (matching the campaign enemy cap). Use representative tank mesh/material complexity, shadows, pooled projectiles and recurring muzzle/brick-hit effect bursts, not empty geometry or static counters. Commit the fixture map, seed and repeatable command/event script; record active tank, projectile and particle counts. Scripted proxies and placeholder terrain/effects are sufficient; full enemy AI and terrain rules remain T2/T3.
+- **Synthetic stress fixture (diagnostic):** separately benchmark 20–50 tanks with the same sampling protocol; report separately, never substitute it or a single-tank demo for the normal-load gate.
 
 | Target | High (desktop) | Balanced (mobile) | Low (fallback) |
 |---|---:|---:|---:|
@@ -66,14 +69,14 @@ These are engineering targets, not measured claims. Measure on real devices; pub
 
 First playable shell target ≤ 500 KB compressed JS/CSS excluding engine chunk, ≤ 1.5 MB compressed code total, with total first-stage assets ≤ 5 MB compressed; adjust after measuring. No full-screen postprocess on mobile by default. No per-frame DOM layout reads or repeated mesh/material creation; limit particle lifetime, batch static tiles by type and material, spatially cull decoration. Quality downshift after sustained slow frame time (hysteresis), not single spikes; preserve gameplay timing and readability. WebGL unavailable: explain requirements and offer retry; no fake playable fallback.
 
-Test matrix: current desktop Chrome/Firefox/Safari when available; actual iOS Safari and Android Chrome, portrait and landscape, DPR 2+ devices, reduced motion, keyboard only, context lost, offline after cache. T1 hardware may be unavailable in CI; label such cases unverified, do not infer device FPS from desktop emulation.
+Test matrix: current desktop Chrome/Firefox/Safari when available; actual iOS Safari and Android Chrome, portrait and landscape, DPR 2+ devices, reduced motion, keyboard only, context lost, offline after cache. **T1 mobile exit gate:** measure the normal-load fixture on at least one physical iOS Safari device and one physical Android Chrome device, both portrait and landscape, at the fixed Balanced tier (no adaptive downshift during samples). Each of the three runs per device/orientation must meet p95 ≤ 33.3 ms. Report the fixture revision, actual devices, browser versions and per-run results. Desktop emulation is not device evidence. If a required measurement is missing, mark the gate pending; if a budget is missed, mark it failed. Do not declare T1 passed or start T2 unless the gate passes; any decision to proceed despite a pending/failed gate requires explicit documented owner approval, and does not turn an unverified/failed result into a pass. Full mobile interaction, accessibility and PWA acceptance remain T5.
 
 ## 5. Delivery milestones (one independently reviewable PR per milestone)
 
 | Milestone | Scope | Acceptance gates |
 |---|---|---|
 | T0 | Roadmap, art bible, original vector artboards, palette and gallery | All design files self-contained, palette/asset IDs consistent; no playable claims |
-| T1 | Three.js scene + player tank, single brick tile, input, collision, camera, quality and benchmark | Real model matches concept silhouette; move/fire in one arena; deterministic simulation tests; first actual perf report; no external asset CDN |
+| T1 | Three.js scene + player tank, single brick tile, input, collision, camera, quality and representative normal-load benchmark | Real model matches concept silhouette; move/fire in one arena; deterministic simulation tests; normal-load mobile exit gate in §4 passes (or owner explicitly approves proceeding with a recorded pending/failed gate); no external asset CDN |
 | T2 | Board schema, terrain, quarter-bricks, steel, water, base, projectiles | map validator rejects malformed maps; collision tests for walls, corners, fast shots, spawn and base damage; repeatable destruction/reset |
 | T3 | AI and complete single-player loop; 3 enemy archetypes, scoring, 3 stages, pickups | seeded runs, waves/spawn caps, no overlapping spawns, win/lose/retry, no unreachable required routes; initial balance playtest |
 | T4 | Art production and feel: final tank GLB/procedural meshes, scenery, debris, VFX, sound, music, camera feel | golden frames across tiers; silhouettes readable, no external assets; reduced-motion options, audio mute; performance holds |
@@ -81,7 +84,7 @@ Test matrix: current desktop Chrome/Firefox/Safari when available; actual iOS Sa
 | T6 | Campaign extension, custom level editor, import/export and sharing | versioned map schema, validate imported content, original maps, safe local persistence |
 | T7 (optional) | Local 2-player then online architecture experiment | validated controls and deterministic replay first; assess rollback/server authority separately |
 
-T1 priority is a vertical slice, not architecture scaffolding for its own sake. Stop and compare if the target scene is not visually appealing or cannot reach the mobile budget. Do not add multiplayer, full physics engine, ECS dependency, accounts or complex procedural generation before proven need.
+T1 priority is a vertical slice, not architecture scaffolding for its own sake. Stop and compare if the target scene is not visually appealing or cannot reach the mobile budget; the §4 exit gate governs progression to T2. Do not add multiplayer, full physics engine, ECS dependency, accounts or complex procedural generation before proven need.
 
 ## 6. Local-only regression checklist for each implementation PR
 
@@ -89,7 +92,7 @@ T1 priority is a vertical slice, not architecture scaffolding for its own sake. 
 - Fixed seed replay: identical end state for same input across render rates; pause/visibility edge cases.
 - 320–430 px portrait and landscape: no clipped HUD, no body scrolling in active play, touch actions release on cancellation.
 - No missing assets, external network dependency in first-stage play, console errors, leaked RAF/listeners or stale textures after repeated restarts.
-- Update art screenshots and measured budgets when affected; separate intended visual changes from regressions.
+- Update art screenshots and measured budgets when affected; separate intended visual changes from regressions. For static gallery changes, run `python3 -m unittest discover -s tests -p test_gallery_contrast.py`; keep the gallery text color synchronized with `palette.mutedText` and paper background with `palette.paper`.
 - No workflow dispatch merely to produce a report; standard public-repo CI may run once configured. At T0 no workflow or package scripts exist.
 
 ## 7. Open design decisions
