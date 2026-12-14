@@ -71,7 +71,9 @@ export class Campaign {
       this.defeated++;
       if (by === 'player') {
         this.score += ENEMY_SCORE[tank.kind] ?? 0;
-        if (this.defeated % 3 === 0) this.pickups.drop(world, tank);
+        // Four pickup types must be reachable before the terminal defeat.
+        if (this.defeated < ENEMIES_PER_STAGE && this.defeated % 2 === 0)
+          this.pickups.drop(world, tank);
       }
     }
   }

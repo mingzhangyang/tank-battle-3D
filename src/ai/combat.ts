@@ -10,12 +10,44 @@ type Brain = { waypoint: Point | null; replanAt: number; version: number; windup
 const SPEEDS = [0, 2.05, 1.65, 1.15];
 const center = (n: number) => Math.floor(n) + 0.5;
 
-/** A four-neighbour route toward a target, stopping at the closest reachable cell. */
+/** Tank clearance along a cardinal segment, not just at its destination. */
+function clearLeg(from: Point, to: Point, occupied: readonly Point[]) {
+  return !occupied.some((p) => {
+    const x = Math.max(Math.min(from.x, to.x), Math.min(p.x, Math.max(from.x, to.x)));
+    const z = Math.max(Math.min(from.z, to.z), Math.min(p.z, Math.max(from.z, to.z)));
+    return (p.x - x) ** 2 + (p.z - z) ** 2 < (2 * RADIUS) ** 2 - 1e-10;
+  });
+}
+
+/** Check the same x-then-z cardinal movement used by the controller. */
+function reachable(
+  map: TileGrid,
+  from: Point,
+  to: Point,
+  occupied: readonly Point[],
+  speed: number,
+) {
+  const corner = { x: to.x, z: from.z };
+  for (const [a, b] of [[from, corner], [corner, to]]) {
+    if (!clearLeg(a, b, occupied)) return false;
+    const distance = Math.hypot(b.x - a.x, b.z - a.z);
+    const step = speed / HZ;
+    for (let d = Math.min(step, distance); ; d = Math.min(d + step, distance)) {
+      const t = distance === 0 ? 1 : d / distance;
+      if (blocked(map, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false;
+      if (d >= distance) break;
+    }
+  }
+  return true;
+}
+
+/** A four-neighbour route to a preferred reachable cell, or the closest cell to the target. */
 export function route(
   map: TileGrid,
   from: Point,
   target: Point,
   occupied: readonly Point[] = [],
+  preferred?: (point: Point) => boolean,
 ): Point[] {
   const start = Math.floor(from.z) * map.width + Math.floor(from.x);
   const queue = [start];
@@ -30,17 +62,16 @@ export function route(
   for (let i = 0; i < queue.length; i++) {
     const n = queue[i];
     if (distance(n) < distance(best)) best = n;
-    if (distance(best) === 0) break;
     const here = point(n);
+    if (preferred ? preferred(here) : distance(best) === 0) {
+      if (preferred) best = n;
+      break;
+    }
     for (const [dx, dz] of DIRS) {
       const x = here.x + dx,
         z = here.z + dz,
         next = Math.floor(z) * map.width + Math.floor(x);
-      if (
-        blocked(map, x, z) ||
-        parent[next] !== -1 ||
-        occupied.some((p) => Math.hypot(p.x - x, p.z - z) < 2 * RADIUS)
-      )
+      if (blocked(map, x, z) || parent[next] !== -1 || !clearLeg(here, { x, z }, occupied))
         continue;
       parent[next] = n;
       queue.push(next);
@@ -51,7 +82,7 @@ export function route(
   return path;
 }
 
-function aim(tank: Tank, target: Point, map: TileGrid, base: boolean) {
+function aim(tank: Point, target: Point, map: TileGrid, base: boolean) {
   const dx = target.x - tank.x,
     dz = target.z - tank.z,
     ax = Math.abs(dx),
@@ -64,6 +95,25 @@ function aim(tank: Tank, target: Point, map: TileGrid, base: boolean) {
   // Shoot visible enemies/base or deliberately clear an intervening brick. Never fire at steel.
   if (!hit || (base && hit.kind === 'A') || hit.kind === 'b') return dir;
   return null;
+}
+
+/** Find a cardinal firing position even when a target is between grid centers. */
+function firingPoint(
+  here: Point,
+  target: Point,
+  map: TileGrid,
+  base: boolean,
+  occupied: readonly Point[],
+  speed: number,
+): Point | null {
+  const candidates = [here];
+  if (Math.abs(target.z - here.z) <= 0.5) candidates.push({ x: here.x, z: target.z });
+  if (Math.abs(target.x - here.x) <= 0.5) candidates.push({ x: target.x, z: here.z });
+  return (
+    candidates.find(
+      (p) => aim(p, target, map, base) !== null && reachable(map, here, p, occupied, speed),
+    ) ?? null
+  );
 }
 
 export class CombatAI implements TankController {
@@ -95,8 +145,11 @@ export class CombatAI implements TankController {
         ctx.fire(tank);
       return;
     }
-    if (shot !== null && tank.cooldown === 0) {
+    if (shot !== null) {
       tank.dir = shot;
+      // Hold a firing lane instead of driving into the target during cooldown.
+      brain.waypoint = null;
+      if (tank.cooldown > 0) return;
       if (tank.kind === 3) {
         brain.windup = ctx.tick + HZ / 2;
         tank.telegraphUntil = brain.windup;
@@ -107,8 +160,34 @@ export class CombatAI implements TankController {
       const here = { x: center(tank.x), z: center(tank.z) };
       const offCenter = Math.hypot(tank.x - here.x, tank.z - here.z) > 1e-7;
       if (ctx.tick < brain.replanAt) return;
-      const occupied = ctx.tanks.filter((t) => t !== tank && t !== player);
-      brain.waypoint = offCenter ? here : (route(ctx.map, here, target, occupied)[0] ?? null);
+      const occupied = ctx.tanks.filter((t) => t !== tank);
+      const speed = SPEEDS[tank.kind];
+      const firing = (p: Point) =>
+        firingPoint(p, target, ctx.map, target === base, occupied, speed);
+      if (offCenter) {
+        // A failed move may leave us in a cell whose center is occupied. Recover
+        // to a reachable center instead of repeatedly attempting the same blocked move.
+        const candidates = [here, ...DIRS.map(([x, z]) => ({ x: here.x + x, z: here.z + z }))];
+        brain.waypoint =
+          candidates.find((p) => reachable(ctx.map, tank, p, occupied, speed)) ?? null;
+        if (!brain.waypoint) {
+          // If x-first is blocked, try the z leg first and replan from there.
+          for (const p of candidates) {
+            const corner = { x: tank.x, z: p.z };
+            if (
+              Math.abs(corner.z - tank.z) > 1e-7 &&
+              reachable(ctx.map, tank, corner, occupied, speed) &&
+              reachable(ctx.map, corner, p, occupied, speed)
+            ) {
+              brain.waypoint = corner;
+              break;
+            }
+          }
+        }
+      } else {
+        const path = route(ctx.map, here, target, occupied, (p) => firing(p) !== null);
+        brain.waypoint = path[0] ?? firing(here);
+      }
       brain.replanAt = ctx.tick + 12 + (tank.id % 8);
       brain.version = ctx.map.version;
       if (!brain.waypoint) {
