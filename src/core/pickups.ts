@@ -23,6 +23,7 @@ export class Pickups {
 
   drop(world: World, near: Position) {
     if (this.active || !world.tanks.includes(world.player)) return;
+    const distance = (p: Position) => Math.hypot(p.x - near.x, p.z - near.z);
     const candidates = world.map
       .cells()
       .filter((c) => c.kind === '.')
@@ -33,12 +34,16 @@ export class Pickups {
           !world.tanks.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 2 * RADIUS) &&
           !world.campaign?.lanes.some((s) => Math.hypot(s.x - c.x, s.z - c.z) < 0.9),
       )
-      .sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z));
+      .sort((a, b) => distance(a) - distance(b));
     for (const c of candidates) {
       const path = route(world.map, world.player, c);
       const end = path.at(-1);
       if (!end || end.x !== c.x || end.z !== c.z) continue;
-      this.active = { ...c, kind: PICKUP_KINDS[this.next++ % PICKUP_KINDS.length], expires: world.tick + 15 * HZ };
+      this.active = {
+        ...c,
+        kind: PICKUP_KINDS[this.next++ % PICKUP_KINDS.length],
+        expires: world.tick + 15 * HZ,
+      };
       return;
     }
   }

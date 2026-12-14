@@ -26,7 +26,7 @@ and visual gates are still outstanding; no device performance claim is made.
 
 Run locked install, formatting, typecheck, unit tests, build, and browser tests. The added
 tests cover campaign combat, spawn warning, respawn, pickups, deterministic replay, stage
-clear/loss and board reachability. Independently play through all three stages, check balance
+clear/loss, all twelve scheduled spawns, blocked-lane retry, duplicate damage and board reachability. Independently play through all three stages, check balance
 and enemy deadlocks, and test keyboard/touch, pause, reset, retry, next stage and lab transitions.
 Review markers, HUD and performance on physical mobile hardware before marking T3 passed.
 No T4 art production is claimed. Tuning, final assets, sound and advanced effects remain later work.

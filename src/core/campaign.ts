@@ -67,10 +67,11 @@ export class Campaign {
     );
   }
   hit(world: World, tank: Tank, by: Team) {
-    if ((tank.protectedUntil ?? 0) > world.tick) return;
+    const index = world.tanks.indexOf(tank);
+    if (index < 0 || tank.team === by || (tank.protectedUntil ?? 0) > world.tick) return;
     tank.hp = (tank.hp ?? 1) - 1;
     if (tank.hp > 0) return;
-    world.tanks.splice(world.tanks.indexOf(tank), 1);
+    world.tanks.splice(index, 1);
     if (tank.team === 'player') {
       this.lives--;
       if (this.lives > 0) this.respawnAt = world.tick + HZ;
@@ -97,11 +98,16 @@ export class Campaign {
     }
     this.pickups.advance(world);
     if (this.respawnAt !== null && world.tick >= this.respawnAt) {
-      const spots = [this.home, ...world.map.cells()
-        .filter((c) => c.kind === '.')
-        .map((c) => ({ x: c.x + 0.5, z: c.z + 0.5 }))
-        .filter((c) => Math.hypot(c.x - this.home.x, c.z - this.home.z) <= 2)
-        .sort((a, b) => Math.hypot(a.x - this.home.x, a.z - this.home.z) - Math.hypot(b.x - this.home.x, b.z - this.home.z))];
+      const distance = (p: Position) => Math.hypot(p.x - this.home.x, p.z - this.home.z);
+      const spots = [
+        this.home,
+        ...world.map
+          .cells()
+          .filter((c) => c.kind === '.')
+          .map((c) => ({ x: c.x + 0.5, z: c.z + 0.5 }))
+          .filter((c) => distance(c) <= 2)
+          .sort((a, b) => distance(a) - distance(b)),
+      ];
       const spot = spots.find((s) => this.clear(world, s));
       if (spot) {
         world.spawnCampaignTank('player', 0, spot);

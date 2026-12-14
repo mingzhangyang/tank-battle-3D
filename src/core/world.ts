@@ -65,7 +65,8 @@ export class World {
     this.rules = options.rules ?? 'training';
     this.rng = new Rng(seed);
     this.map = loadMap(def);
-    this.controller = options.controller ?? (this.rules === 'campaign' ? new CombatAI() : new ProxyWander());
+    this.controller =
+      options.controller ?? (this.rules === 'campaign' ? new CombatAI() : new ProxyWander());
     const spawn = def.playerSpawn;
     this.playerTank = {
       id: 0,
@@ -123,7 +124,8 @@ export class World {
       id: this.nextId++,
       team,
       kind,
-      ...position,
+      x: position.x,
+      z: position.z,
       dir: team === 'player' ? 0 : 2,
       cooldown: team === 'player' ? 0 : HZ,
       hp: ENEMY_HP[kind] ?? 1,

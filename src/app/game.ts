@@ -160,9 +160,7 @@ export class Game {
     this.hud.sync(this.world, this.tier, this.scene?.renderer.info.render.calls, now);
   }
   private resetCampaign() {
-    this.replaceWorld(
-      new World(FIXTURE_SEED, NORMAL_PROXIES, { rules: 'campaign', map: STAGES[0] }),
-    );
+    this.replaceWorld(new World(FIXTURE_SEED, NORMAL_PROXIES, { rules: 'campaign', map: STAGES[0] }));
   }
   private replaceWorld(world: World) {
     this.world = world;

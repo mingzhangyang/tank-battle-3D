@@ -100,7 +100,11 @@ export class Hud {
     this.pause.textContent = 'Pause';
     this.pause.setAttribute('aria-pressed', 'true');
     this.overlay.hidden = false;
-    this.overlayTitle.textContent = cleared ? (final ? 'Campaign complete' : 'Stage cleared') : 'Mission lost';
+    this.overlayTitle.textContent = cleared
+      ? final
+        ? 'Campaign complete'
+        : 'Stage cleared'
+      : 'Mission lost';
     this.overlayText.textContent = 'Score ' + campaign.score + ' · Lives ' + campaign.lives;
     this.resume.textContent = cleared && !final ? 'Next stage' : 'Play again';
     this.resume.focus();

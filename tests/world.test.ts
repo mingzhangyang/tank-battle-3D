@@ -131,7 +131,7 @@ describe('T2 destructible battlefield', () => {
 
 describe('T3 campaign simulation', () => {
   const battle = () => new World(1, 0, { rules: 'campaign' });
-  it('warns before spawning and waits if the lane is blocked', () => {
+  it('warns before spawning and creates the enemy after the warning', () => {
     const w = battle();
     for (let i = 0; i < 60; i++) w.step({ direction: null, fire: false });
     expect(w.campaign?.warning).not.toBeNull();
@@ -140,7 +140,7 @@ describe('T3 campaign simulation', () => {
     expect(w.campaign?.spawned).toBe(1);
     expect(w.tanks).toHaveLength(2);
   });
-  it('resolves nearest tank hit, heavy HP, scoring and friendly fire', () => {
+  it('resolves nearest tank hit, heavy HP and scoring', () => {
     const w = battle();
     w.spawnCampaignTank('enemy', 3, { x: 6.5, z: 10.5 });
     const enemy = w.tanks[1];
@@ -220,5 +220,54 @@ describe('T3 pickups and progression', () => {
     lost.baseHp = 0;
     lost.step({ direction: null, fire: false });
     expect(lost.campaign?.status).toBe('lost');
+  });
+});
+
+describe('T3 scheduled wave regression', () => {
+  const idle = { direction: null, fire: false };
+  const controller = { spawn() {}, update() {} };
+  const battle = () => new World(1, 0, { rules: 'campaign', controller });
+  it('cancels an obstructed warning and retries a clear lane', () => {
+    const w = battle();
+    for (let i = 0; i < 60; i++) w.step(idle);
+    const warning = w.campaign!.warning!;
+    Object.assign(w.player, { x: warning.x, z: warning.z });
+    for (let i = 0; i < 60; i++) w.step(idle);
+    expect(w.campaign!.spawned).toBe(0);
+    expect(w.campaign!.warning).toBeNull();
+    Object.assign(w.player, { x: 6.5, z: 11.5 });
+    for (let i = 0; i < 90; i++) w.step(idle);
+    expect(w.campaign!.spawned).toBe(1);
+  });
+  it('runs all scheduled waves to completion without changing counters by hand', () => {
+    const w = battle();
+    const campaign = w.campaign!;
+    let expectedScore = 0;
+    for (let tick = 0; tick < 4000 && campaign.status === 'playing'; tick++) {
+      w.step(idle);
+      for (const enemy of w.tanks.filter((t) => t.team === 'enemy')) {
+        expectedScore += [0, 100, 150, 300][enemy.kind];
+        while (w.tanks.includes(enemy)) campaign.hit(w, enemy, 'player');
+      }
+    }
+    expect(campaign.spawned).toBe(12);
+    expect(campaign.defeated).toBe(12);
+    expect(campaign.remaining).toBe(0);
+    expect(campaign.wave).toBe(3);
+    expect(campaign.score).toBe(expectedScore);
+    expect(campaign.status).toBe('cleared');
+  });
+  it('does not damage allied tanks or score a removed tank twice', () => {
+    const w = battle();
+    const campaign = w.campaign!;
+    w.spawnCampaignTank('enemy', 1, { x: 6.5, z: 10.5 });
+    const enemy = w.tanks[1];
+    campaign.hit(w, enemy, 'enemy');
+    expect(enemy.hp).toBe(1);
+    campaign.hit(w, enemy, 'player');
+    campaign.hit(w, enemy, 'player');
+    expect(campaign.score).toBe(100);
+    expect(campaign.defeated).toBe(1);
+    expect(w.tanks).toEqual([w.player]);
   });
 });

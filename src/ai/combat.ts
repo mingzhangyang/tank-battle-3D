@@ -104,17 +104,12 @@ export class CombatAI implements TankController {
       } else ctx.fire(tank);
       return;
     }
-    if (
-      !brain.waypoint ||
-      (brain.version !== ctx.map.version && ctx.tick >= brain.replanAt)
-    ) {
+    if (!brain.waypoint || (brain.version !== ctx.map.version && ctx.tick >= brain.replanAt)) {
       const here = { x: center(tank.x), z: center(tank.z) };
       const offCenter = Math.hypot(tank.x - here.x, tank.z - here.z) > 1e-7;
       if (ctx.tick < brain.replanAt) return;
       const occupied = ctx.tanks.filter((t) => t !== tank && t !== player);
-      brain.waypoint = offCenter
-        ? here
-        : (route(ctx.map, here, target, occupied)[0] ?? null);
+      brain.waypoint = offCenter ? here : (route(ctx.map, here, target, occupied)[0] ?? null);
       brain.replanAt = ctx.tick + 12 + (tank.id % 8);
       brain.version = ctx.map.version;
       if (!brain.waypoint) {
