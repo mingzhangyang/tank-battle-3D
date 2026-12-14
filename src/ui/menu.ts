@@ -30,13 +30,7 @@ function cover(stage: MapDefinition) {
       const left = 15 + x * 10,
         top = 17 + z * 8;
       const path = stage.paths?.columns?.includes(x) || stage.paths?.rows?.includes(z);
-      rect(
-        left,
-        top,
-        10,
-        8,
-        path ? theme.path : (x + z) % 2 ? theme.ground : theme.groundLight,
-      );
+      rect(left, top, 10, 8, path ? theme.path : (x + z) % 2 ? theme.ground : theme.groundLight);
       const kind = stage.rows[z][x];
       if (kind === 'w') rect(left, top, 10, 8, p.water);
       if (kind === 'b' || kind === 's' || kind === 'A') {
@@ -67,11 +61,7 @@ export class Menu {
   private settings = node('settings-dialog') as HTMLDialogElement;
   private home = node('home-screen');
   private guide = node('stage-screen');
-  constructor(
-    signal: AbortSignal,
-    start: () => void,
-    beforeSettings: () => void,
-  ) {
+  constructor(signal: AbortSignal, start: () => void, beforeSettings: () => void) {
     node('home-art').append(cover(STAGES[0]));
     for (const [i, stage] of STAGES.entries()) {
       const card = document.createElement('article');
