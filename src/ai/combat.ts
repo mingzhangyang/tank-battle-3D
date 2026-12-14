@@ -22,7 +22,10 @@ function clearLeg(from: Point, to: Point, occupied: readonly Point[]) {
 /** Check the same x-then-z cardinal movement used by the controller. */
 function reachable(map: TileGrid, from: Point, to: Point, tanks: readonly Point[], speed: number) {
   const corner = { x: to.x, z: from.z };
-  for (const [a, b] of [[from, corner], [corner, to]]) {
+  for (const [a, b] of [
+    [from, corner],
+    [corner, to],
+  ]) {
     if (!clearLeg(a, b, tanks)) return false;
     const distance = Math.hypot(b.x - a.x, b.z - a.z);
     const step = speed / HZ;
