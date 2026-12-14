@@ -1,7 +1,7 @@
 // Board terrain built from a TileGrid. Tiles of one kind share an instanced mesh; every
 // layer can be re-laid from the grid so single-tile edits (T2 destruction) stay cheap.
 import * as T from 'three';
-import type { Cell, TileGrid } from '../maps/grid';
+import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
 import type { HitKind, TileKind } from '../maps/schema';
 import { C, bake, box, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
 
@@ -10,7 +10,7 @@ class TileLayer {
   private mesh: T.InstancedMesh;
   constructor(
     private scene: T.Scene,
-    private kind: TileKind,
+    readonly kind: TileKind,
     geometry: T.BufferGeometry,
     private shadow: boolean,
     cells: readonly Cell[],
@@ -36,6 +36,11 @@ class TileLayer {
   }
 }
 
+const sameList = (a: readonly number[], b: readonly number[]) =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
+const samePaths = (a: GroundPaths, b: GroundPaths) =>
+  sameList(a.columns, b.columns) && sameList(a.rows, b.rows);
+
 function depotGeometry(cells: readonly Cell[]) {
   const parts = depotParts(cells);
   return parts.length ? bake(parts) : new T.BufferGeometry();
@@ -57,6 +62,8 @@ export class Terrain {
   private depot: T.Mesh;
   private map: TileGrid;
   private version: number;
+  /** Tile kinds currently drawn, row-major; diffed against the grid on sync. */
+  private drawn: TileKind[];
   constructor(scene: T.Scene, map: TileGrid) {
     this.map = map;
     this.version = map.version;
@@ -74,6 +81,7 @@ export class Terrain {
       map.width * map.height,
     );
     const cells = map.cells();
+    this.drawn = cells.map((c) => c.kind);
     for (const c of cells) this.paintGround(c.x, c.z, c.kind);
     this.ground.instanceMatrix.needsUpdate = true;
     if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
@@ -102,19 +110,36 @@ export class Terrain {
     this.depot.castShadow = this.depot.receiveShadow = true;
     scene.add(this.depot);
   }
-  /** Re-lays terrain when the World's grid was replaced or edited since the last sync. */
+  /**
+   * Brings terrain in line with the World's grid. Only tiles whose kind changed are repainted
+   * and only the affected layers are re-laid, so a reset onto an identical map is free.
+   */
   sync(map: TileGrid) {
     if (map === this.map && map.version === this.version) return;
     const sameSize = map.width === this.map.width && map.height === this.map.height;
     if (!sameSize) throw new Error('Terrain cannot change board size; rebuild the Battlefield');
+    const repaintAll = !samePaths(map.paths, this.map.paths);
     this.map = map;
     this.version = map.version;
-    const cells = map.cells();
-    for (const c of cells) this.paintGround(c.x, c.z, c.kind);
-    this.ground.instanceMatrix.needsUpdate = true;
-    if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
-    for (const layer of this.layers) layer.sync(cells);
-    this.rebuildDepot(cells);
+    const cells = map.cells(),
+      touched = new Set<TileKind>();
+    let painted = false;
+    for (const c of cells) {
+      const i = c.z * map.width + c.x,
+        before = this.drawn[i];
+      if (before !== c.kind) {
+        touched.add(before).add(c.kind);
+        this.drawn[i] = c.kind;
+      } else if (!repaintAll) continue;
+      this.paintGround(c.x, c.z, c.kind);
+      painted = true;
+    }
+    if (painted) {
+      this.ground.instanceMatrix.needsUpdate = true;
+      if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
+    }
+    for (const layer of this.layers) if (touched.has(layer.kind)) layer.sync(cells);
+    if (touched.has('A')) this.rebuildDepot(cells);
   }
   private rebuildDepot(cells: readonly Cell[]) {
     const old = this.depot.geometry;

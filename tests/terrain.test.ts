@@ -4,8 +4,14 @@ import { loadMap } from '../src/maps/loader';
 import { MEADOW } from '../src/maps/meadow';
 import { Terrain } from '../src/render/terrain';
 
-const counts = (scene: T.Scene) =>
-  scene.children.filter((o) => o instanceof T.InstancedMesh).map((o) => o.count);
+const instanced = (scene: T.Scene) =>
+  scene.children.filter((o): o is T.InstancedMesh => o instanceof T.InstancedMesh);
+const counts = (scene: T.Scene) => instanced(scene).map((o) => o.count);
+// Upload versions of every instanced buffer, plus the depot (last child) geometry identity.
+const uploads = (scene: T.Scene) => [
+  ...instanced(scene).flatMap((o) => [o.instanceMatrix.version, o.instanceColor?.version ?? -1]),
+  (scene.children.at(-1) as T.Mesh).geometry.id,
+];
 
 describe('terrain follows per-tile grid edits', () => {
   it('re-lays instanced tile layers when the grid version changes', () => {
@@ -19,12 +25,27 @@ describe('terrain follows per-tile grid edits', () => {
     expect(counts(scene)).toEqual([169, 28, 6, 8]);
     map.set(0, 0, 's');
     terrain.sync(map);
-    expect(
-      counts(scene)
-        .slice(0, 4)
-        .sort((a, b) => a - b),
-    ).toEqual([7, 8, 28, 169]);
+    expect(counts(scene).sort((a, b) => a - b)).toEqual([7, 8, 28, 169]);
     terrain.sync(loadMap(MEADOW));
     expect(counts(scene).includes(29)).toBe(true);
+  });
+  it('does no GPU work when a reset swaps in an identical map', () => {
+    const scene = new T.Scene(),
+      terrain = new Terrain(scene, loadMap(MEADOW));
+    const before = uploads(scene);
+    terrain.sync(loadMap(MEADOW));
+    expect(uploads(scene)).toEqual(before);
+  });
+  it('touches only the layers whose tile kinds changed', () => {
+    const scene = new T.Scene(),
+      map = loadMap(MEADOW),
+      terrain = new Terrain(scene, map);
+    const [ground, brick, steel, water] = instanced(scene).map((o) => o.instanceMatrix.version);
+    map.set(2, 1, '.');
+    terrain.sync(map);
+    const after = instanced(scene).map((o) => o.instanceMatrix.version);
+    expect(after[0]).toBeGreaterThan(ground);
+    expect(after[1]).toBeGreaterThan(brick);
+    expect([after[2], after[3]]).toEqual([steel, water]);
   });
 });
