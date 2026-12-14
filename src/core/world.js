@@ -65,6 +65,7 @@ export class World {
   /** @type {Projectile[]} */ bullets=[];
   /** @type {BattleEvent[]} */ events=[];
   shots=0;
+  playerShots=0;
   impacts=0;
   brickHits=0;
   rng=1;
@@ -91,7 +92,7 @@ export class World {
   fire(tank){
     if(tank.cooldown>0||this.bullets.length>=MAX_BULLETS)return;
     tank.cooldown=COOLDOWN+(tank.id===0?0:12+tank.id%9);const [dx,dz]=DIRS[tank.dir],x=tank.x+dx*.60,z=tank.z+dz*.60;
-    this.shots++;this.events.push({type:"fire",x,z,tankId:tank.id,dir:tank.dir});
+    this.shots++;if(tank.id===0)this.playerShots++;this.events.push({type:"fire",x,z,tankId:tank.id,dir:tank.dir});
     const hit=firstHit(tank.x,tank.z,x,z);
     if(hit){this.impact(hit);return;}
     this.bullets.push({id:this.nextId++,x,z,dir:tank.dir});
