@@ -70,7 +70,7 @@ function inspectMap(def: MapDefinition) {
     def.width,
     def.height,
     def.rows.flatMap((row) => Array.from(row) as TileKind[]),
-    { columns: def.paths?.columns ?? [], rows: def.paths?.rows ?? [] },
+    { columns: [...(def.paths?.columns ?? [])], rows: [...(def.paths?.rows ?? [])] },
   );
   for (const entry of masks) grid.setBrickMask(entry.x, entry.z, entry.mask);
   const enemies: { x: number; z: number }[] = [];
@@ -106,6 +106,6 @@ export function validateMap(def: MapDefinition): string[] {
 /** Validates a definition and builds a fresh, independently mutable grid for one World. */
 export function loadMap(def: MapDefinition): TileGrid {
   const { errors, grid } = inspectMap(def);
-  if (!grid) throw new Error('Invalid map ' + def.id + ': ' + errors.join('; '));
+  if (!grid) throw new Error('Invalid map ' + (def?.id ?? '?') + ': ' + errors.join('; '));
   return grid;
 }

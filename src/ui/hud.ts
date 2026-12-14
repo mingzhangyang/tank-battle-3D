@@ -1,5 +1,5 @@
 // DOM/HUD bindings. The only module that writes game status into the page.
-import type { World } from '../core/world';
+import { BASE_MAX_HP, type World } from '../core/world';
 import type { Tier } from '../render/quality';
 
 function el<T extends HTMLElement>(id: string) {
@@ -27,6 +27,7 @@ export class Hud {
   private overlayText = el('overlay-text');
   private shots = el('shots');
   private hits = el('hits');
+  private base = el('base-health');
   private stats = el('stats');
   private labStatus = el('lab-status');
   private report = el('report');
@@ -44,6 +45,7 @@ export class Hud {
     const player = world.player;
     this.shots.textContent = String(world.playerShots).padStart(3, '0');
     this.hits.textContent = String(world.brickHits).padStart(3, '0');
+    this.base.textContent = world.rules === 'training' ? '—' : world.baseHp + '/' + BASE_MAX_HP;
     this.canvas.dataset.tick = String(world.tick);
     this.canvas.dataset.playerX = player.x.toFixed(3);
     this.canvas.dataset.playerZ = player.z.toFixed(3);

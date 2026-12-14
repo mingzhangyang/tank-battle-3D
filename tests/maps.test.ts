@@ -44,7 +44,7 @@ describe('map schema, loader and per-World grids', () => {
     { name: 'base', x: 6.5, z: 11.8 },
     { name: 'diagonal brick corner', x: 1.8, z: 0.8 },
   ])('rejects a spawn hull overlapping $name', ({ x, z }) => {
-    const map = { ...MEADOW, playerSpawn: { x, z } };
+    const map = { ...MEADOW, enemySpawns: undefined, playerSpawn: { x, z } };
     expect(MEADOW.rows[Math.floor(z)][Math.floor(x)]).toBe('.');
     expect(validateMap(map)).toContain(
       'player spawn hull overlaps the board edge or tank-blocking terrain',
@@ -57,7 +57,7 @@ describe('map schema, loader and per-World grids', () => {
     { name: 'brick tangency', x: 2 - RADIUS, z: 1.5, direction: 3 },
     { name: 'clear diagonal corner', x: 1.65, z: 0.65, direction: 0 },
   ])('accepts a clear spawn at $name', ({ x, z, direction }) => {
-    const map = { ...MEADOW, playerSpawn: { x, z } };
+    const map = { ...MEADOW, enemySpawns: undefined, playerSpawn: { x, z } };
     expect(validateMap(map)).toEqual([]);
     const world = new World(1, 0, { map });
     expect(blocked(world.map, x, z)).toBe(false);

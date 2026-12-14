@@ -2,7 +2,7 @@
 // layer can be re-laid from the grid so single-tile edits (T2 destruction) stay cheap.
 import * as T from 'three';
 import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
-import type { HitKind, TileKind } from '../maps/schema';
+import { QUARTERS, type HitKind, type TileKind } from '../maps/schema';
 import { C, bake, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
 
 /** One instanced mesh holding every tile of a single kind. Grows when tiles are added. */
@@ -15,12 +15,12 @@ class TileLayer {
     private shadow: boolean,
     cells: readonly Cell[],
   ) {
-    const own = cells.filter((c) => c.kind === kind);
+    const own = this.instances(cells);
     this.mesh = instance(scene, geometry, colorMat, own.length, shadow);
     this.place(own);
   }
   sync(cells: readonly Cell[]) {
-    const own = cells.filter((c) => c.kind === this.kind);
+    const own = this.instances(cells);
     if (own.length > this.mesh.instanceMatrix.count) {
       const old = this.mesh;
       this.mesh = instance(this.scene, old.geometry, colorMat, own.length, this.shadow);
@@ -30,6 +30,17 @@ class TileLayer {
     this.mesh.count = own.length;
     this.place(own);
     this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  private instances(cells: readonly Cell[]) {
+    const own = cells.filter((c) => c.kind === this.kind);
+    if (this.kind !== 'b') return own;
+    return own.flatMap((c) =>
+      QUARTERS.filter((q) => c.brickMask & (1 << q)).map((q) => ({
+        ...c,
+        x: c.x + (q % 2 ? 0.24 : -0.24),
+        z: c.z + (q >= 2 ? 0.24 : -0.24),
+      })),
+    );
   }
   private place(cells: readonly Cell[]) {
     cells.forEach((v, i) => setAt(this.mesh, i, v.x + 0.5, 0, v.z + 0.5));
@@ -86,6 +97,7 @@ export class Terrain {
   private version: number;
   /** Tile kinds currently drawn, row-major; diffed against the grid on sync. */
   private drawn: TileKind[];
+  private drawnMasks: number[];
   constructor(scene: T.Scene, map: TileGrid) {
     this.map = map;
     this.version = map.version;
@@ -108,33 +120,23 @@ export class Terrain {
     );
     const cells = map.cells();
     this.drawn = cells.map((c) => c.kind);
+    this.drawnMasks = cells.map((c) => c.brickMask);
     for (const c of cells) this.paintGround(c.x, c.z, c.kind);
     this.ground.instanceMatrix.needsUpdate = true;
     if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
     // Four breakable quarters, each a stack of two chunky clay bricks. The seam between the
     // bevelled bricks reads as mortar; a single top tone over a darker lower course keeps the wall calm at play scale (no light/dark checkerboard).
-    const brickParts: Part[] = [];
-    for (const [qx, qz] of [
-      [-0.24, -0.24],
-      [0.24, -0.24],
-      [-0.24, 0.24],
-      [0.24, 0.24],
-    ]) {
-      brickParts.push(
-        // Lower course is a plain box (12 triangles); the bevelled upper course carries the
-        // silhouette and its rounded edge forms the mortar seam.
-        {
-          g: new T.BoxGeometry(0.42, 0.17, 0.42),
-          x: qx,
-          y: 0.085,
-          z: qz,
-          c: p.brickDark,
-          ao: 0.25,
-        },
-        { ...part(0.44, 0.17, 0.44, qx, 0.258, qz, p.brickLight, 0.035), ao: 0.18 },
-      );
-    }
-    const brick = bake(brickParts);
+    const brick = bake([
+      {
+        g: new T.BoxGeometry(0.42, 0.17, 0.42),
+        x: 0,
+        y: 0.085,
+        z: 0,
+        c: p.brickDark,
+        ao: 0.25,
+      },
+      { ...part(0.44, 0.17, 0.44, 0, 0.258, 0, p.brickLight, 0.035), ao: 0.18 },
+    ]);
     const brickLayer = new TileLayer(scene, 'b', brick, true, cells);
     // Heavy slate block: dark plinth, raised lighter plate and four rivets. Darker and cooler
     // than the meadow so it reads as indestructible metal, not as a pale paper tile.
@@ -182,6 +184,10 @@ export class Terrain {
     for (const c of cells) {
       const i = c.z * map.width + c.x,
         before = this.drawn[i];
+      if (this.drawnMasks[i] !== c.brickMask) {
+        touched.add('b');
+        this.drawnMasks[i] = c.brickMask;
+      }
       if (before !== c.kind) {
         touched.add(before).add(c.kind);
         this.drawn[i] = c.kind;

@@ -74,12 +74,13 @@ export class World {
       .cells()
       .map((c) => ({ kind: c.kind, x: c.x + 0.5, z: c.z + 0.5 }))
       .filter((c) => c.kind === '.' && Math.hypot(c.x - spawn.x, c.z - spawn.z) > SPAWN_CLEARANCE);
-    for (let i = cells.length - 1; i > 0; i--) {
-      const j = Math.floor(this.rng.next() * (i + 1));
-      [cells[i], cells[j]] = [cells[j], cells[i]];
-    }
     if (this.rules === 'destructible' && def.enemySpawns)
       cells = def.enemySpawns.map((s) => ({ ...s, kind: '.' as const }));
+    else
+      for (let i = cells.length - 1; i > 0; i--) {
+        const j = Math.floor(this.rng.next() * (i + 1));
+        [cells[i], cells[j]] = [cells[j], cells[i]];
+      }
     const count = Math.min(MAX_PROXIES, Math.max(0, Math.trunc(proxyCount)), cells.length);
     for (let i = 0; i < count; i++) {
       const c = cells[i];
