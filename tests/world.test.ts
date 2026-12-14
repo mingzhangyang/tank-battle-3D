@@ -128,3 +128,146 @@ describe('T2 destructible battlefield', () => {
     expect(a.map.version).toBeGreaterThan(0);
   });
 });
+
+describe('T3 campaign simulation', () => {
+  const battle = () => new World(1, 0, { rules: 'campaign' });
+  it('warns before spawning and creates the enemy after the warning', () => {
+    const w = battle();
+    for (let i = 0; i < 60; i++) w.step({ direction: null, fire: false });
+    expect(w.campaign?.warning).not.toBeNull();
+    expect(w.tanks).toHaveLength(1);
+    for (let i = 0; i < 60; i++) w.step({ direction: null, fire: false });
+    expect(w.campaign?.spawned).toBe(1);
+    expect(w.tanks).toHaveLength(2);
+  });
+  it('resolves nearest tank hit, heavy HP and scoring', () => {
+    const w = battle();
+    w.spawnCampaignTank('enemy', 3, { x: 6.5, z: 10.5 });
+    const enemy = w.tanks[1];
+    for (let i = 0; i < 3; i++) {
+      Object.assign(w.player, { x: 6.5, z: 11.5, dir: 0, cooldown: 0 });
+      w.fire(w.player);
+      // The shot at muzzle distance intersects the heavy hull.
+      expect(enemy.hp).toBe(2 - i);
+    }
+    expect(w.tanks).toHaveLength(1);
+    expect(w.campaign?.score).toBe(300);
+  });
+  it('consumes a life, waits, and respawns with invulnerability', () => {
+    const w = battle();
+    w.player.protectedUntil = 0;
+    w.bullets.push({ id: 99, team: 'enemy', x: 6.5, z: 11, dir: 2 });
+    w.step({ direction: null, fire: false });
+    expect(w.campaign?.lives).toBe(2);
+    expect(w.tanks.some((t) => t.team === 'player')).toBe(false);
+    for (let i = 0; i < 60; i++) w.step({ direction: null, fire: false });
+    expect(w.tanks).toContain(w.player);
+    expect(w.player.protectedUntil).toBeGreaterThan(w.tick);
+  });
+  it('freezes a lost stage and is deterministic under a seeded replay', () => {
+    const a = battle(),
+      b = battle();
+    for (let i = 0; i < 900; i++) {
+      a.step(scriptedCommand(i));
+      b.step(scriptedCommand(i));
+    }
+    expect(a).toEqual(b);
+    a.baseHp = 0;
+    a.step({ direction: null, fire: false });
+    expect(a.campaign?.status).toBe('lost');
+    const tick = a.tick;
+    a.step({ direction: null, fire: false });
+    expect(a.tick).toBe(tick);
+  });
+});
+
+describe('T3 pickups and progression', () => {
+  const battle = () => new World(1, 0, { rules: 'campaign' });
+  it('collects repair, shield, rapid fire and depot protection in simulation time', () => {
+    const w = battle();
+    const campaign = w.campaign!;
+    const grant = (kind: 'repair' | 'shield' | 'rapid' | 'reinforce') => {
+      campaign.pickups.active = {
+        x: w.player.x,
+        z: w.player.z,
+        kind,
+        expires: w.tick + 100,
+      };
+      campaign.pickups.advance(w);
+      expect(campaign.pickups.active).toBeNull();
+    };
+    w.baseHp = 2;
+    grant('repair');
+    expect(w.baseHp).toBe(3);
+    grant('shield');
+    expect(w.player.protectedUntil).toBeGreaterThan(w.tick);
+    grant('rapid');
+    w.fire(w.player);
+    expect(w.player.cooldown).toBe(11);
+    grant('reinforce');
+    w.bullets.push({ id: 88, team: 'enemy', x: 6.5, z: 11.95, dir: 2 });
+    w.step({ direction: null, fire: false });
+    expect(w.baseHp).toBe(3);
+  });
+  it('clears after all twelve enemies and gives loss precedence', () => {
+    const w = battle();
+    const campaign = w.campaign!;
+    campaign.defeated = 12;
+    w.step({ direction: null, fire: false });
+    expect(campaign.status).toBe('cleared');
+    const lost = battle();
+    lost.campaign!.defeated = 12;
+    lost.baseHp = 0;
+    lost.step({ direction: null, fire: false });
+    expect(lost.campaign?.status).toBe('lost');
+  });
+});
+
+describe('T3 scheduled wave regression', () => {
+  const idle = { direction: null, fire: false };
+  const controller = { spawn() {}, update() {} };
+  const battle = () => new World(1, 0, { rules: 'campaign', controller });
+  it('cancels an obstructed warning and retries a clear lane', () => {
+    const w = battle();
+    for (let i = 0; i < 60; i++) w.step(idle);
+    const warning = w.campaign!.warning!;
+    Object.assign(w.player, { x: warning.x, z: warning.z });
+    for (let i = 0; i < 60; i++) w.step(idle);
+    expect(w.campaign!.spawned).toBe(0);
+    expect(w.campaign!.warning).toBeNull();
+    Object.assign(w.player, { x: 6.5, z: 11.5 });
+    for (let i = 0; i < 90; i++) w.step(idle);
+    expect(w.campaign!.spawned).toBe(1);
+  });
+  it('runs all scheduled waves to completion without changing counters by hand', () => {
+    const w = battle();
+    const campaign = w.campaign!;
+    let expectedScore = 0;
+    for (let tick = 0; tick < 4000 && campaign.status === 'playing'; tick++) {
+      w.step(idle);
+      for (const enemy of w.tanks.filter((t) => t.team === 'enemy')) {
+        expectedScore += [0, 100, 150, 300][enemy.kind];
+        while (w.tanks.includes(enemy)) campaign.hit(w, enemy, 'player');
+      }
+    }
+    expect(campaign.spawned).toBe(12);
+    expect(campaign.defeated).toBe(12);
+    expect(campaign.remaining).toBe(0);
+    expect(campaign.wave).toBe(3);
+    expect(campaign.score).toBe(expectedScore);
+    expect(campaign.status).toBe('cleared');
+  });
+  it('does not damage allied tanks or score a removed tank twice', () => {
+    const w = battle();
+    const campaign = w.campaign!;
+    w.spawnCampaignTank('enemy', 1, { x: 6.5, z: 10.5 });
+    const enemy = w.tanks[1];
+    campaign.hit(w, enemy, 'enemy');
+    expect(enemy.hp).toBe(1);
+    campaign.hit(w, enemy, 'player');
+    campaign.hit(w, enemy, 'player');
+    expect(campaign.score).toBe(100);
+    expect(campaign.defeated).toBe(1);
+    expect(w.tanks).toEqual([w.player]);
+  });
+});

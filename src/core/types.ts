@@ -12,11 +12,15 @@ export type Tank = {
   /** Visual/archetype index: 0 Mint (player), 1 Pip, 2 Bolt, 3 Bastion. */
   kind: number;
   cooldown: number;
+  /** Campaign-only health and timed protection/attack warning. */
+  hp?: number;
+  protectedUntil?: number;
+  telegraphUntil?: number;
 };
 export type Projectile = { id: number; x: number; z: number; dir: number; team: Team };
 export type BattleEvent =
   | { type: 'fire'; x: number; z: number; tankId: number; dir: number }
-  | { type: 'impact'; x: number; z: number; kind: HitKind };
+  | { type: 'impact'; x: number; z: number; kind: HitKind | 'tank' };
 export type Command = { direction: number | null; fire: boolean };
 export type Hit = {
   t: number;

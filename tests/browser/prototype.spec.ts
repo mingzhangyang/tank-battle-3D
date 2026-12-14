@@ -14,7 +14,7 @@ test('real WebGL arena, keyboard, pause and reset', async ({ page }) => {
   await page.keyboard.up('ArrowUp');
   await page.keyboard.down('Space');
   await expect
-    .poll(async () => Number(await page.locator('#shots').innerText()))
+    .poll(async () => Number(await canvas.getAttribute('data-player-shots')))
     .toBeGreaterThan(0);
   await page.keyboard.up('Space');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -23,7 +23,7 @@ test('real WebGL arena, keyboard, pause and reset', async ({ page }) => {
   await page.waitForTimeout(350);
   expect(await canvas.getAttribute('data-tick')).toBe(tick);
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(page.locator('#shots')).toHaveText('000');
+  await expect(canvas).toHaveAttribute('data-player-shots', '0');
   await expect(canvas).toBeFocused();
   const resetZ = Number(await canvas.getAttribute('data-player-z'));
   await page.keyboard.down('w');
@@ -33,14 +33,14 @@ test('real WebGL arena, keyboard, pause and reset', async ({ page }) => {
   await page.keyboard.up('w');
   await page.keyboard.down('Space');
   await expect
-    .poll(async () => Number(await page.locator('#shots').innerText()))
+    .poll(async () => Number(await canvas.getAttribute('data-player-shots')))
     .toBeGreaterThan(0);
   await page.keyboard.up('Space');
   const reset = page.getByRole('button', { name: 'Reset', exact: true });
   await reset.focus();
   await page.keyboard.press('Enter');
   await expect(canvas).toBeFocused();
-  await expect(page.locator('#shots')).toHaveText('000');
+  await expect(canvas).toHaveAttribute('data-player-shots', '0');
   expect(errors).toEqual([]);
 });
 test('portrait and landscape controls fit without horizontal overflow', async ({ page }) => {
@@ -173,4 +173,16 @@ test('completing a lab restores the actual pre-lab Auto tier', async ({ page }) 
   expect(report.results).toHaveLength(3);
   await page.locator('#resume').click();
   await expect(page.locator('#battle')).toBeFocused();
+});
+
+test('campaign HUD starts with three lives and resets progress', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'campaign');
+  await expect(page.locator('#lives')).toHaveText('3');
+  await expect(page.locator('#enemies')).toHaveText('12');
+  await expect(page.locator('#score')).toHaveText('0000');
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.locator('#stage-name')).toHaveText('Meadow Depot');
+  await expect(page.locator('#base-health')).toHaveText('3/3');
 });

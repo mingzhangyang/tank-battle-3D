@@ -111,3 +111,28 @@ export function firstHit(
   }
   return hit;
 }
+
+/** First intersection of a swept segment with a tank's hull circle. */
+export function segmentCircle(
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+  cx: number,
+  cz: number,
+  radius = RADIUS,
+): number | null {
+  const dx = nx - x,
+    dz = nz - z,
+    ox = x - cx,
+    oz = z - cz;
+  const c = ox * ox + oz * oz - radius * radius;
+  if (c <= 0) return 0;
+  const a = dx * dx + dz * dz;
+  if (a === 0) return null;
+  const b = ox * dx + oz * dz;
+  const discriminant = b * b - a * c;
+  if (discriminant < 0) return null;
+  const t = (-b - Math.sqrt(discriminant)) / a;
+  return t >= 0 && t <= 1 ? t : null;
+}

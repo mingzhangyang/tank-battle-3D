@@ -4,6 +4,8 @@ import { blocked, firstHit } from '../src/core/collision';
 import { RADIUS, SPEED } from '../src/core/rules';
 import { loadMap, validateMap } from '../src/maps/loader';
 import { MEADOW } from '../src/maps/meadow';
+import { STAGES } from '../src/maps/campaign';
+import { route } from '../src/ai/combat';
 import type { MapDefinition } from '../src/maps/schema';
 
 const withRows = (rows: string[], extra: Partial<MapDefinition> = {}): MapDefinition => ({
@@ -120,5 +122,15 @@ describe('T2 map data', () => {
     a.map.breakQuarter(2, 1, 0);
     expect(a.map.brickMask(2, 1)).toBe(4);
     expect(b.map.brickMask(2, 1)).toBe(5);
+  });
+});
+
+describe('T3 campaign boards', () => {
+  it.each(STAGES)('validates $name and connects each lane to the player', (stage) => {
+    expect(validateMap(stage)).toEqual([]);
+    const map = loadMap(stage);
+    for (const spawn of stage.enemySpawns ?? []) {
+      expect(route(map, spawn, stage.playerSpawn).at(-1)).toEqual(stage.playerSpawn);
+    }
   });
 });

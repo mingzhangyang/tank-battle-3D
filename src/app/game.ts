@@ -1,7 +1,8 @@
 // App orchestration: fixed-step loop, pause and page lifecycle, adaptive quality and lab runs.
 import { FixedClock } from '../core/clock';
 import { FIXTURE_SEED, scriptedCommand } from '../core/fixture';
-import { World, type BattleRules } from '../core/world';
+import { World } from '../core/world';
+import { STAGES } from '../maps/campaign';
 import { Input } from '../input/actions';
 import { Battlefield } from '../render/battlefield';
 import { isTier, type Tier } from '../render/quality';
@@ -14,7 +15,8 @@ import { downloadReport, parseFixture } from './lab';
 const NORMAL_PROXIES = 6;
 
 export class Game {
-  private world = new World(FIXTURE_SEED, NORMAL_PROXIES, { rules: 'destructible' });
+  private world = new World(FIXTURE_SEED, NORMAL_PROXIES, { rules: 'campaign', map: STAGES[0] });
+  private preLabWorld: World | undefined;
   private clock = new FixedClock();
   private input: Input | undefined;
   private scene: Battlefield | undefined;
@@ -44,7 +46,7 @@ export class Game {
       this.input = new Input();
       this.setTier(this.tier);
       this.resize();
-      this.reset();
+      this.resetCampaign();
       const observer = new ResizeObserver(this.resize);
       observer.observe(hud.viewport);
       const lifecycle = new AbortController(),
@@ -84,14 +86,31 @@ export class Game {
         'click',
         () => {
           if (this.lost) location.reload();
-          else this.setPaused(false);
+          else if (this.world.campaign?.status === 'cleared') {
+            const campaign = this.world.campaign;
+            if (campaign.stage + 1 < STAGES.length) {
+              const stage = campaign.stage + 1;
+              this.replaceWorld(
+                new World(FIXTURE_SEED + stage, NORMAL_PROXIES, {
+                  rules: 'campaign',
+                  stage,
+                  map: STAGES[stage],
+                  carry: { lives: campaign.lives, score: campaign.score },
+                }),
+              );
+            } else this.resetCampaign();
+            this.setPaused(false);
+          } else if (this.world.campaign?.status === 'lost') {
+            this.resetCampaign();
+            this.setPaused(false);
+          } else this.setPaused(false);
         },
         { signal },
       );
       hud.restart.addEventListener(
         'click',
         () => {
-          this.reset();
+          this.resetCampaign();
           this.setPaused(false);
         },
         { signal },
@@ -140,8 +159,13 @@ export class Game {
   private syncHud(now?: number) {
     this.hud.sync(this.world, this.tier, this.scene?.renderer.info.render.calls, now);
   }
-  private reset(proxies = NORMAL_PROXIES, rules: BattleRules = 'destructible') {
-    this.world = new World(FIXTURE_SEED, proxies, { rules });
+  private resetCampaign() {
+    this.replaceWorld(
+      new World(FIXTURE_SEED, NORMAL_PROXIES, { rules: 'campaign', map: STAGES[0] }),
+    );
+  }
+  private replaceWorld(world: World) {
+    this.world = world;
     this.clock.reset();
     this.scene?.reset();
     this.input?.clear();
@@ -156,11 +180,13 @@ export class Game {
     this.scene?.setQuality(tier);
   }
   private setPaused(value: boolean) {
-    this.paused = value;
+    const terminal = this.world.campaign && this.world.campaign.status !== 'playing';
+    this.paused = terminal ? true : value;
     this.clock.reset();
     this.last = 0;
     this.input?.clear();
-    this.hud.showPaused(value);
+    if (terminal) this.hud.showResult(this.world.campaign!);
+    else this.hud.showPaused(value);
   }
   private startLab() {
     const hud = this.hud;
@@ -168,24 +194,27 @@ export class Game {
     const tier = isTier(hud.labQuality.value) ? hud.labQuality.value : 'balanced';
     const proxies = parseFixture(hud.fixture.value);
     this.preLabTier = this.tier;
+    this.preLabWorld = this.world;
     hud.setControlsDisabled(true);
     hud.saveBench.disabled = true;
     hud.setReport('');
     this.setTier(tier);
-    this.setPaused(false);
     this.benchmark = new Benchmark(
       tier,
       proxies,
       (s) => hud.setLabStatus(s),
-      () => this.reset(proxies, 'training'),
+      () => this.replaceWorld(new World(FIXTURE_SEED, proxies, { rules: 'training' })),
       () => this.stopLab(),
     );
     this.benchmark.start(this.scene);
+    this.setPaused(false);
   }
   private stopLab() {
     const previous = this.preLabTier,
       hud = this.hud;
     this.preLabTier = undefined;
+    const previousWorld = this.preLabWorld;
+    this.preLabWorld = undefined;
     hud.setControlsDisabled(false);
     hud.saveBench.disabled = !(this.benchmark?.results.length === 3);
     hud.setReport(
@@ -193,7 +222,8 @@ export class Game {
     );
     if (!this.lost) {
       if (previous !== undefined) this.setTier(previous);
-      this.reset();
+      if (previousWorld) this.replaceWorld(previousWorld);
+      else this.resetCampaign();
       this.setPaused(true);
     }
   }
@@ -232,6 +262,11 @@ export class Game {
         });
         scene.render(this.world, alpha, Math.min(elapsed / 1000, 0.08));
         this.benchmark?.frame(now, elapsed, this.world, scene);
+        if (!this.paused && this.world.campaign && this.world.campaign.status !== 'playing') {
+          this.hud.invalidate();
+          this.syncHud();
+          this.setPaused(true);
+        }
         if (!this.paused) this.adapt(elapsed);
         this.syncHud(now);
       } else if (!document.hidden) {
