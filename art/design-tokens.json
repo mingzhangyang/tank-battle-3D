@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "Pocket Battlefield",
   "palette": {
     "paper": "#F4E9D5",
@@ -36,6 +36,35 @@
     "tableEdge": "#ADA187",
     "wood": "#B28660",
     "woodDark": "#7D5A3F"
+  },
+  "terrainThemes": {
+    "meadow": {
+      "ground": "#A6BE8D",
+      "groundLight": "#B3C99A",
+      "path": "#D9BE8C",
+      "waterBed": "#387F80",
+      "waterTint": "#FFFFFF",
+      "trayTint": "#FFFFFF",
+      "tableTint": "#FFFFFF"
+    },
+    "river": {
+      "ground": "#9BB8AA",
+      "groundLight": "#ADC7B8",
+      "path": "#D2CAB3",
+      "waterBed": "#397986",
+      "waterTint": "#EAF7FF",
+      "trayTint": "#E2EFEB",
+      "tableTint": "#EBF5F2"
+    },
+    "citadel": {
+      "ground": "#BAAC98",
+      "groundLight": "#C7BBA7",
+      "path": "#DDD1BA",
+      "waterBed": "#557F77",
+      "waterTint": "#FFF2E4",
+      "trayTint": "#FFF0D9",
+      "tableTint": "#FFF0D9"
+    }
   },
   "ui": {
     "radius": 16,

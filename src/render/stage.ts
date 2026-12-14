@@ -3,6 +3,7 @@
 // on every tier (including Low, which has no shadow map) for one draw call and two triangles.
 import * as T from 'three';
 import { C, p } from './kit';
+import { themeFor, type TerrainTheme } from './terrain-theme';
 
 /** Table quad edge length in world units; larger than any supported viewport aspect needs. */
 const SIZE = 56;
@@ -52,8 +53,16 @@ export function tableTexture(boardW: number, boardH: number, offsetX = 0.45, off
 }
 
 export class Stage {
-  readonly mesh: T.Mesh;
-  constructor(scene: T.Scene, cx: number, cz: number, boardW: number, boardH: number) {
+  readonly mesh: T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>;
+  private theme: TerrainTheme | null = null;
+  constructor(
+    private scene: T.Scene,
+    cx: number,
+    cz: number,
+    boardW: number,
+    boardH: number,
+    mapId = 'meadow',
+  ) {
     const g = new T.PlaneGeometry(SIZE, SIZE);
     g.rotateX(-Math.PI / 2);
     this.mesh = new T.Mesh(
@@ -63,6 +72,15 @@ export class Stage {
     // Sits just under the tray so it never z-fights with the slab's bottom bevel.
     this.mesh.position.set(cx, -0.63, cz);
     scene.add(this.mesh);
-    scene.background = C(p.tableEdge);
+    this.setTheme(mapId);
+  }
+
+  /** Tint the existing texture and backdrop once per theme change. */
+  setTheme(mapId: string) {
+    const theme = themeFor(mapId);
+    if (theme === this.theme) return;
+    this.theme = theme;
+    this.mesh.material.color.set(theme.tableTint);
+    this.scene.background = C(p.tableEdge).multiply(C(theme.tableTint));
   }
 }

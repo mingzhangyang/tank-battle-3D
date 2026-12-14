@@ -1,6 +1,6 @@
 # T4 — Art production and feel
 
-**T4.1 implementation candidate; visual and physical-device acceptance pending.**
+**T4.2 implementation candidate; visual and physical-device acceptance pending.**
 The baseline is T3 main (`f02c679`). The previous art review identified a residual
 enemy-versus-brick contrast risk, especially Bastion under deuteranopia. This first
 slice refines the vehicle kit without changing campaign rules or tuning.
@@ -37,9 +37,42 @@ The original art assets and committed pre-T2 screenshots are historical referenc
 new screenshot, device FPS, completed balance playtest or final art sign-off is claimed
 until actually captured or measured.
 
+## T4.2 — Stage-specific environment and damage art
+
+- Meadow Depot preserves sage felt and sand. River Crossing uses cool sea-glass greens,
+  wider crossing paths and cooler water; Clay Citadel uses warm, dusty stone-toned tiles
+  and a geometric path pattern. Original brick, steel, player and enemy colours remain.
+- Stage ID and immutable authored brick masks accompany each grid; no change to map
+  occupancy, spawn positions, simulation RNG, collision or damage rules.
+- Ground and water tints update only when needed. The tabletop and tray reuse their
+  existing meshes; the tabletop texture is not regenerated on stage changes.
+  Water ripples are static, alternated and built from inexpensive boxes.
+- Newly destroyed brick quarters leave two low, non-blocking clay chips.
+  Initially absent quarters are not counted as damage. Rubble is one non-shadow-casting
+  instance batch, hidden when empty; retry, stage advance and laboratory transitions
+  reconstruct it from the actual current grid, not transient events.
+- At two HP the depot shows one roof scar; at one HP a second scar and darker roof.
+  Repair reverses the art even when the map version is unchanged. Zero HP hides the
+  destroyed depot as before. The blue silhouette, star and HUD remain the primary cues.
+- Benchmark render revision: `t1-meadow-v4-environment-art`; fixed simulation unchanged.
+
+### Additional acceptance
+
+- [ ] CI: stage ID/theme fallback, identical-layout theme transition, table texture reuse,
+      actual stage transitions, partial bricks, destruction/reset/lab restore, health-only
+      changes and repair, unchanged old terrain update tests and simulation goldens.
+- [ ] Inspect each real stage at High, Balanced portrait/landscape and Low; inspect damaged
+      quarters, 3/2/1/0 HP depot and repair. Verify no false obstacles, obscured tanks,
+      projectiles or spawn markers, and check colour-vision variants.
+- [ ] Measure worst-case rubble and updated normal-load fixture; compare triangle counts
+      and frame times with T4.1 using the same device and orientation.
+
+T4.2 uses static water and low-profile debris. Animated water, dynamic debris bursts
+and camera feedback belong to T4.3 after visual/performance review. New environment
+captures and device timings have not been measured yet.
+
 ## Remaining T4 slices
 
-- T4.2: Stage-specific scenery, clay damage and rubble, water and base damage art.
 - T4.3: Muzzle flash, impact and defeat effects, recoil and reduced-motion camera feel.
 - T4.4: Original gesture-unlocked audio, SFX/music controls and mute.
 - T4.5: Unified UI/menu finish, golden frames, accessibility and performance review.

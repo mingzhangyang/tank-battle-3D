@@ -53,7 +53,7 @@ The equivalent Vitest tests and Playwright smoke tests are committed. Full npm i
 | Android Chrome portrait | not measured | — | Pending |
 | Android Chrome landscape | not measured | — | Pending |
 
-T1 normal-load mobile exit gate: **PENDING**. No physical device evidence or FPS claim. The software-rendered desktop CI smoke tests, if successful, are not a substitute. T2 is tracked separately in T2_VALIDATION.md. The laboratory retains the original fixed T1 simulation, but the quarter-instanced renderer requires fresh physical measurements (current revision `t1-meadow-v3-tank-art`; T2 used `t1-meadow-v2-quarter-render`).
+T1 normal-load mobile exit gate: **PENDING**. No physical device evidence or FPS claim. The software-rendered desktop CI smoke tests, if successful, are not a substitute. T2 is tracked separately in T2_VALIDATION.md. The laboratory retains the original fixed T1 simulation, but the quarter-instanced renderer requires fresh physical measurements (current revision `t1-meadow-v4-environment-art`; T4.1 used `t1-meadow-v3-tank-art`).
 
 ## Known prototype limitations
 

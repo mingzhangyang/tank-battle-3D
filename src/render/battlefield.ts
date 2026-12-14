@@ -33,7 +33,14 @@ export class Battlefield {
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     // Creation order is kept stable (materials and objects) so draw ordering is unchanged.
     this.view = new View(this.scene, this.renderer, map.width / 2, map.height / 2);
-    this.stage = new Stage(this.scene, map.width / 2, map.height / 2, map.width, map.height);
+    this.stage = new Stage(
+      this.scene,
+      map.width / 2,
+      map.height / 2,
+      map.width,
+      map.height,
+      map.id,
+    );
     this.terrain = new Terrain(this.scene, map);
     this.tanks = new TankLayer(this.scene);
     this.projectiles = new ProjectileLayer(this.scene);
@@ -66,7 +73,8 @@ export class Battlefield {
   }
   render(world: World, alpha: number, dt: number) {
     const reduced = this.reduced.matches;
-    this.terrain.sync(world.map);
+    this.stage.setTheme(world.map.id);
+    this.terrain.sync(world.map, world.baseHp);
     this.tanks.render(world, alpha, dt, reduced);
     this.projectiles.render(world, alpha);
     this.effects.render(dt, this.view.currentTier, reduced);

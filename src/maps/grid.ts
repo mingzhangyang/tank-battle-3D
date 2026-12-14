@@ -10,16 +10,21 @@ export class TileGrid {
   version = 0;
   private tiles: TileKind[];
   private masks: Uint8Array;
+  private readonly initialMasks: Uint8Array;
   private blockers: Cell[] | null = null;
   constructor(
     readonly width: number,
     readonly height: number,
     tiles: readonly TileKind[],
     readonly paths: GroundPaths = { columns: [], rows: [] },
+    readonly id = 'meadow',
+    initialMasks: readonly { x: number; z: number; mask: number }[] = [],
   ) {
     if (tiles.length !== width * height) throw new Error('Tile count does not match map size');
     this.tiles = tiles.slice();
     this.masks = Uint8Array.from(tiles, (kind) => (kind === 'b' ? FULL_BRICK : 0));
+    for (const { x, z, mask } of initialMasks) this.setBrickMask(x, z, mask);
+    this.initialMasks = this.masks.slice();
   }
   inBounds(x: number, z: number) {
     return (
@@ -43,6 +48,10 @@ export class TileGrid {
     this.masks[i] = kind === 'b' ? FULL_BRICK : 0;
     this.blockers = null;
     this.version++;
+  }
+  /** Authored occupancy, including initial partial bricks; read-only art metadata. */
+  initialBrickMask(x: number, z: number) {
+    return this.inBounds(x, z) ? this.initialMasks[z * this.width + x] : 0;
   }
   /** Zero for non-brick cells. */
   brickMask(x: number, z: number) {
