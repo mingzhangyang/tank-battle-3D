@@ -40,7 +40,7 @@ src/
   ai/            ◐ TankController interface + T1 ProxyWander; state machines and path planning T3
   render/        ✅ battlefield (composition), view (camera/lights), quality, terrain (per-tile re-layout), tanks, projectiles, effects, kit
   input/         ◐ keyboard + touch action state; gamepad later
-  audio/         ○ sound pools, mixer, mute and unlock (T4)
+  audio/         ✅ semantic cue adapter, original synthesis/score, mixer, mute and unlock (T4.4)
   ui/            ◐ HUD/overlay/lab DOM bindings; screen routing, settings, accessibility later
   app/           ◐ game loop, pause and lifecycle, adaptive quality, benchmark lab; saves later
   assets/        ○ optimized original runtime assets (T4)

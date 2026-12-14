@@ -23,6 +23,7 @@
     "tests/adaptive-quality.test.ts",
     "tests/terrain.test.ts",
     "tests/tank-models.test.ts",
-    "tests/effects.test.ts"
+    "tests/effects.test.ts",
+    "tests/audio.test.ts"
   ]
 }

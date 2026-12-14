@@ -21,6 +21,15 @@ export type Projectile = { id: number; x: number; z: number; dir: number; team: 
 export type BattleEvent =
   | { type: 'fire'; x: number; z: number; tankId: number; dir: number }
   | { type: 'impact'; x: number; z: number; kind: HitKind | 'tank' };
+/** Optional semantic presentation stream; never part of simulation decisions or old events. */
+export type PresentationEvent =
+  | { type: 'shot'; tankKind: number }
+  | {
+      type: 'contact';
+      material: HitKind | 'tank';
+      outcome: 'hit' | 'break' | 'shield' | 'damage' | 'destroy';
+    }
+  | { type: 'pickup' | 'spawn' | 'wave' };
 export type Command = { direction: number | null; fire: boolean };
 export type Hit = {
   t: number;

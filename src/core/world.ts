@@ -22,7 +22,7 @@ import {
   SPAWN_CLEARANCE,
   SPEED,
 } from './rules';
-import type { BattleEvent, Command, Hit, Projectile, Tank, Team } from './types';
+import type { BattleEvent, Command, Hit, PresentationEvent, Projectile, Tank, Team } from './types';
 
 export type BattleRules = 'destructible' | 'training' | 'campaign';
 export const BASE_MAX_HP = 3;
@@ -36,6 +36,8 @@ export type WorldOptions = {
   rules?: BattleRules;
   stage?: number;
   carry?: Carry;
+  /** Opt-in presentation details; disabled for deterministic fixtures and the lab. */
+  presentation?: boolean;
 };
 
 /** Fire cooldown in ticks after a shot; enemy proxies get a slower, staggered cadence. */
@@ -49,6 +51,7 @@ export class World {
   tanks: Tank[] = [];
   bullets: Projectile[] = [];
   events: BattleEvent[] = [];
+  readonly feedback: PresentationEvent[] | undefined;
   shots = 0;
   playerShots = 0;
   impacts = 0;
@@ -63,6 +66,7 @@ export class World {
   constructor(seed = FIXTURE_SEED, proxyCount = 6, options: WorldOptions = {}) {
     const def = options.map ?? MEADOW;
     this.rules = options.rules ?? 'training';
+    this.feedback = options.presentation ? [] : undefined;
     this.rng = new Rng(seed);
     this.map = loadMap(def);
     this.controller =
@@ -133,7 +137,10 @@ export class World {
     };
     this.tanks.push(tank);
     if (team === 'player') this.playerTank = tank;
-    else this.controller.spawn(tank, this.rng);
+    else {
+      this.controller.spawn(tank, this.rng);
+      this.feedback?.push({ type: 'spawn' });
+    }
   }
   move(tank: Tank, dir: number, speed: number) {
     tank.dir = dir;
@@ -155,9 +162,17 @@ export class World {
   private impact(h: Hit, team: Team) {
     this.impacts++;
     if (h.kind === 'b') this.brickHits++;
+    let outcome: Extract<PresentationEvent, { type: 'contact' }>['outcome'] = 'hit';
     if (this.rules !== 'training' && h.cell) {
       const { x, z, quarter } = h.cell;
-      if (h.kind === 'b' && quarter !== undefined) this.map.breakQuarter(x, z, quarter);
+      if (h.kind === 'b' && quarter !== undefined && this.map.breakQuarter(x, z, quarter))
+        outcome = 'break';
+      if (
+        h.kind === 'A' &&
+        team === 'enemy' &&
+        (this.campaign?.pickups.baseShieldUntil ?? 0) > this.tick
+      )
+        outcome = 'shield';
       if (
         h.kind === 'A' &&
         team === 'enemy' &&
@@ -165,10 +180,12 @@ export class World {
         (this.campaign?.pickups.baseShieldUntil ?? 0) <= this.tick
       ) {
         this.baseHp--;
+        outcome = this.baseHp === 0 ? 'destroy' : 'damage';
         if (this.baseHp === 0) this.map.set(x, z, '.');
       }
     }
     this.events.push({ type: 'impact', x: h.x, z: h.z, kind: h.kind });
+    this.feedback?.push({ type: 'contact', material: h.kind, outcome });
   }
   /** Terrain wins exact ties; opponents are swept in stable entity order. */
   private resolveShot(x: number, z: number, nx: number, nz: number, team: Team) {
@@ -192,8 +209,15 @@ export class World {
         x: x + (nx - x) * t,
         z: z + (nz - z) * t,
       });
+      const shielded = (target.protectedUntil ?? 0) > this.tick;
       this.campaign.hit(this, target, team);
-      if (!this.tanks.includes(target)) this.controller.remove?.(target);
+      const destroyed = !this.tanks.includes(target);
+      if (destroyed) this.controller.remove?.(target);
+      this.feedback?.push({
+        type: 'contact',
+        material: 'tank',
+        outcome: destroyed ? 'destroy' : shielded ? 'shield' : 'damage',
+      });
       return true;
     }
     if (wall) {
@@ -221,11 +245,14 @@ export class World {
     this.shots++;
     if (tank.team === 'player') this.playerShots++;
     this.events.push({ type: 'fire', x, z, tankId: tank.id, dir: tank.dir });
+    this.feedback?.push({ type: 'shot', tankKind: tank.kind });
     if (this.resolveShot(tank.x, tank.z, x, z, tank.team)) return;
     this.bullets.push({ id: this.nextId++, x, z, dir: tank.dir, team: tank.team });
   }
   step(command: Command) {
     this.events.length = 0;
+    if (this.feedback) this.feedback.length = 0;
+    const wave = this.feedback ? this.campaign?.wave : undefined;
     if (this.campaign && this.campaign.status !== 'playing') return;
     this.tick++;
     for (const t of this.tanks) if (t.cooldown > 0) t.cooldown--;
@@ -255,5 +282,7 @@ export class World {
     }
     this.bullets.length = write;
     this.campaign?.advance(this);
+    if (wave !== undefined && this.campaign && this.campaign.wave > wave)
+      this.feedback?.push({ type: 'wave' });
   }
 }

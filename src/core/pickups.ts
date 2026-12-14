@@ -59,6 +59,7 @@ export class Pickups {
     if (!world.tanks.includes(player) || Math.hypot(player.x - item.x, player.z - item.z) > 0.55)
       return;
     this.active = null;
+    world.feedback?.push({ type: 'pickup' });
     switch (item.kind) {
       case 'repair':
         world.baseHp = Math.min(3, world.baseHp + 1);
