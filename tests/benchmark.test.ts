@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Benchmark } from '../src/app/benchmark';
-import type { World } from '../src/core/world.js';
+import type { World } from '../src/core/world';
 import type { Battlefield } from '../src/render/scene';
 
 vi.mock('../src/render/scene', () => ({

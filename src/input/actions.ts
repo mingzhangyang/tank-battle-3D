@@ -1,4 +1,4 @@
-import type { Command } from '../core/world.js';
+import type { Command } from '../core/types';
 export class Input {
   private held = new Map<string, number>();
   private firing = new Set<string>();

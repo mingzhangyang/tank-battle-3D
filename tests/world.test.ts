@@ -1,14 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import {
-  rows,
-  World,
-  FixedClock,
-  blocked,
-  firstHit,
-  scriptedCommand,
-  RADIUS,
-  MAX_BULLETS,
-} from '../src/core/world.js';
+import { World } from '../src/core/world';
+import { FixedClock } from '../src/core/clock';
+import { blocked, firstHit } from '../src/core/collision';
+import { scriptedCommand } from '../src/core/fixture';
+import { RADIUS, MAX_BULLETS } from '../src/core/rules';
+import { MEADOW } from '../src/maps/meadow';
+import { loadMap } from '../src/maps/loader';
+const map = loadMap(MEADOW);
+const rows = MEADOW.rows;
 describe('T1 deterministic battle simulation', () => {
   it('has a valid 13 x 13 fixture', () => {
     expect(rows).toHaveLength(13);
@@ -28,11 +27,11 @@ describe('T1 deterministic battle simulation', () => {
     expect(w.bullets).toHaveLength(0);
   });
   it('allows shots over water, not hulls', () => {
-    expect(blocked(1.5, 3.5)).toBe(true);
-    expect(firstHit(1.5, 2.5, 1.5, 4.9)).toBeNull();
+    expect(blocked(map, 1.5, 3.5)).toBe(true);
+    expect(firstHit(map, 1.5, 2.5, 1.5, 4.9)).toBeNull();
   });
   it('finds nearest swept hit', () => {
-    const h = firstHit(2.5, 0.5, 2.5, 7);
+    const h = firstHit(map, 2.5, 0.5, 2.5, 7);
     expect(h?.kind).toBe('b');
     expect(h?.z).toBeCloseTo(1);
   });
@@ -66,7 +65,7 @@ describe('T1 deterministic battle simulation', () => {
     for (let i = 0; i < 600; i++) w.step(scriptedCommand(i));
     expect(w.tanks).toHaveLength(51);
     expect(w.bullets.length).toBeLessThanOrEqual(MAX_BULLETS);
-    for (const t of w.tanks) expect(blocked(t.x, t.z)).toBe(false);
+    for (const t of w.tanks) expect(blocked(w.map, t.x, t.z)).toBe(false);
     for (let i = 0; i < w.tanks.length; i++)
       for (let j = i + 1; j < w.tanks.length; j++) {
         const a = w.tanks[i],

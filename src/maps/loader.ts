@@ -1,0 +1,39 @@
+import { TileGrid } from './grid';
+import { TILE_KINDS, type MapDefinition, type TileKind } from './schema';
+
+const isTile = (c: string): c is TileKind => (TILE_KINDS as readonly string[]).includes(c);
+
+/** Minimal structural validation. Returns human-readable problems; empty means valid. */
+export function validateMap(def: MapDefinition): string[] {
+  const errors: string[] = [];
+  if (!Number.isInteger(def.width) || def.width < 1)
+    errors.push('width must be a positive integer');
+  if (!Number.isInteger(def.height) || def.height < 1)
+    errors.push('height must be a positive integer');
+  if (def.rows.length !== def.height)
+    errors.push('expected ' + def.height + ' rows, found ' + def.rows.length);
+  def.rows.forEach((row, z) => {
+    if (row.length !== def.width)
+      errors.push('row ' + z + ': expected ' + def.width + ' tiles, found ' + row.length);
+    for (const c of row)
+      if (!isTile(c)) errors.push('row ' + z + ': unknown tile ' + JSON.stringify(c));
+  });
+  if (!def.rows.some((row) => row.includes('A'))) errors.push('map has no base tile A');
+  const { x, z } = def.playerSpawn;
+  if (!(x > 0 && z > 0 && x < def.width && z < def.height))
+    errors.push('player spawn is outside the board');
+  else if (def.rows[Math.floor(z)]?.[Math.floor(x)] !== '.')
+    errors.push('player spawn is not on open ground');
+  return errors;
+}
+
+/** Validates a definition and builds a fresh, independently mutable grid for one World. */
+export function loadMap(def: MapDefinition): TileGrid {
+  const errors = validateMap(def);
+  if (errors.length) throw new Error('Invalid map ' + def.id + ': ' + errors.join('; '));
+  return new TileGrid(
+    def.width,
+    def.height,
+    def.rows.flatMap((row) => Array.from(row) as TileKind[]),
+  );
+}

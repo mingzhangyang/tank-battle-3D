@@ -1,8 +1,10 @@
 import './style.css';
-import { World, FixedClock, scriptedCommand } from './core/world.js';
+import { World } from './core/world';
+import { FixedClock } from './core/clock';
+import { FIXTURE_SEED, scriptedCommand } from './core/fixture';
 import { Battlefield, type Tier } from './render/scene';
 import { Input } from './input/actions';
-import { Benchmark, FIXTURE_SEED } from './app/benchmark';
+import { Benchmark } from './app/benchmark';
 
 function el<T extends HTMLElement>(id: string) {
   const node = document.getElementById(id);
@@ -64,8 +66,8 @@ function syncHUD(now = performance.now()) {
   shots.textContent = String(world.playerShots).padStart(3, '0');
   hits.textContent = String(world.brickHits).padStart(3, '0');
   canvas.dataset.tick = String(world.tick);
-  canvas.dataset.playerX = world.tanks[0].x.toFixed(3);
-  canvas.dataset.playerZ = world.tanks[0].z.toFixed(3);
+  canvas.dataset.playerX = world.player.x.toFixed(3);
+  canvas.dataset.playerZ = world.player.z.toFixed(3);
   if (scene)
     stats.textContent = actualTier.toUpperCase() + ' · ' + scene.renderer.info.render.calls + ' DC';
 }

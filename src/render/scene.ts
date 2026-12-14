@@ -2,7 +2,12 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import tokens from '../../art/design-tokens.json';
-import { DIRS, MAX_BULLETS, SIZE, rows, type World, type BattleEvent } from '../core/world.js';
+import { DIRS, MAX_BULLETS } from '../core/rules';
+import type { BattleEvent } from '../core/types';
+import type { World } from '../core/world';
+import { MEADOW } from '../maps/meadow';
+const rows = MEADOW.rows,
+  SIZE = MEADOW.width;
 
 export type Tier = keyof typeof tokens.quality;
 export const TIERS = tokens.quality;

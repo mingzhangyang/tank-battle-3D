@@ -1,7 +1,6 @@
 import { TIERS, type Tier, type Battlefield } from '../render/scene';
-import type { World } from '../core/world.js';
-export const FIXTURE_SEED = 20261214;
-export const FIXTURE_REVISION = 't1-meadow-v1';
+import { FIXTURE_REVISION, FIXTURE_SEED } from '../core/fixture';
+import type { World } from '../core/world';
 const WARMUP = 30000,
   SAMPLE = 60000;
 type Peak = {
