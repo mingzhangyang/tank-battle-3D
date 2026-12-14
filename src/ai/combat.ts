@@ -1,6 +1,6 @@
 // Cardinal, deterministic enemy AI. Pathfinding is separate from the simulation.
 import { blocked, firstHit } from '../core/collision';
-import { DIRS, HZ } from '../core/rules';
+import { DIRS, HZ, RADIUS } from '../core/rules';
 import type { Tank } from '../core/types';
 import type { TileGrid } from '../maps/grid';
 import type { ControlContext, TankController } from './controller';
@@ -11,7 +11,12 @@ const SPEEDS = [0, 2.05, 1.65, 1.15];
 const center = (n: number) => Math.floor(n) + 0.5;
 
 /** A four-neighbour route toward a target, stopping at the closest reachable cell. */
-export function route(map: TileGrid, from: Point, target: Point): Point[] {
+export function route(
+  map: TileGrid,
+  from: Point,
+  target: Point,
+  occupied: readonly Point[] = [],
+): Point[] {
   const start = Math.floor(from.z) * map.width + Math.floor(from.x);
   const queue = [start];
   const parent = new Int32Array(map.width * map.height).fill(-1);
@@ -31,7 +36,12 @@ export function route(map: TileGrid, from: Point, target: Point): Point[] {
       const x = here.x + dx,
         z = here.z + dz,
         next = Math.floor(z) * map.width + Math.floor(x);
-      if (blocked(map, x, z) || parent[next] !== -1) continue;
+      if (
+        blocked(map, x, z) ||
+        parent[next] !== -1 ||
+        occupied.some((p) => Math.hypot(p.x - x, p.z - z) < 2 * RADIUS)
+      )
+        continue;
       parent[next] = n;
       queue.push(next);
     }
@@ -101,7 +111,10 @@ export class CombatAI implements TankController {
       const here = { x: center(tank.x), z: center(tank.z) };
       const offCenter = Math.hypot(tank.x - here.x, tank.z - here.z) > 1e-7;
       if (ctx.tick < brain.replanAt) return;
-      brain.waypoint = offCenter ? here : (route(ctx.map, here, target)[0] ?? null);
+      const occupied = ctx.tanks.filter((t) => t !== tank && t !== player);
+      brain.waypoint = offCenter
+        ? here
+        : (route(ctx.map, here, target, occupied)[0] ?? null);
       brain.replanAt = ctx.tick + 12 + (tank.id % 8);
       brain.version = ctx.map.version;
       if (!brain.waypoint) {

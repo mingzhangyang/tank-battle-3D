@@ -156,7 +156,12 @@ export class World {
     if (this.rules !== 'training' && h.cell) {
       const { x, z, quarter } = h.cell;
       if (h.kind === 'b' && quarter !== undefined) this.map.breakQuarter(x, z, quarter);
-      if (h.kind === 'A' && team === 'enemy' && this.baseHp > 0) {
+      if (
+        h.kind === 'A' &&
+        team === 'enemy' &&
+        this.baseHp > 0 &&
+        (this.campaign?.pickups.baseShieldUntil ?? 0) <= this.tick
+      ) {
         this.baseHp--;
         if (this.baseHp === 0) this.map.set(x, z, '.');
       }
@@ -196,8 +201,18 @@ export class World {
     return false;
   }
   fire(tank: Tank) {
-    if (tank.cooldown > 0 || this.bullets.length >= MAX_BULLETS) return;
-    tank.cooldown = this.campaign && tank.team === 'enemy' ? [0, 48, 54, 84][tank.kind] : fireCooldown(tank);
+    if (
+      (this.campaign && (!this.tanks.includes(tank) || this.campaign.status !== 'playing')) ||
+      tank.cooldown > 0 ||
+      this.bullets.length >= MAX_BULLETS
+    )
+      return;
+    tank.cooldown =
+      this.campaign && tank.team === 'enemy'
+        ? [0, 48, 54, 84][tank.kind]
+        : this.campaign && this.campaign.pickups.rapidUntil > this.tick
+          ? 11
+          : fireCooldown(tank);
     const [dx, dz] = DIRS[tank.dir],
       x = tank.x + dx * MUZZLE_OFFSET,
       z = tank.z + dz * MUZZLE_OFFSET;

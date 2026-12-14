@@ -180,3 +180,45 @@ describe('T3 campaign simulation', () => {
     expect(a.tick).toBe(tick);
   });
 });
+
+describe('T3 pickups and progression', () => {
+  const battle = () => new World(1, 0, { rules: 'campaign' });
+  it('collects repair, shield, rapid fire and depot protection in simulation time', () => {
+    const w = battle();
+    const campaign = w.campaign!;
+    const grant = (kind: 'repair' | 'shield' | 'rapid' | 'reinforce') => {
+      campaign.pickups.active = {
+        x: w.player.x,
+        z: w.player.z,
+        kind,
+        expires: w.tick + 100,
+      };
+      campaign.pickups.advance(w);
+      expect(campaign.pickups.active).toBeNull();
+    };
+    w.baseHp = 2;
+    grant('repair');
+    expect(w.baseHp).toBe(3);
+    grant('shield');
+    expect(w.player.protectedUntil).toBeGreaterThan(w.tick);
+    grant('rapid');
+    w.fire(w.player);
+    expect(w.player.cooldown).toBe(11);
+    grant('reinforce');
+    w.bullets.push({ id: 88, team: 'enemy', x: 6.5, z: 11.95, dir: 2 });
+    w.step({ direction: null, fire: false });
+    expect(w.baseHp).toBe(3);
+  });
+  it('clears after all twelve enemies and gives loss precedence', () => {
+    const w = battle();
+    const campaign = w.campaign!;
+    campaign.defeated = 12;
+    w.step({ direction: null, fire: false });
+    expect(campaign.status).toBe('cleared');
+    const lost = battle();
+    lost.campaign!.defeated = 12;
+    lost.baseHp = 0;
+    lost.step({ direction: null, fire: false });
+    expect(lost.campaign?.status).toBe('lost');
+  });
+});

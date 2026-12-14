@@ -1,5 +1,6 @@
 // Campaign progression is independent of rendering and wall-clock time.
 import { blocked } from './collision';
+import { Pickups } from './pickups';
 import { HZ, RADIUS, SPAWN_CLEARANCE } from './rules';
 import type { Tank, Team } from './types';
 import type { World } from './world';
@@ -24,6 +25,7 @@ export class Campaign {
   spawned = 0;
   defeated = 0;
   warning: Warning | null = null;
+  readonly pickups = new Pickups();
   respawnAt: number | null = null;
   private nextSpawnAt = HZ;
   private lane = 0;
@@ -44,7 +46,7 @@ export class Campaign {
     if (!this.lanes.length) throw new Error('Campaign requires enemy spawn lanes');
   }
   get wave() {
-    return Math.min(3, Math.floor(this.spawned / 4) + 1);
+    return Math.min(3, Math.floor(this.defeated / 4) + 1);
   }
   get remaining() {
     return ENEMIES_PER_STAGE - this.defeated;
@@ -74,7 +76,10 @@ export class Campaign {
       if (this.lives > 0) this.respawnAt = world.tick + HZ;
     } else {
       this.defeated++;
-      if (by === 'player') this.score += ENEMY_SCORE[tank.kind] ?? 0;
+      if (by === 'player') {
+        this.score += ENEMY_SCORE[tank.kind] ?? 0;
+        if (this.defeated % 3 === 0) this.pickups.drop(world, tank);
+      }
     }
   }
   advance(world: World) {
@@ -90,9 +95,16 @@ export class Campaign {
       this.warning = null;
       return;
     }
+    this.pickups.advance(world);
     if (this.respawnAt !== null && world.tick >= this.respawnAt) {
-      if (this.clear(world, this.home)) {
-        world.spawnCampaignTank('player', 0, this.home);
+      const spots = [this.home, ...world.map.cells()
+        .filter((c) => c.kind === '.')
+        .map((c) => ({ x: c.x + 0.5, z: c.z + 0.5 }))
+        .filter((c) => Math.hypot(c.x - this.home.x, c.z - this.home.z) <= 2)
+        .sort((a, b) => Math.hypot(a.x - this.home.x, a.z - this.home.z) - Math.hypot(b.x - this.home.x, b.z - this.home.z))];
+      const spot = spots.find((s) => this.clear(world, s));
+      if (spot) {
+        world.spawnCampaignTank('player', 0, spot);
         this.respawnAt = null;
       }
     }
