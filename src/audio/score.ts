@@ -45,13 +45,7 @@ export function scoreStep(stage: number, position: number): Note[] {
   const phrase = melody[bar % 8];
   const lead = variation && slot === 6 && bar % 2 === 0 ? chord[2] + 12 : phrase[slot];
   if (lead) {
-    add(
-      'lead',
-      lead - (citadel ? 12 : 0),
-      slot % 2 ? 0.38 : 0.8,
-      river ? 'sine' : 'triangle',
-      1,
-    );
+    add('lead', lead - (citadel ? 12 : 0), slot % 2 ? 0.38 : 0.8, river ? 'sine' : 'triangle', 1);
   }
   if (slot === (river ? 3 : 5) || (bar >= 8 && slot === 7))
     add('answer', chord[slot === 7 ? 2 : 3] + 12, 0.42, 'sine', 0.55);

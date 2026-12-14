@@ -66,6 +66,10 @@ test('real browser audio is gesture-gated and the laboratory never opens a conte
   await page.goto('/');
   await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
   expect((await counts()).created).toBe(0);
+  await page.keyboard.press('Escape');
+  expect((await counts()).created).toBe(0);
+  await page.reload();
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
   await page.keyboard.press('Space');
   await expect.poll(async () => (await counts()).created).toBe(1);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();

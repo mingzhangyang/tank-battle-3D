@@ -8,7 +8,6 @@ import { type Cue, cooldown } from './sfx';
 /** Presentation-only coordinator. Every Web Audio failure is contained here. */
 export class AudioEngine {
   private output: AudioOutput | undefined;
-  private pending: AudioOutput | undefined;
   private failed = false;
   private active = false;
   private finished = false;
@@ -32,27 +31,17 @@ export class AudioEngine {
   }
   /** Call synchronously from a trusted gesture, not from a timer or promise. */
   unlock() {
-    if (
-      !this.available ||
-      this.settings.muted ||
-      (!this.settings.music && !this.settings.effects)
-    )
-      return;
+    const { muted, music, effects } = this.settings;
+    if (!this.available || muted || (!music && !effects)) return;
     this.safely(() => {
       if (!this.output) {
         this.output = this.factory();
         this.output.levels(this.settings);
       }
       const output = this.output;
-      if (output.ready || this.pending === output) return;
-      this.pending = output;
-      // A policy rejection is recoverable on the next trusted gesture.
-      void output
-        .resume()
-        .catch(() => {})
-        .finally(() => {
-          if (this.pending === output) this.pending = undefined;
-        });
+      if (output.ready) return;
+      // Autoplay can leave resume pending until activation; retry on each eligible gesture.
+      void output.resume().catch(() => {});
     });
   }
   configure(settings: AudioSettings) {
@@ -61,12 +50,18 @@ export class AudioEngine {
     saveAudio(this.settings);
     this.safely(() => {
       this.output?.levels(this.settings);
-      if (
-        previous.muted !== this.settings.muted ||
-        Boolean(previous.music) !== Boolean(this.settings.music) ||
-        Boolean(previous.effects) !== Boolean(this.settings.effects)
-      )
+      if (previous.muted !== this.settings.muted) {
         this.stop();
+        return;
+      }
+      if (Boolean(previous.music) !== Boolean(this.settings.music)) {
+        this.output?.stop('music');
+        this.music.reset();
+      }
+      if (Boolean(previous.effects) !== Boolean(this.settings.effects)) {
+        this.output?.stop('effects');
+        this.last.clear();
+      }
     });
   }
   setStage(stage: number) {
@@ -90,7 +85,7 @@ export class AudioEngine {
   park() {
     this.active = false;
     const output = this.output;
-    this.output = this.pending = undefined;
+    this.output = undefined;
     this.music.reset();
     this.last.clear();
     try {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AudioEngine } from '../src/audio/engine';
 import { cueFor } from '../src/audio/events';
-import { type AudioOutput, VoicePool } from '../src/audio/mixer';
+import { type AudioOutput, Mixer, VoicePool } from '../src/audio/mixer';
 import { Music, SCORE_STEPS, scoreStep } from '../src/audio/score';
 import { normalizeAudio } from '../src/audio/settings';
 import { SFX_PEAK, synthesize } from '../src/audio/sfx';
@@ -101,6 +101,128 @@ describe('T4.4 original audio', () => {
     expect(out.note).toHaveBeenCalled();
     audio.park();
     expect(out.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a pending resume on another gesture without recreating the graph', async () => {
+    const out = output();
+    out.ready = false;
+    out.resume.mockImplementationOnce(() => new Promise<void>(() => {}));
+    out.resume.mockImplementationOnce(async () => {
+      out.ready = true;
+    });
+    const factory = vi.fn(() => out);
+    const audio = new AudioEngine(true, factory);
+    audio.setActive(true);
+    audio.unlock();
+    audio.frame();
+    expect(out.note).not.toHaveBeenCalled();
+    audio.unlock();
+    await Promise.resolve();
+    audio.unlock();
+    audio.frame();
+    expect(out.resume).toHaveBeenCalledTimes(2);
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(out.note).toHaveBeenCalled();
+    audio.park();
+    expect(out.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the music schedule across both effects zero crossings', () => {
+    const out = output();
+    const audio = new AudioEngine(true, () => out);
+    audio.configure({ muted: false, music: 0.45, effects: 0.8 });
+    audio.unlock();
+    audio.setActive(true);
+    audio.frame();
+    audio.events([{ type: 'pickup' }]);
+    const count = out.note.mock.calls.length;
+    expect(count).toBeGreaterThan(0);
+    out.now = 1.2;
+    audio.configure({ ...audio.settings, effects: 0 });
+    audio.events([{ type: 'wave' }]);
+    expect(out.effect).toHaveBeenCalledTimes(1);
+    audio.frame();
+    expect(out.note).toHaveBeenCalledTimes(count);
+    out.now = 1.5;
+    audio.configure({ ...audio.settings, effects: 0.8 });
+    audio.frame();
+    expect(out.note.mock.calls.slice(count).map(([note]) => note)).toEqual(scoreStep(0, 2));
+    expect(out.stop.mock.calls).toEqual([['effects'], ['effects']]);
+  });
+
+  it('preserves effect throttles and scheduled terminal cues across music zero crossings', () => {
+    const out = output();
+    const audio = new AudioEngine(true, () => out);
+    audio.configure({ muted: false, music: 0.45, effects: 0.8 });
+    audio.unlock();
+    audio.setActive(true);
+    audio.events([{ type: 'pickup' }]);
+    audio.configure({ ...audio.settings, music: 0 });
+    audio.events([{ type: 'pickup' }]);
+    audio.configure({ ...audio.settings, music: 0.45 });
+    audio.events([{ type: 'pickup' }]);
+    expect(out.effect).toHaveBeenCalledTimes(1);
+    expect(out.stop.mock.calls).toEqual([['music'], ['music']]);
+    audio.finish(false, 'depot-destroy');
+    expect(out.effect).toHaveBeenLastCalledWith('loss', 0.2);
+    out.stop.mockClear();
+    audio.configure({ ...audio.settings, music: 0 });
+    audio.configure({ ...audio.settings, music: 0.45 });
+    expect(out.stop.mock.calls).toEqual([['music'], ['music']]);
+    expect(out.effect).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops only the selected mixer voice pool and cancels ducking only with effects', () => {
+    const param = () => ({
+      value: 0,
+      setTargetAtTime: vi.fn(),
+      setValueAtTime: vi.fn(),
+      cancelScheduledValues: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+    });
+    const node = () => ({ connect: vi.fn().mockReturnThis(), disconnect: vi.fn() });
+    const gain = () => ({ ...node(), gain: param() });
+    const source = () => ({ ...node(), start: vi.fn(), stop: vi.fn() });
+    const effect = source();
+    const note = { ...source(), frequency: param() };
+    const gains = [gain(), gain(), gain(), gain()];
+    let index = 0;
+    const context = {
+      currentTime: 1,
+      createGain: () => gains[index++] ?? gain(),
+      createDynamicsCompressor: () => ({
+        ...node(),
+        threshold: param(),
+        knee: param(),
+        ratio: param(),
+        attack: param(),
+        release: param(),
+      }),
+      createBuffer: (_channels: number, length: number) => ({
+        getChannelData: () => new Float32Array(length),
+      }),
+      createBufferSource: () => effect,
+      createOscillator: () => note,
+    } as unknown as AudioContext;
+    const mixer = new Mixer(context);
+    mixer.effect('victory', 0.2);
+    mixer.note({ track: 'percussion', midi: 35, beats: 0.13, wave: 'sine', level: 1 }, 1.1, 0.5);
+    const duck = gains[2].gain;
+    duck.cancelScheduledValues.mockClear();
+    note.stop.mockClear(); // Ignore the note's normal scheduled end.
+    mixer.stop('music');
+    expect(note.stop).toHaveBeenCalledTimes(1);
+    expect(effect.stop).not.toHaveBeenCalled();
+    expect(duck.cancelScheduledValues).not.toHaveBeenCalled();
+    mixer.note({ track: 'percussion', midi: 35, beats: 0.13, wave: 'sine', level: 1 }, 1.1, 0.5);
+    note.stop.mockClear();
+    mixer.stop('effects');
+    expect(effect.stop).toHaveBeenCalledTimes(1);
+    expect(note.stop).not.toHaveBeenCalled();
+    expect(duck.cancelScheduledValues).toHaveBeenCalledWith(1);
+    mixer.stop();
+    expect(note.stop).toHaveBeenCalledTimes(1);
   });
 
   it('throttles repeats, drops paused events, resets and plays a terminal cue once', () => {

@@ -25,12 +25,19 @@ export function bindAudio(engine: AudioEngine, signal: AbortSignal) {
     if (!event.isTrusted || document.hidden) return;
     // Touch autoplay permission normally arrives at pointerup, not pointerdown.
     if (event.type === 'pointerdown' && (event as PointerEvent).pointerType !== 'mouse') return;
-    if (event.type === 'keydown' && (event as KeyboardEvent).repeat) return;
+    if (event.type === 'keydown') {
+      const key = event as KeyboardEvent;
+      if (key.repeat || key.key === 'Escape') return;
+    }
+    // Trusted events alone do not guarantee transient user activation.
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
     engine.unlock();
   };
-  for (const type of ['pointerdown', 'pointerup', 'keydown', 'click'])
+  for (const type of ['pointerdown', 'pointerup', 'keydown', 'click']) {
     window.addEventListener(type, gesture, { signal, capture: true });
+  }
   // The change event can unmute after the capture-phase click; retry within the gesture.
-  for (const input of [mute, music, effects])
+  for (const input of [mute, music, effects]) {
     input.addEventListener('change', gesture, { signal });
+  }
 }

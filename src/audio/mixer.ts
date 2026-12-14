@@ -11,7 +11,7 @@ export interface AudioOutput extends MusicOutput {
   resume(): Promise<void>;
   levels(settings: AudioSettings): void;
   effect(cue: Cue, delay?: number): boolean;
-  stop(): void;
+  stop(bus?: 'music' | 'effects'): void;
   close(): void;
 }
 
@@ -176,11 +176,13 @@ export class Mixer implements AudioOutput {
     if (this.start(this.notes, { source, gain, priority: 0 }, start))
       source.stop(start + Math.max(0.02, duration) + 0.01);
   }
-  stop() {
-    this.sfx.clear();
-    this.notes.clear();
-    this.duck.gain.cancelScheduledValues(this.now);
-    this.duck.gain.setValueAtTime(1, this.now);
+  stop(bus?: 'music' | 'effects') {
+    if (bus !== 'effects') this.notes.clear();
+    if (bus !== 'music') {
+      this.sfx.clear();
+      this.duck.gain.cancelScheduledValues(this.now);
+      this.duck.gain.setValueAtTime(1, this.now);
+    }
   }
   close() {
     this.stop();
