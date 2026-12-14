@@ -41,7 +41,7 @@ src/
   render/        ✅ battlefield (composition), view (camera/lights), quality, terrain (per-tile re-layout), tanks, projectiles, effects, kit
   input/         ◐ keyboard + touch action state; gamepad later
   audio/         ✅ semantic cue adapter, original synthesis/score, mixer, mute and unlock (T4.4)
-  ui/            ◐ HUD/overlay/lab DOM bindings; screen routing, settings, accessibility later
+  ui/            ◐ HUD, front menu, field guide, native settings and lab bindings; T5 device polish
   app/           ◐ game loop, pause and lifecycle, adaptive quality, benchmark lab; saves later
   assets/        ○ optimized original runtime assets (T4)
 tests/           deterministic golden fixtures, unit, browser and perf scripts

@@ -1,6 +1,9 @@
 // App orchestration: fixed-step loop, pause and page lifecycle, adaptive quality and lab runs.
 import { AudioEngine } from '../audio/engine';
 import { bindAudio } from '../ui/audio';
+import { Menu } from '../ui/menu';
+import { captureStage, prepareCapture } from './capture-world';
+import { GameplayProfile } from './game-profile';
 import { FixedClock } from '../core/clock';
 import { FIXTURE_SEED, scriptedCommand } from '../core/fixture';
 import { World } from '../core/world';
@@ -17,10 +20,11 @@ import { downloadReport, parseFixture } from './lab';
 const NORMAL_PROXIES = 6;
 
 export class Game {
-  private audio = new AudioEngine(
-    !new URLSearchParams(location.search).has('benchmark') &&
-      !new URLSearchParams(location.search).has('capture'),
-  );
+  private readonly params = new URLSearchParams(location.search);
+  private readonly capture = this.params.get('capture') === '1';
+  private menu: Menu | undefined;
+  private profile: GameplayProfile | undefined;
+  private audio = new AudioEngine(!this.params.has('benchmark') && !this.params.has('capture'));
   private world = new World(FIXTURE_SEED, NORMAL_PROXIES, {
     rules: 'campaign',
     map: STAGES[0],
@@ -46,6 +50,8 @@ export class Game {
   ) {
     this.adaptive = new AdaptiveQuality(initialTier);
     this.tier = requestedTier ?? initialTier;
+    if (this.params.has('profile') && requestedTier && this.audio.enabled)
+      this.profile = new GameplayProfile(requestedTier);
   }
   start() {
     const hud = this.hud,
@@ -61,8 +67,25 @@ export class Game {
       observer.observe(hud.viewport);
       const lifecycle = new AbortController(),
         signal = lifecycle.signal;
-      bindAudio(this.audio, signal);
-      this.audio.setActive(true);
+      bindAudio(this.audio, signal, this.capture && !this.params.has('benchmark'));
+      this.menu = new Menu(
+        signal,
+        () => {
+          this.resetCampaign();
+          this.setPaused(false);
+          this.audio.ui();
+        },
+        () => {
+          if (!this.paused && !this.lost) this.setPaused(true);
+        },
+      );
+      if (this.capture && !this.params.has('benchmark')) this.setupCapture();
+      const front = !this.params.has('benchmark') && (!this.capture || this.params.has('screen'));
+      if (front) {
+        this.setPaused(true);
+        this.menu.showHome();
+      }
+      this.audio.setActive(!this.paused);
       window.addEventListener('resize', this.resize, { signal });
       window.addEventListener(
         'blur',
@@ -95,6 +118,23 @@ export class Game {
         { signal },
       );
       hud.pause.addEventListener('click', () => this.setPaused(!this.paused), { signal });
+      hud.returnMenu.addEventListener(
+        'click',
+        () => {
+          this.setPaused(true);
+          this.menu?.showHome();
+        },
+        { signal },
+      );
+      window.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key !== 'Escape' || event.repeat || this.lost || this.benchmark?.active) return;
+          if (document.querySelector('dialog[open]') || this.menu?.open) return;
+          if (this.world.campaign?.status === 'playing') this.setPaused(!this.paused);
+        },
+        { signal },
+      );
       hud.resume.addEventListener(
         'click',
         () => {
@@ -163,6 +203,7 @@ export class Game {
         },
         { signal },
       );
+      hud.loading.hidden = true;
       canvas.dataset.ready = 'true';
       this.raf = requestAnimationFrame(this.frame);
     } catch (error) {
@@ -173,6 +214,26 @@ export class Game {
       );
       hud.resume.onclick = () => location.reload();
     }
+  }
+  private setupCapture() {
+    const stage = captureStage(this.params.get('stage'));
+    const scenario = this.params.get('scene');
+    if (stage || scenario)
+      this.replaceWorld(
+        new World(FIXTURE_SEED + stage, NORMAL_PROXIES, {
+          rules: 'campaign',
+          stage,
+          map: STAGES[stage],
+        }),
+      );
+    if (!scenario || !this.scene) return;
+    const finish = prepareCapture(this.world, scenario, () => this.scene!.beforeTick(this.world));
+    this.scene.onEvents(this.world);
+    this.scene.render(this.world, 1, 0.06);
+    this.hud.invalidate();
+    this.syncHud();
+    if (finish === 'result') this.setPaused(true);
+    else this.paused = true;
   }
   private syncHud(now?: number) {
     this.hud.sync(this.world, this.tier, this.scene?.renderer.info.render.calls, now);
@@ -188,6 +249,7 @@ export class Game {
   }
   private replaceWorld(world: World) {
     this.world = world;
+    this.profile?.reset();
     this.audio.setStage(world.campaign?.stage ?? 0);
     this.clock.reset();
     this.scene?.reset();
@@ -198,19 +260,23 @@ export class Game {
     this.syncHud();
   }
   private setTier(tier: Tier) {
+    if (this.tier !== tier) this.profile?.invalidate('quality changed');
     this.tier = tier;
     this.adaptive.reset();
     this.scene?.setQuality(tier);
   }
   private setPaused(value: boolean) {
     const terminal = this.world.campaign && this.world.campaign.status !== 'playing';
-    this.paused = terminal ? true : value;
+    const wasPlaying = !this.paused;
+    this.paused = terminal || this.menu?.open ? true : value;
+    if (wasPlaying && this.paused && this.scene) this.profile?.finish(this.world, this.scene);
     this.audio.setActive(!this.paused && !document.hidden && !this.benchmark?.active);
     this.clock.reset();
     this.last = 0;
     this.input?.clear();
+    if (this.menu?.open) return;
     if (terminal) this.hud.showResult(this.world.campaign!);
-    else this.hud.showPaused(value);
+    else this.hud.showPaused(this.paused);
   }
   private startLab() {
     const hud = this.hud;
@@ -258,6 +324,7 @@ export class Game {
     cancelAnimationFrame(this.raf);
     this.benchmark?.abort(message);
     this.input?.clear();
+    this.menu?.close();
     this.hud.setControlsDisabled(true);
     this.hud.showFailure(title, message);
   }
@@ -290,6 +357,7 @@ export class Game {
         });
         scene.render(this.world, alpha, Math.min(elapsed / 1000, 0.08));
         this.benchmark?.frame(now, elapsed, this.world, scene);
+        this.profile?.sample(elapsed, this.world, scene, this.audio.audible, this.tier);
         if (!this.paused && this.world.campaign && this.world.campaign.status !== 'playing') {
           this.hud.invalidate();
           this.syncHud();

@@ -5,6 +5,9 @@ import { Hud } from './ui/hud';
 
 const hud = new Hud();
 const params = new URLSearchParams(location.search);
+document.documentElement.dataset.diagnostic = String(
+  params.has('benchmark') || params.has('capture') || params.has('profile'),
+);
 const requested = params.get('quality');
 const requestedTier = isTier(requested) ? requested : null;
 if (requestedTier) hud.quality.value = requestedTier;

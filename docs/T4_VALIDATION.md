@@ -1,6 +1,6 @@
 # T4 — Art production and feel
 
-**T4.4 implementation candidate; listening, visual and physical-device acceptance pending.**
+**T4.5 implementation candidate; CI, listening, visual and physical-device acceptance pending.**
 The baseline is T3 main (`f02c679`). The previous art review identified a residual
 enemy-versus-brick contrast risk, especially Bastion under deuteranopia. This first
 slice refines the vehicle kit without changing campaign rules or tuning.
@@ -140,8 +140,70 @@ captures and device timings have not been measured yet.
 - [ ] Measure audio-on normal gameplay separately from the existing silent laboratory; no
       audio-on frame-time, memory, listening or device performance claim yet.
 
-## Remaining T4 slices
 
-- T4.5: Unified UI/menu finish, golden frames, accessibility and performance review.
+## T4.5 — Field kit and unified interface (implementation candidate)
 
-Do not mark T4 complete merely because a model candidate or automated test passes.
+Baseline: T4.4 merge `6b9bb2d`; its PR and main CI passed, and its three review threads
+were resolved. The earlier screenshot review is historical, not a matched T4.4 capture.
+
+- The homepage and field guide use original map-row illustrations and the same token palette.
+  The guide previews three sequential campaign missions; starting always begins at Meadow Depot,
+  with the existing score/lives carry and stage progression unchanged.
+- Native menu/settings dialogs, one graphics and sound entrance, field-aware HUD, pause/result
+  plates, recovery/loading states and reduced-motion-compatible, safe-area-aware controls.
+  Opening settings during play pauses; closing requires explicit resume. The main menu ends
+  the current run; no saved progress or unlock system is introduced.
+- A restrained fibre variation is baked into the existing tabletop texture; no new runtime
+  textures, materials, draw calls or meshes are requested by this change. Actual rendered
+  quality and cost still require measurement.
+- The fixed silent lab remains intact. The optional `?profile=1&quality=balanced` route measures
+  real gameplay separately; pause to read frame percentiles, geometry, resource counts and the
+  number of frames with a ready unmuted audio graph. This is not proof of audible playback.
+  Use the same quality, seed, viewport, browser and player commands when comparing revisions.
+  Reset, pause, viewport and quality changes delimit or invalidate samples.
+- Capture-only stage and scene fixtures cannot affect ordinary gameplay. The golden frame
+  suite checks fixed ticks and positive GL draw statistics; staged snapshots are explicitly
+  distinguished from deterministic replays.
+
+### Reproducible evidence
+
+Run the following from a locked install and production build:
+
+```sh
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+npm run test:browser
+npx playwright test tests/browser/t45-frames.spec.mjs
+```
+
+Each T4.5 frame test writes PNG and JSON under `test-results/`; the standard public PR CI
+uploads that directory in the existing `t1-validation` artifact. The manifest gives seed,
+tick, scene, viewport, DPR, quality, reduced-motion and GL counts. The still fixtures
+deliberately arrange art states; they are not proof that gameplay produces those outcomes.
+The legacy `scripts/art-frames.mjs` continues to support matched before/after runs against
+the T4.4 and T4.5 production previews, with fixed tick 150 and identical browser settings.
+
+### T4 comprehensive acceptance matrix
+
+| Area | Automated / source status at implementation | Evidence still required |
+| --- | --- | --- |
+| T4.1 model kit, silhouettes and team identity | T4.4 baseline CI passed; T4.5 unchanged | Four model angles, wall contrast, actual visual review |
+| T4.2 three maps, tray, rubble and depot health | T4.4 baseline CI passed; texture candidate changed | Inspect all three maps, damage and repair; measured resource cost |
+| T4.3 combat effects, recoil, shake and reduced motion | T4.4 baseline CI passed; rules unchanged | Inspect combat, defeat, brick, shield, depot; check audio/visual timing |
+| T4.4 original SFX and five-track music | T4.4 baseline CI passed; audio graph diagnostic added | Headphone/speaker listening, full loops, actual mobile audio |
+| T4.5 homepage, guide, HUD, settings, recovery and results | Implemented; T4.5 CI pending | Browser results and independent visual review |
+| Deterministic rules, original golden digests | Source scope preserved | T4.5 full locked suite must pass |
+| Silent performance lab / matched baseline | Existing lab retained | Same-device T4.4/T4.5 reports, all tiers |
+| Audio-on gameplay / repeated reset resource use | Diagnostic implemented | Actual measurements, repeated stage/reset/quality changes |
+| Keyboard, contrast, touch, safe areas, reduced motion | Browser coverage added; no pass claimed | Review actual captures, screen reader and real device checks |
+| Physical iOS Safari / Android Chrome | Not verified | Three Balanced normal-load samples per orientation and device |
+
+Status meanings: **passed** only for executed checks with evidence; **failed** for measured
+violations; **unverified** for checks not run; **manual art review** for subjective appearance
+and listening; **physical device required** for hardware measurements and actual touch/audio.
+No new T4.5 failures or passes are asserted without execution. Local locked install was blocked
+by unavailable GitHub/network access; screenshots and performance data have not been generated
+or inspected locally. CI passing is not art acceptance. T4 exit / T5 entry remains pending
+until review and measurements are recorded (or an explicit owner decision is documented).

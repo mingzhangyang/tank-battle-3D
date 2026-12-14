@@ -32,18 +32,35 @@ export function installCaptureClock() {
     count(m, c, n);
     return drawArraysInstanced.call(this, m, f, c, n);
   };
-  const healthyTick = () => {
+  const readyTick = () => {
     const canvas = document.getElementById('battle');
-    if (
-      canvas?.dataset.ready !== 'true' ||
-      document.hidden ||
-      !document.getElementById('overlay')?.hidden
-    )
+    if (canvas?.dataset.ready !== 'true' || document.hidden)
       throw new Error('Capture requires a ready, visible, unpaused battlefield');
     const context = canvas.getContext('webgl2');
     if (!context || context.isContextLost())
       throw new Error('Capture requires a healthy WebGL 2 context');
     return Number(canvas.dataset.tick);
+  };
+  const healthyTick = () => {
+    if (!document.getElementById('overlay')?.hidden)
+      throw new Error('Capture requires a ready, visible, unpaused battlefield');
+    return readyTick();
+  };
+  // For menu/terminal/staged art, render one frozen frame and verify its exact tick.
+  window.__captureStill = (tick) => {
+    if (readyTick() !== tick) throw new Error('Unexpected initial still tick');
+    gl.calls = gl.tris = 0;
+    const ids = [...queue.keys()];
+    if (!ids.length) throw new Error('No pending render for still capture');
+    for (const id of ids) {
+      const cb = queue.get(id);
+      if (!cb) continue;
+      queue.delete(id);
+      cb(performance.now());
+    }
+    if (readyTick() !== tick || !gl.calls || !gl.tris || !queue.size)
+      throw new Error('Invalid still frame');
+    return { tick, glDrawCalls: gl.calls, glTriangles: Math.round(gl.tris) };
   };
   window.__captureTick = (targetTick) => {
     if (!Number.isSafeInteger(targetTick) || targetTick < 1)
