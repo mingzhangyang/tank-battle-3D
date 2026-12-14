@@ -3,7 +3,7 @@
 import * as T from 'three';
 import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
 import type { HitKind, TileKind } from '../maps/schema';
-import { C, bake, box, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
+import { C, bake, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
 
 /** One instanced mesh holding every tile of a single kind. Grows when tiles are added. */
 class TileLayer {
@@ -45,15 +45,37 @@ function depotGeometry(cells: readonly Cell[]) {
   const parts = depotParts(cells);
   return parts.length ? bake(parts) : new T.BufferGeometry();
 }
+/** Five-point star lying flat (for the depot medallion), as a thin extruded prism. */
+function star(r: number, x: number, y: number, z: number, c: string): Part {
+  const shape = new T.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2,
+      k = i % 2 ? r * 0.45 : r;
+    if (i) shape.lineTo(Math.cos(a) * k, Math.sin(a) * k);
+    else shape.moveTo(Math.cos(a) * k, Math.sin(a) * k);
+  }
+  const g = new T.ExtrudeGeometry(shape, { depth: 0.018, bevelEnabled: false });
+  return { g, x, y, z, c, rx: -Math.PI / 2, ao: 0 };
+}
 function depotParts(cells: readonly Cell[]): Part[] {
+  // Cream bunker plinth, friendly-blue roof, gold star medallion and a small pennant: the one
+  // object on the board that belongs to the player and must read as "defend me" at a glance.
   return cells
     .filter((c) => c.kind === 'A')
-    .flatMap(({ x, z }) => [
-      part(0.9, 0.27, 0.9, x + 0.5, 0.135, z + 0.5, p.cream, 0.06),
-      part(0.74, 0.18, 0.74, x + 0.5, 0.36, z + 0.5, p.steelDark, 0.07),
-      cylinder(0.2, 0.2, 0.05, x + 0.5, 0.475, z + 0.5, p.gold, 16),
-      cylinder(0.09, 0.09, 0.016, x + 0.5, 0.508, z + 0.5, p.cream, 5),
-    ]);
+    .flatMap(({ x, z }) => {
+      const cx = x + 0.5,
+        cz = z + 0.5;
+      return [
+        part(0.92, 0.1, 0.92, cx, 0.05, cz, p.steelLight, 0.04),
+        part(0.8, 0.26, 0.8, cx, 0.22, cz, p.cream, 0.07),
+        part(0.86, 0.09, 0.86, cx, 0.385, cz, p.friendlyDark, 0.04),
+        part(0.66, 0.07, 0.66, cx, 0.45, cz, p.friendly, 0.035),
+        cylinder(0.17, 0.17, 0.03, cx, 0.495, cz, p.gold, 20),
+        star(0.12, cx, 0.51, cz, p.cream),
+        cylinder(0.018, 0.018, 0.5, cx + 0.33, 0.68, cz - 0.33, p.track, 6),
+        part(0.2, 0.11, 0.025, cx + 0.44, 0.86, cz - 0.33, p.gold, 0.012),
+      ];
+    });
 }
 
 export class Terrain {
@@ -67,17 +89,21 @@ export class Terrain {
   constructor(scene: T.Scene, map: TileGrid) {
     this.map = map;
     this.version = map.version;
+    // Painted wooden tray: a thick bevelled slab, lighter at the top edge, so the board reads as
+    // one handmade object sitting on the table (see Stage for the table itself).
     const slab = new T.Mesh(
-      box(map.width + 0.2, 0.42, map.height + 0.2, 0.12),
-      new T.MeshStandardMaterial({ color: p.dirt, roughness: 0.95 }),
+      bake([
+        { ...part(map.width + 0.3, 0.56, map.height + 0.3, 0, -0.34, 0, p.wood, 0.12), ao: 0.42 },
+      ]),
+      colorMat,
     );
-    slab.position.set(map.width / 2, -0.27, map.height / 2);
+    slab.position.set(map.width / 2, 0, map.height / 2);
     slab.receiveShadow = true;
     scene.add(slab);
     this.ground = instance(
       scene,
-      new T.BoxGeometry(0.987, 0.075, 0.987),
-      new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 }),
+      new T.BoxGeometry(0.99, 0.075, 0.99),
+      new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
       map.width * map.height,
     );
     const cells = map.cells();
@@ -85,24 +111,53 @@ export class Terrain {
     for (const c of cells) this.paintGround(c.x, c.z, c.kind);
     this.ground.instanceMatrix.needsUpdate = true;
     if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
-    const brick = bake([
-      part(0.44, 0.35, 0.44, -0.24, 0.175, -0.24, p.brick, 0.032),
-      part(0.44, 0.35, 0.44, 0.24, 0.175, -0.24, p.brickLight, 0.032),
-      part(0.44, 0.35, 0.44, -0.24, 0.175, 0.24, p.brickLight, 0.032),
-      part(0.44, 0.35, 0.44, 0.24, 0.175, 0.24, p.brick, 0.032),
-    ]);
+    // Four breakable quarters, each a stack of two chunky clay bricks. The seam between the
+    // bevelled bricks reads as mortar; a single top tone over a darker lower course keeps the wall calm at play scale (no light/dark checkerboard).
+    const brickParts: Part[] = [];
+    for (const [qx, qz] of [
+      [-0.24, -0.24],
+      [0.24, -0.24],
+      [-0.24, 0.24],
+      [0.24, 0.24],
+    ]) {
+      brickParts.push(
+        // Lower course is a plain box (12 triangles); the bevelled upper course carries the
+        // silhouette and its rounded edge forms the mortar seam.
+        {
+          g: new T.BoxGeometry(0.42, 0.17, 0.42),
+          x: qx,
+          y: 0.085,
+          z: qz,
+          c: p.brickDark,
+          ao: 0.25,
+        },
+        { ...part(0.44, 0.17, 0.44, qx, 0.258, qz, p.brickLight, 0.035), ao: 0.18 },
+      );
+    }
+    const brick = bake(brickParts);
     const brickLayer = new TileLayer(scene, 'b', brick, true, cells);
-    const steel = bake([
-      part(0.87, 0.37, 0.87, 0, 0.185, 0, p.steel, 0.06),
-      part(0.77, 0.04, 0.77, 0, 0.38, 0, p.steelLight, 0.025),
-      cylinder(0.045, 0.045, 0.025, -0.28, 0.411, -0.28, p.steelDark, 8),
-      cylinder(0.045, 0.045, 0.025, 0.28, 0.411, 0.28, p.steelDark, 8),
-    ]);
+    // Heavy slate block: dark plinth, raised lighter plate and four rivets. Darker and cooler
+    // than the meadow so it reads as indestructible metal, not as a pale paper tile.
+    const steelParts: Part[] = [
+      { ...part(0.9, 0.3, 0.9, 0, 0.15, 0, p.steelDark, 0.05), ao: 0.25 },
+      part(0.84, 0.08, 0.84, 0, 0.33, 0, p.steel, 0.035),
+      part(0.66, 0.035, 0.66, 0, 0.383, 0, p.steelLight, 0.015),
+    ];
+    for (const [rx, rz] of [
+      [-0.33, -0.33],
+      [0.33, -0.33],
+      [-0.33, 0.33],
+      [0.33, 0.33],
+    ])
+      steelParts.push(cylinder(0.035, 0.035, 0.03, rx, 0.38, rz, p.steelDark, 8));
+    const steel = bake(steelParts);
     const steelLayer = new TileLayer(scene, 's', steel, true, cells);
+    // Recessed pond: the ground tile under water is sunk (see paintGround) and the surface spans
+    // the full tile so neighbouring water tiles join without seams; grass edges form the bank.
     const water = bake([
-      part(0.95, 0.021, 0.95, 0, 0.014, 0, p.water, 0.01),
-      part(0.47, 0.013, 0.026, -0.09, 0.034, -0.22, p.waterLight, 0.005),
-      part(0.38, 0.013, 0.026, 0.13, 0.034, 0.19, p.waterLight, 0.005),
+      { ...part(1, 0.02, 1, 0, -0.04, 0, p.water, 0.004), ao: 0 },
+      { ...part(0.34, 0.006, 0.03, -0.12, -0.027, -0.2, p.waterLight, 0.003), ao: 0 },
+      { ...part(0.22, 0.006, 0.03, 0.16, -0.027, 0.17, p.waterLight, 0.003), ao: 0 },
     ]);
     const waterLayer = new TileLayer(scene, 'w', water, false, cells);
     this.layers = [brickLayer, steelLayer, waterLayer];
@@ -149,7 +204,8 @@ export class Terrain {
   private paintGround(x: number, z: number, kind: HitKind) {
     const i = z * this.map.width + x,
       paths = this.map.paths;
-    setAt(this.ground, i, x + 0.5, -0.0375, z + 0.5);
+    // Water beds sit lower so the pond reads as recessed; everything else is a felt tile.
+    setAt(this.ground, i, x + 0.5, kind === 'w' ? -0.1 : -0.0375, z + 0.5);
     this.ground.setColorAt(
       i,
       C(
@@ -157,7 +213,7 @@ export class Terrain {
           ? p.waterDark
           : paths.columns.includes(x) || paths.rows.includes(z)
             ? p.dirt
-            : (x + z) % 3 === 0
+            : (x + z) % 2 === 0
               ? p.meadowLight
               : p.meadow,
       ),
