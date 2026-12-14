@@ -1,0 +1,129 @@
+// Campaign progression is independent of rendering and wall-clock time.
+import { blocked } from './collision';
+import { HZ, RADIUS, SPAWN_CLEARANCE } from './rules';
+import type { Tank, Team } from './types';
+import type { World } from './world';
+import type { MapDefinition } from '../maps/schema';
+
+export const ENEMIES_PER_STAGE = 12;
+export const PLAYER_LIVES = 3;
+const ACTIVE_CAP = 6;
+const SPAWN_WARNING = HZ;
+const SPAWN_INTERVAL = 2 * HZ;
+export const ENEMY_HP = [1, 1, 1, 3] as const;
+export const ENEMY_SCORE = [0, 100, 150, 300] as const;
+export type CampaignStatus = 'playing' | 'cleared' | 'lost';
+export type Position = { x: number; z: number };
+export type Warning = Position & { kind: number; due: number };
+export type Carry = { lives: number; score: number };
+
+export class Campaign {
+  status: CampaignStatus = 'playing';
+  lives: number;
+  score: number;
+  spawned = 0;
+  defeated = 0;
+  warning: Warning | null = null;
+  respawnAt: number | null = null;
+  private nextSpawnAt = HZ;
+  private lane = 0;
+  readonly lanes: readonly Position[];
+  readonly home: Position;
+  readonly base: Position;
+  constructor(
+    def: MapDefinition,
+    readonly stage: number,
+    carry?: Carry,
+  ) {
+    this.lives = carry?.lives ?? PLAYER_LIVES;
+    this.score = carry?.score ?? 0;
+    this.home = { ...def.playerSpawn };
+    this.lanes = (def.enemySpawns ?? []).map((s) => ({ ...s }));
+    const z = def.rows.findIndex((row) => row.includes('A'));
+    this.base = { x: def.rows[z].indexOf('A') + 0.5, z: z + 0.5 };
+    if (!this.lanes.length) throw new Error('Campaign requires enemy spawn lanes');
+  }
+  get wave() {
+    return Math.min(3, Math.floor(this.spawned / 4) + 1);
+  }
+  get remaining() {
+    return ENEMIES_PER_STAGE - this.defeated;
+  }
+  private clear(world: World, position: Position, enemy = false) {
+    if (blocked(world.map, position.x, position.z)) return false;
+    if (
+      enemy &&
+      world.tanks.some(
+        (t) =>
+          t.team === 'player' &&
+          Math.hypot(t.x - position.x, t.z - position.z) <= SPAWN_CLEARANCE,
+      )
+    )
+      return false;
+    return !world.tanks.some(
+      (t) => Math.hypot(t.x - position.x, t.z - position.z) < 2 * RADIUS,
+    );
+  }
+  hit(world: World, tank: Tank, by: Team) {
+    if ((tank.protectedUntil ?? 0) > world.tick) return;
+    tank.hp = (tank.hp ?? 1) - 1;
+    if (tank.hp > 0) return;
+    world.tanks.splice(world.tanks.indexOf(tank), 1);
+    if (tank.team === 'player') {
+      this.lives--;
+      if (this.lives > 0) this.respawnAt = world.tick + HZ;
+    } else {
+      this.defeated++;
+      if (by === 'player') this.score += ENEMY_SCORE[tank.kind] ?? 0;
+    }
+  }
+  advance(world: World) {
+    if (this.status !== 'playing') return;
+    // Loss wins ties with a simultaneous final enemy defeat.
+    if (world.baseHp <= 0 || this.lives <= 0) {
+      this.status = 'lost';
+      this.warning = null;
+      return;
+    }
+    if (this.defeated >= ENEMIES_PER_STAGE) {
+      this.status = 'cleared';
+      this.warning = null;
+      return;
+    }
+    if (this.respawnAt !== null && world.tick >= this.respawnAt) {
+      if (this.clear(world, this.home)) {
+        world.spawnCampaignTank('player', 0, this.home);
+        this.respawnAt = null;
+      }
+    }
+    if (this.warning) {
+      if (world.tick < this.warning.due) return;
+      const warning = this.warning;
+      this.warning = null;
+      if (this.clear(world, warning, true)) {
+        world.spawnCampaignTank('enemy', warning.kind, warning);
+        this.spawned++;
+        this.nextSpawnAt = world.tick + SPAWN_INTERVAL;
+      } else this.nextSpawnAt = world.tick + HZ / 2;
+      return;
+    }
+    if (
+      this.spawned >= ENEMIES_PER_STAGE ||
+      world.tick < this.nextSpawnAt ||
+      world.tanks.filter((t) => t.team === 'enemy').length >= ACTIVE_CAP
+    )
+      return;
+    // Start the next group of four after the previous group is defeated.
+    if (this.spawned > 0 && this.spawned % 4 === 0 && this.defeated < this.spawned) return;
+    for (let i = 0; i < this.lanes.length; i++) {
+      const index = (this.lane + i) % this.lanes.length;
+      const lane = this.lanes[index];
+      if (!this.clear(world, lane, true)) continue;
+      this.lane = (index + 1) % this.lanes.length;
+      const kind = 1 + ((this.spawned + this.stage) % 3);
+      this.warning = { ...lane, kind, due: world.tick + SPAWN_WARNING };
+      break;
+    }
+    if (!this.warning) this.nextSpawnAt = world.tick + HZ / 2;
+  }
+}

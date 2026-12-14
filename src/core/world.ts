@@ -1,11 +1,13 @@
 // Deterministic browser-independent simulation. No renderer or wall-clock state.
 import type { TankController } from '../ai/controller';
 import { ProxyWander } from '../ai/proxy';
+import { CombatAI } from '../ai/combat';
 import type { TileGrid } from '../maps/grid';
 import { loadMap } from '../maps/loader';
 import { MEADOW } from '../maps/meadow';
 import type { MapDefinition } from '../maps/schema';
-import { blocked, firstHit } from './collision';
+import { blocked, firstHit, segmentCircle } from './collision';
+import { Campaign, ENEMY_HP, type Carry, type Position } from './campaign';
 import { FIXTURE_SEED } from './fixture';
 import { Rng } from './rng';
 import {
@@ -22,7 +24,7 @@ import {
 } from './rules';
 import type { BattleEvent, Command, Hit, Projectile, Tank, Team } from './types';
 
-export type BattleRules = 'destructible' | 'training';
+export type BattleRules = 'destructible' | 'training' | 'campaign';
 export const BASE_MAX_HP = 3;
 
 export type WorldOptions = {
@@ -32,6 +34,8 @@ export type WorldOptions = {
   controller?: TankController;
   /** Training preserves the original T1 performance fixture. */
   rules?: BattleRules;
+  stage?: number;
+  carry?: Carry;
 };
 
 /** Fire cooldown in ticks after a shot; enemy proxies get a slower, staggered cadence. */
@@ -51,6 +55,8 @@ export class World {
   brickHits = 0;
   baseHp = BASE_MAX_HP;
   readonly rules: BattleRules;
+  readonly campaign: Campaign | undefined;
+  private playerTank: Tank;
   readonly rng: Rng;
   readonly map: TileGrid;
   readonly controller: TankController;
@@ -59,9 +65,9 @@ export class World {
     this.rules = options.rules ?? 'training';
     this.rng = new Rng(seed);
     this.map = loadMap(def);
-    this.controller = options.controller ?? new ProxyWander();
+    this.controller = options.controller ?? (this.rules === 'campaign' ? new CombatAI() : new ProxyWander());
     const spawn = def.playerSpawn;
-    this.tanks.push({
+    this.playerTank = {
       id: 0,
       team: 'player',
       x: spawn.x,
@@ -69,7 +75,14 @@ export class World {
       dir: 0,
       kind: 0,
       cooldown: 0,
-    });
+    };
+    this.tanks.push(this.playerTank);
+    if (this.rules === 'campaign') {
+      this.playerTank.hp = 1;
+      this.playerTank.protectedUntil = 2 * HZ;
+      this.campaign = new Campaign(def, options.stage ?? 0, options.carry);
+      return;
+    }
     let cells = this.map
       .cells()
       .map((c) => ({ kind: c.kind, x: c.x + 0.5, z: c.z + 0.5 }))
@@ -99,9 +112,26 @@ export class World {
   }
   /** The player-controlled tank. */
   get player(): Tank {
-    const tank = this.tanks.find((t) => t.team === 'player');
-    if (!tank) throw new Error('World has no player tank');
-    return tank;
+    return this.playerTank;
+  }
+  get campaignBase() {
+    return this.campaign?.base;
+  }
+  /** Campaign spawns are validated by Campaign before insertion. IDs never repeat. */
+  spawnCampaignTank(team: Team, kind: number, position: Position) {
+    const tank: Tank = {
+      id: this.nextId++,
+      team,
+      kind,
+      ...position,
+      dir: team === 'player' ? 0 : 2,
+      cooldown: team === 'player' ? 0 : HZ,
+      hp: ENEMY_HP[kind] ?? 1,
+      protectedUntil: team === 'player' ? this.tick + 2 * HZ : 0,
+    };
+    this.tanks.push(tank);
+    if (team === 'player') this.playerTank = tank;
+    else this.controller.spawn(tank, this.rng);
   }
   move(tank: Tank, dir: number, speed: number) {
     tank.dir = dir;
@@ -123,7 +153,7 @@ export class World {
   private impact(h: Hit, team: Team) {
     this.impacts++;
     if (h.kind === 'b') this.brickHits++;
-    if (this.rules === 'destructible' && h.cell) {
+    if (this.rules !== 'training' && h.cell) {
       const { x, z, quarter } = h.cell;
       if (h.kind === 'b' && quarter !== undefined) this.map.breakQuarter(x, z, quarter);
       if (h.kind === 'A' && team === 'enemy' && this.baseHp > 0) {
@@ -133,50 +163,80 @@ export class World {
     }
     this.events.push({ type: 'impact', x: h.x, z: h.z, kind: h.kind });
   }
+  /** Terrain wins exact ties; opponents are swept in stable entity order. */
+  private resolveShot(x: number, z: number, nx: number, nz: number, team: Team) {
+    const wall = firstHit(this.map, x, z, nx, nz, this.rules !== 'training');
+    let target: Tank | undefined;
+    let t = wall?.t ?? Infinity;
+    if (this.campaign)
+      for (const tank of this.tanks) {
+        if (tank.team === team) continue;
+        const hit = segmentCircle(x, z, nx, nz, tank.x, tank.z);
+        if (hit !== null && hit < t) {
+          t = hit;
+          target = tank;
+        }
+      }
+    if (target && this.campaign) {
+      this.impacts++;
+      this.events.push({
+        type: 'impact',
+        kind: 'tank',
+        x: x + (nx - x) * t,
+        z: z + (nz - z) * t,
+      });
+      this.campaign.hit(this, target, team);
+      if (!this.tanks.includes(target)) this.controller.remove?.(target);
+      return true;
+    }
+    if (wall) {
+      this.impact(wall, team);
+      return true;
+    }
+    return false;
+  }
   fire(tank: Tank) {
     if (tank.cooldown > 0 || this.bullets.length >= MAX_BULLETS) return;
-    tank.cooldown = fireCooldown(tank);
+    tank.cooldown = this.campaign && tank.team === 'enemy' ? [0, 48, 54, 84][tank.kind] : fireCooldown(tank);
     const [dx, dz] = DIRS[tank.dir],
       x = tank.x + dx * MUZZLE_OFFSET,
       z = tank.z + dz * MUZZLE_OFFSET;
     this.shots++;
     if (tank.team === 'player') this.playerShots++;
     this.events.push({ type: 'fire', x, z, tankId: tank.id, dir: tank.dir });
-    const hit = firstHit(this.map, tank.x, tank.z, x, z, this.rules === 'destructible');
-    if (hit) {
-      this.impact(hit, tank.team);
-      return;
-    }
+    if (this.resolveShot(tank.x, tank.z, x, z, tank.team)) return;
     this.bullets.push({ id: this.nextId++, x, z, dir: tank.dir, team: tank.team });
   }
   step(command: Command) {
-    this.tick++;
     this.events.length = 0;
+    if (this.campaign && this.campaign.status !== 'playing') return;
+    this.tick++;
     for (const t of this.tanks) if (t.cooldown > 0) t.cooldown--;
     const player = this.player;
     if (
+      this.tanks.includes(player) &&
       command.direction !== null &&
       Number.isInteger(command.direction) &&
       command.direction >= 0 &&
       command.direction < 4
     )
       this.move(player, command.direction, SPEED);
-    if (command.fire) this.fire(player);
-    for (const t of this.tanks) if (t.team === 'enemy') this.controller.update(t, this);
+    if (command.fire && this.tanks.includes(player)) this.fire(player);
+    const actors = this.campaign ? this.tanks.slice() : this.tanks;
+    for (const t of actors)
+      if (t.team === 'enemy' && (!this.campaign || this.tanks.includes(t)))
+        this.controller.update(t, this);
     let write = 0;
     for (const b of this.bullets) {
       const [dx, dz] = DIRS[b.dir],
         nx = b.x + (dx * SHOT_SPEED) / HZ,
         nz = b.z + (dz * SHOT_SPEED) / HZ;
-      const hit = firstHit(this.map, b.x, b.z, nx, nz, this.rules === 'destructible');
-      if (hit) {
-        this.impact(hit, b.team);
-        continue;
-      }
+      if (this.resolveShot(b.x, b.z, nx, nz, b.team)) continue;
       b.x = nx;
       b.z = nz;
       this.bullets[write++] = b;
     }
     this.bullets.length = write;
+    this.campaign?.advance(this);
   }
 }

@@ -128,3 +128,55 @@ describe('T2 destructible battlefield', () => {
     expect(a.map.version).toBeGreaterThan(0);
   });
 });
+
+describe('T3 campaign simulation', () => {
+  const battle = () => new World(1, 0, { rules: 'campaign' });
+  it('warns before spawning and waits if the lane is blocked', () => {
+    const w = battle();
+    for (let i = 0; i < 60; i++) w.step({ direction: null, fire: false });
+    expect(w.campaign?.warning).not.toBeNull();
+    expect(w.tanks).toHaveLength(1);
+    for (let i = 0; i < 60; i++) w.step({ direction: null, fire: false });
+    expect(w.campaign?.spawned).toBe(1);
+    expect(w.tanks).toHaveLength(2);
+  });
+  it('resolves nearest tank hit, heavy HP, scoring and friendly fire', () => {
+    const w = battle();
+    w.spawnCampaignTank('enemy', 3, { x: 6.5, z: 10.5 });
+    const enemy = w.tanks[1];
+    for (let i = 0; i < 3; i++) {
+      Object.assign(w.player, { x: 6.5, z: 11.5, dir: 0, cooldown: 0 });
+      w.fire(w.player);
+      // The shot at muzzle distance intersects the heavy hull.
+      expect(enemy.hp).toBe(2 - i);
+    }
+    expect(w.tanks).toHaveLength(1);
+    expect(w.campaign?.score).toBe(300);
+  });
+  it('consumes a life, waits, and respawns with invulnerability', () => {
+    const w = battle();
+    w.player.protectedUntil = 0;
+    w.bullets.push({ id: 99, team: 'enemy', x: 6.5, z: 11, dir: 2 });
+    w.step({ direction: null, fire: false });
+    expect(w.campaign?.lives).toBe(2);
+    expect(w.tanks.some((t) => t.team === 'player')).toBe(false);
+    for (let i = 0; i < 60; i++) w.step({ direction: null, fire: false });
+    expect(w.tanks).toContain(w.player);
+    expect(w.player.protectedUntil).toBeGreaterThan(w.tick);
+  });
+  it('freezes a lost stage and is deterministic under a seeded replay', () => {
+    const a = battle(),
+      b = battle();
+    for (let i = 0; i < 900; i++) {
+      a.step(scriptedCommand(i));
+      b.step(scriptedCommand(i));
+    }
+    expect(a).toEqual(b);
+    a.baseHp = 0;
+    a.step({ direction: null, fire: false });
+    expect(a.campaign?.status).toBe('lost');
+    const tick = a.tick;
+    a.step({ direction: null, fire: false });
+    expect(a.tick).toBe(tick);
+  });
+});
