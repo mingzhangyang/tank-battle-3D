@@ -6,6 +6,7 @@ import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
 import { QUARTERS, quarterX, quarterZ, type HitKind, type TileKind } from '../maps/schema';
 import { C, bake, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
 import { themeFor, type TerrainTheme } from './terrain-theme';
+import { WaterMotion } from './water-motion';
 
 /** One instanced mesh holding every tile of a single kind. Grows when tiles are added. */
 class TileLayer {
@@ -140,6 +141,7 @@ export class Terrain {
   private depot: T.Mesh;
   private depotHp = BASE_MAX_HP;
   private readonly rubble: T.InstancedMesh;
+  private readonly waterMotion: WaterMotion;
   private rubbleKeys: number[] = [];
   private theme: TerrainTheme;
   private readonly trayMaterial = colorMat.clone();
@@ -213,7 +215,7 @@ export class Terrain {
       {
         g: new T.BoxGeometry(0.34, 0.006, 0.025),
         x: -0.12,
-        y: -0.027,
+        y: -0.023,
         z: -0.2,
         c: p.waterLight,
         ao: 0,
@@ -221,12 +223,13 @@ export class Terrain {
       {
         g: new T.BoxGeometry(0.22, 0.006, 0.025),
         x: 0.16,
-        y: -0.027,
+        y: -0.023,
         z: 0.17,
         c: p.waterLight,
         ao: 0,
       },
     ]);
+    this.waterMotion = new WaterMotion(water);
     const waterLayer = new TileLayer(scene, 'w', water, false, cells, this.theme.waterTint);
     this.layers = [brickLayer, steelLayer, waterLayer];
     this.rubble = instance(scene, rubbleGeometry(), colorMat, map.width * map.height * 4);
@@ -293,6 +296,9 @@ export class Terrain {
     }
     if (touched.size || !sameMap) this.syncRubble(cells);
     if (touched.has('A') || hpChanged) this.rebuildDepot(cells);
+  }
+  animateWater(seconds: number, enabled: boolean) {
+    this.waterMotion.update(seconds, enabled);
   }
   private syncRubble(cells: readonly Cell[]) {
     const keys: number[] = [];

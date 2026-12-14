@@ -1,6 +1,6 @@
 # T4 — Art production and feel
 
-**T4.2 implementation candidate; visual and physical-device acceptance pending.**
+**T4.3 implementation candidate; visual and physical-device acceptance pending.**
 The baseline is T3 main (`f02c679`). The previous art review identified a residual
 enemy-versus-brick contrast risk, especially Bastion under deuteranopia. This first
 slice refines the vehicle kit without changing campaign rules or tuning.
@@ -71,9 +71,39 @@ T4.2 uses static water and low-profile debris. Animated water, dynamic debris bu
 and camera feedback belong to T4.3 after visual/performance review. New environment
 captures and device timings have not been measured yet.
 
+## T4.3 — Combat feedback and motion
+
+- Muzzle flashes use the actual model socket in the visual layer. Brick impacts emit clay
+  chips and dust; other impacts emit compact sparks. Armor damage and confirmed defeats
+  add layered toy-like bursts, distinct from protected impacts.
+- Compare before/after tick tank references and HP, plus depot HP, without changing the
+  simulation event stream, golden digests, collision or balance. Camera feedback is only
+  triggered by confirmed damage/defeat, never ordinary fire or training impacts.
+- Two instanced batches share the original combined tier particle caps (180/90/40).
+  Important impacts can replace less important particles, and tier changes trim the pool.
+  Empty batches are hidden; no per-particle meshes or new texture assets.
+- Turret recoil travels at most 0.05 tile over 130 ms. Lateral camera impulse lasts 140 ms,
+  is capped at 0.065 tile, preserves camera orientation and recenters on pause/reset.
+  Reduced motion disables all decorative bursts, recoil, water motion and camera feedback.
+  Final result effects settle without ticking the game; ordinary pause freezes animation.
+- Shared water ripple geometry shifts by at most 0.035 tile on High/Balanced only; the
+  shoreline and surface stay fixed, Low and reduced motion restore the original vertices.
+  Identical time or disabled state causes no redundant buffer upload.
+- Benchmark revision: `t1-meadow-v5-combat-feel`; original fixed seed and commands unchanged.
+
+### Additional acceptance
+
+- [ ] Automated tests: combined caps, reset and expiry, shielded vs actual damage,
+      confirmed defeats/base loss, reduced recoil, bounded camera impulse, ripple restoration.
+- [ ] Capture fire, brick impact, heavy armor hit, shielded hit, enemy/player defeat and
+      depot destruction in all tiers; check projectile and campaign marker visibility.
+- [ ] Verify final effects settle beneath the result overlay and pause/reset/lab transitions
+      leave no stale camera offset, particles or recoil.
+- [ ] Compare normal-load draw calls, triangles and physical-device frame times with T4.2.
+      Test reduced motion and Low on mobile; no real device performance claim yet.
+
 ## Remaining T4 slices
 
-- T4.3: Muzzle flash, impact and defeat effects, recoil and reduced-motion camera feel.
 - T4.4: Original gesture-unlocked audio, SFX/music controls and mute.
 - T4.5: Unified UI/menu finish, golden frames, accessibility and performance review.
 

@@ -1,9 +1,10 @@
 // Thin composition of the render layers. Reads World state; never mutates gameplay.
 import * as T from 'three';
-import type { BattleEvent } from '../core/types';
+import { HZ } from '../core/rules';
 import type { World } from '../core/world';
 import type { TileGrid } from '../maps/grid';
 import { CampaignMarkers } from './campaign';
+import { CameraImpulse } from './camera-impulse';
 import { Effects } from './effects';
 import { ProjectileLayer } from './projectiles';
 import type { Tier } from './quality';
@@ -20,6 +21,7 @@ export class Battlefield {
   private tanks: TankLayer;
   private projectiles: ProjectileLayer;
   private effects: Effects;
+  private shake = new CameraImpulse();
   private markers: CampaignMarkers;
   readonly stage: Stage;
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -54,6 +56,8 @@ export class Battlefield {
   }
   reset() {
     this.effects.reset();
+    this.shake.reset();
+    this.view.setShake(0);
     this.tanks.reset();
     this.projectiles.reset();
   }
@@ -66,19 +70,23 @@ export class Battlefield {
   beforeTick(world: World) {
     this.tanks.beforeTick(world);
     this.projectiles.beforeTick(world);
+    if (!this.reduced.matches) this.effects.beforeTick(world);
   }
-  onEvents(events: readonly BattleEvent[]) {
-    this.tanks.onEvents(events);
-    if (!this.reduced.matches) this.effects.onEvents(events, this.view.currentTier);
+  onEvents(world: World) {
+    if (this.reduced.matches) return;
+    this.tanks.onEvents(world.events);
+    this.shake.kick(this.effects.onTick(world, this.view.currentTier));
   }
   render(world: World, alpha: number, dt: number) {
     const reduced = this.reduced.matches;
     this.stage.setTheme(world.map.id);
     this.terrain.sync(world.map, world.baseHp);
+    this.terrain.animateWater(world.tick / HZ, !reduced && this.view.currentTier !== 'low');
     this.tanks.render(world, alpha, dt, reduced);
     this.projectiles.render(world, alpha);
     this.effects.render(dt, this.view.currentTier, reduced);
     this.markers.render(world);
+    this.view.setShake(this.shake.step(dt, reduced));
     this.renderer.render(this.scene, this.view.camera);
   }
   get particleCount() {

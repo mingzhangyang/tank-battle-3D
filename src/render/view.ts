@@ -15,6 +15,7 @@ export class View {
   private tier: Tier = 'balanced';
   private width = 1;
   private height = 1;
+  private readonly homeX: number;
   constructor(
     scene: T.Scene,
     private renderer: T.WebGLRenderer,
@@ -45,8 +46,12 @@ export class View {
     scene.add(this.sun, this.sun.target);
     scene.background = C(tokens.palette.tableEdge);
     // Screen-aligned board axes; the steep elevation preserves the toy diorama feel.
+    this.homeX = cx;
     this.camera.position.set(cx, 19.5, cz + 12.66);
     this.camera.lookAt(cx, 0, cz);
+  }
+  setShake(offset: number) {
+    this.camera.position.x = this.homeX + offset;
   }
   get currentTier() {
     return this.tier;

@@ -258,7 +258,7 @@ export class Game {
           this.world.step(
             this.benchmark?.active ? scriptedCommand(this.world.tick, FIXTURE_SEED) : input.read(),
           );
-          scene.onEvents(this.world.events);
+          scene.onEvents(this.world);
         });
         scene.render(this.world, alpha, Math.min(elapsed / 1000, 0.08));
         this.benchmark?.frame(now, elapsed, this.world, scene);
@@ -270,7 +270,9 @@ export class Game {
         if (!this.paused) this.adapt(elapsed);
         this.syncHud(now);
       } else if (!document.hidden) {
-        scene.render(this.world, 1, 0);
+        // Let the final defeat settle under the result overlay without advancing gameplay.
+        const terminal = this.world.campaign && this.world.campaign.status !== 'playing';
+        scene.render(this.world, 1, terminal ? Math.min(elapsed / 1000, 0.08) : 0);
       }
       this.raf = requestAnimationFrame(this.frame);
     } catch (error) {

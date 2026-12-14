@@ -16,6 +16,8 @@ const tankPaint = new T.MeshStandardMaterial({
 });
 /** Instance capacity per archetype: every tank in the largest stress fixture. */
 const CAPACITY = MAX_PROXIES + 1;
+const RECOIL_DURATION = 0.13;
+const RECOIL_DISTANCE = 0.05;
 
 type Pose = { x: number; z: number; angle: number };
 
@@ -74,11 +76,12 @@ export class TankLayer {
     for (const t of world.tanks) this.previous.set(t.id, { x: t.x, z: t.z });
   }
   onEvents(events: readonly BattleEvent[]) {
-    for (const e of events) if (e.type === 'fire') this.recoil.set(e.tankId, 0.11);
+    for (const e of events) if (e.type === 'fire') this.recoil.set(e.tankId, RECOIL_DURATION);
   }
   render(world: World, alpha: number, dt: number, reducedMotion: boolean) {
     const slots = [0, 0, 0, 0];
     let rings = 0;
+    if (reducedMotion) this.recoil.clear();
     const angleFactor = reducedMotion ? 1 : 1 - Math.exp(-dt * 24);
     for (let i = 0; i < world.tanks.length; i++) {
       const tank = world.tanks[i],
@@ -96,17 +99,12 @@ export class TankLayer {
         slot = slots[k]++,
         m = this.meshes[k],
         r = this.recoil.get(tank.id) ?? 0;
+      const recoil = (r / RECOIL_DURATION) * RECOIL_DISTANCE;
       const [dx, dz] = DIRS[tank.dir];
       setAt(m.hull, slot, x, 0, z, pose.angle);
-      setAt(
-        m.turret,
-        slot,
-        x - dx * Math.max(0, r) * 0.38,
-        0,
-        z - dz * Math.max(0, r) * 0.38,
-        target,
-      );
-      this.recoil.set(tank.id, Math.max(0, r - dt));
+      setAt(m.turret, slot, x - dx * recoil, 0, z - dz * recoil, target);
+      if (r > dt) this.recoil.set(tank.id, r - dt);
+      else this.recoil.delete(tank.id);
       setAt(this.shadows, i, x, 0.008, z, 0, k === 3 ? 1.1 : 0.96);
       if (tank.team === 'player') setAt(this.rings, rings++, x, 0.012, z);
     }

@@ -9,6 +9,12 @@ const SPECS = [
   { width: 0.92, depth: 0.94, height: 0.3, paint: p.heavy, wheels: 4, muzzle: 0.56 },
 ] as const;
 
+/** Render-space socket used by the muzzle flash, independent of the logical shot origin. */
+export function muzzlePose(kind: number) {
+  const spec = SPECS[kind] ?? SPECS[0];
+  return { distance: spec.muzzle, height: 0.24 + spec.height + 0.105 };
+}
+
 /** Mix existing palette colours in linear space; keep the original team hues. */
 function shade(paint: string, accent: string, amount: number) {
   return '#' + C(paint).lerp(C(accent), amount).getHexString();
@@ -99,7 +105,7 @@ export function createTurret(kind: number) {
   }
   const root = kind === 1 ? 0.13 : 0.18;
   const length = muzzle - root;
-  const barrelY = y + 0.105;
+  const barrelY = muzzlePose(kind).height;
   const radius = kind === 3 ? 0.078 : kind === 1 ? 0.049 : 0.061;
   const rim = radius * 1.33;
   const bore = radius * 0.72;

@@ -22,6 +22,7 @@
     "tests/maps.test.ts",
     "tests/adaptive-quality.test.ts",
     "tests/terrain.test.ts",
-    "tests/tank-models.test.ts"
+    "tests/tank-models.test.ts",
+    "tests/effects.test.ts"
   ]
 }
