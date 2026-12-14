@@ -11,6 +11,7 @@ export class AudioEngine {
   private pending: AudioOutput | undefined;
   private failed = false;
   private active = false;
+  private finished = false;
   private music = new Music();
   private last = new Map<Cue, number>();
   settings = readAudio();
@@ -31,7 +32,11 @@ export class AudioEngine {
   }
   /** Call synchronously from a trusted gesture, not from a timer or promise. */
   unlock() {
-    if (!this.available || this.settings.muted || (!this.settings.music && !this.settings.effects))
+    if (
+      !this.available ||
+      this.settings.muted ||
+      (!this.settings.music && !this.settings.effects)
+    )
       return;
     this.safely(() => {
       if (!this.output) {
@@ -68,10 +73,12 @@ export class AudioEngine {
     this.safely(() => {
       this.stop();
       this.music.reset(stage);
+      this.finished = false;
     });
   }
   setActive(active: boolean) {
     this.active = active;
+    if (active) this.finished = false;
     if (!active) this.safely(() => this.stop());
   }
   private stop() {
@@ -100,8 +107,9 @@ export class AudioEngine {
     if (out.effect(cue, delay)) this.last.set(cue, now);
   }
   events(events: readonly PresentationEvent[]) {
-    if (!this.active || !this.output?.ready || this.settings.muted) return;
+    if (!this.active || this.settings.muted) return;
     this.safely(() => {
+      if (!this.output?.ready) return;
       for (const event of events) this.play(cueFor(event));
     });
   }
@@ -115,6 +123,8 @@ export class AudioEngine {
     if (this.active) this.safely(() => this.play('ui'));
   }
   finish(won: boolean, critical?: 'depot-destroy' | 'defeat') {
+    if (this.finished) return;
+    this.finished = true;
     this.active = false;
     this.safely(() => {
       this.stop();

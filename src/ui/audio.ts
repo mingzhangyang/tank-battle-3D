@@ -31,7 +31,6 @@ export function bindAudio(engine: AudioEngine, signal: AbortSignal) {
   for (const type of ['pointerdown', 'pointerup', 'keydown', 'click'])
     window.addEventListener(type, gesture, { signal, capture: true });
   // The change event can unmute after the capture-phase click; retry within the gesture.
-  mute.addEventListener('change', () => engine.unlock(), { signal });
-  for (const input of [music, effects])
-    input.addEventListener('change', (event) => gesture(event), { signal });
+  for (const input of [mute, music, effects])
+    input.addEventListener('change', gesture, { signal });
 }

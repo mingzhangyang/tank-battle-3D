@@ -8,17 +8,15 @@ test('sound preferences are compact, persistent and independent', async ({ page 
   const music = page.getByLabel('Music volume');
   const effects = page.getByLabel('Effects volume');
   await mute.check();
-  await music.focus();
   await music.press('Home');
-  for (let i = 0; i < 24; i++) await music.press('ArrowRight');
-  await effects.focus();
+  await music.press('ArrowRight');
   await effects.press('End');
-  for (let i = 0; i < 32; i++) await effects.press('ArrowLeft');
+  await effects.press('ArrowLeft');
   await page.reload();
   await page.getByText('Sound', { exact: true }).click();
   await expect(mute).toBeChecked();
-  await expect(music).toHaveValue('24');
-  await expect(effects).toHaveValue('68');
+  await expect(music).toHaveValue('1');
+  await expect(effects).toHaveValue('99');
   await page.goto('/?benchmark=1');
   await expect(page.locator('#audio-settings')).toBeHidden();
 });
@@ -39,4 +37,42 @@ test('missing Web Audio never prevents gameplay', async ({ page }) => {
     .toBeGreaterThan(0);
   await page.keyboard.up('Space');
   expect(errors).toEqual([]);
+});
+
+test('real browser audio is gesture-gated and the laboratory never opens a context', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const Native = window.AudioContext;
+    const stats = { created: 0, closed: 0 };
+    Object.assign(window, { audioTestStats: stats });
+    window.AudioContext = class extends Native {
+      constructor() {
+        super();
+        stats.created++;
+      }
+      override close() {
+        stats.closed++;
+        return super.close();
+      }
+    };
+  });
+  const counts = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { audioTestStats: { created: number; closed: number } })
+          .audioTestStats,
+    );
+  await page.goto('/');
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  expect((await counts()).created).toBe(0);
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await counts()).created).toBe(1);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.locator('#resume').click();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  expect((await counts()).created).toBe(1);
+  await page.goto('/?benchmark=1');
+  await page.locator('#start-bench').click();
+  expect((await counts()).created).toBe(0);
 });

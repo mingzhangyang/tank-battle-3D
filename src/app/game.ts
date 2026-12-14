@@ -295,7 +295,7 @@ export class Game {
           this.syncHud();
           this.setPaused(true);
           const won = this.world.campaign.status === 'cleared';
-          const critical = this.world.baseHp === 0 ? 'depot-destroy' : !won ? 'defeat' : undefined;
+          const critical = this.world.baseHp === 0 ? 'depot-destroy' : 'defeat';
           this.audio.finish(won, critical);
         }
         if (!this.paused) {

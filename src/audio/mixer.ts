@@ -65,6 +65,7 @@ export class Mixer implements AudioOutput {
   private master: GainNode;
   private compressor: DynamicsCompressorNode;
   private cache = new Map<Cue, AudioBuffer>();
+  private timbres = new Map<string, PeriodicWave>();
   private sfx = new VoicePool<Voice>(SFX_LIMIT, disconnect);
   private notes = new VoicePool<Voice>(MUSIC_LIMIT, disconnect);
   constructor(private context: AudioContext) {
@@ -112,8 +113,10 @@ export class Mixer implements AudioOutput {
   effect(cue: Cue, delay = 0) {
     let buffer = this.cache.get(cue);
     if (!buffer) {
-      const data = synthesize(cue, this.context.sampleRate);
-      buffer = this.context.createBuffer(1, data.length, this.context.sampleRate);
+      // The warm, low-bandwidth effects need no high-rate synthesis on a gameplay frame.
+      const rate = 22050;
+      const data = synthesize(cue, rate);
+      buffer = this.context.createBuffer(1, data.length, rate);
       buffer.getChannelData(0).set(data);
       this.cache.set(cue, buffer);
     }
@@ -129,12 +132,42 @@ export class Mixer implements AudioOutput {
     }
     return accepted;
   }
+  private timbre(note: Note) {
+    const key = note.track + ':' + note.wave;
+    let wave = this.timbres.get(key);
+    if (!wave) {
+      // Hand-authored resonator partials: mellow wood, bell and plucked bass.
+      const partials =
+        note.track === 'lead'
+          ? note.wave === 'triangle'
+            ? [0, 1, 0.07, 0.24, 0.03, 0.08]
+            : [0, 1, 0.19, 0.04, 0.11]
+          : note.track === 'answer'
+            ? [0, 1, 0.12, 0.08, 0.17]
+            : note.track === 'bass'
+              ? [0, 1, 0.16, 0.08]
+              : [0, 1, 0.05, 0.03];
+      wave = this.context.createPeriodicWave(
+        new Float32Array(partials.length),
+        Float32Array.from(partials),
+      );
+      this.timbres.set(key, wave);
+    }
+    return wave;
+  }
   note(note: Note, start: number, beat: number) {
     const source = this.context.createOscillator();
     const gain = this.context.createGain();
     const duration = note.beats * beat;
-    source.type = note.wave;
-    source.frequency.value = 440 * Math.pow(2, (note.midi - 69) / 12);
+    const frequency = 440 * Math.pow(2, (note.midi - 69) / 12);
+    if (note.track === 'percussion') {
+      source.type = 'sine';
+      source.frequency.setValueAtTime(frequency, start);
+      source.frequency.exponentialRampToValueAtTime(frequency * 0.42, start + 0.045);
+    } else {
+      source.setPeriodicWave(this.timbre(note));
+      source.frequency.value = frequency;
+    }
     source.connect(gain).connect(this.music);
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(NOTE_PEAK * note.level, start + 0.009);
@@ -152,6 +185,7 @@ export class Mixer implements AudioOutput {
   close() {
     this.stop();
     this.cache.clear();
+    this.timbres.clear();
     this.effects.disconnect();
     this.music.disconnect();
     this.duck.disconnect();

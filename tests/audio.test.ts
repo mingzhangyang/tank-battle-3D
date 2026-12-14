@@ -121,6 +121,9 @@ describe('T4.4 original audio', () => {
     expect(out.effect).toHaveBeenCalledTimes(2);
     audio.finish(false, 'depot-destroy');
     expect(out.effect).toHaveBeenLastCalledWith('loss', 0.2);
+    const count = out.effect.mock.calls.length;
+    audio.finish(false, 'depot-destroy');
+    expect(out.effect).toHaveBeenCalledTimes(count);
     audio.frame();
     expect(out.note).not.toHaveBeenCalled();
   });
@@ -143,6 +146,46 @@ describe('T4.4 original audio', () => {
     muted.setActive(true);
     muted.events([{ type: 'pickup' }]);
     expect(out.effect).not.toHaveBeenCalled();
+  });
+
+  it('reports actual shield, depot damage and pickup outcomes in campaign ticks', () => {
+    const world = new World(1, 0, {
+      rules: 'campaign',
+      presentation: true,
+      controller: { spawn() {}, update() {} },
+    });
+    const campaign = world.campaign!;
+    const command = { direction: null, fire: false };
+    // The depot occupies (6, 12); a southbound projectile crosses its north face.
+    campaign.pickups.baseShieldUntil = 60;
+    const hitDepot = () => {
+      world.bullets.push({ id: 999, x: 6.5, z: 11.95, dir: 2, team: 'enemy' });
+      world.step(command);
+    };
+    hitDepot();
+    expect(world.baseHp).toBe(3);
+    expect(world.feedback).toContainEqual({ type: 'contact', material: 'A', outcome: 'shield' });
+    campaign.pickups.baseShieldUntil = 0;
+    hitDepot();
+    expect(world.baseHp).toBe(2);
+    expect(world.feedback).toContainEqual({ type: 'contact', material: 'A', outcome: 'damage' });
+    campaign.pickups.active = {
+      x: world.player.x,
+      z: world.player.z,
+      kind: 'repair',
+      expires: world.tick + 20,
+    };
+    world.step(command);
+    expect(world.baseHp).toBe(3);
+    expect(world.feedback).toContainEqual({ type: 'pickup' });
+    campaign.pickups.active = {
+      x: world.player.x,
+      z: world.player.z,
+      kind: 'repair',
+      expires: world.tick + 1,
+    };
+    world.step(command);
+    expect(world.feedback).not.toContainEqual({ type: 'pickup' });
   });
 
   it('opt-in presentation events leave deterministic state and old events unchanged', () => {
