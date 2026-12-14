@@ -6,7 +6,7 @@ Scope guard: gameplay and simulation are untouched (`src/core`, `src/maps`, `src
 
 ## How the frames were captured
 
-`scripts/art-frames.mjs` drives the production build (`npm run build`, then `vite preview`) in Chromium with SwiftShader (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`). It stubs `requestAnimationFrame` with a fixed 1000/60 ms clock, advances exactly 150 frames, then screenshots at deviceScaleFactor 2. Before and after therefore show the same simulation moment (tick 150, seed 20261214, no player input). It also wraps the WebGL2 draw entry points to count draw calls and triangles for that frame.
+`scripts/art-frames.mjs` drives the production build (`npm run build`, then `vite preview`) in Chromium with SwiftShader (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`). The historical PNGs below used 150 RAF callbacks (expected simulation tick 149 because the first callback advances zero ticks; the exact tick was not recorded). The corrected script targets a verified simulation tick (default 150, seed 20261214, no player input) with a fixed 1000/60 ms clock, screenshots at deviceScaleFactor 2, and rejects missing frames, paused/failed rendering, unexpected ticks or zero draw statistics. Its opt-in `capture=1` mode disables HUD throttling so the recorded tick and main-pass draw count are exact. Recapture both builds with the same verified target tick before making a new comparison.
 
 ```sh
 npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort &
@@ -55,7 +55,7 @@ Residual risks noted but not fixed here:
 
 ## Budgets: before and after
 
-Same frame (tick 150), 7 tanks. "Main pass" is `renderer.info.render.calls` (the HUD readout) and the Low-tier frame, which has no shadow pass. "With shadow pass" counts every WebGL draw in the frame. The scene geometry is the same on every tier; only the shadow pass, DPR and particles differ.
+Historical frame (150 callbacks, expected tick 149; not re-captured), 7 tanks. "Main pass" is `renderer.info.render.calls` (the HUD readout) and the Low-tier frame, which has no shadow pass. "With shadow pass" counts every WebGL draw in the frame. The scene geometry is the same on every tier; only the shadow pass, DPR and particles differ.
 
 | Metric | Before | After | Budget (High / Balanced / Low) |
 |---|---:|---:|---:|

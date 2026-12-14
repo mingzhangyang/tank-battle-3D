@@ -177,17 +177,22 @@ canvas {
   position: absolute;
   inset: 0;
   background: #283a3780;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 20px;
 }
 .overlay > div {
+  flex: none;
+  margin: auto 0;
   padding: 24px;
   background: var(--paper);
   border: 2px solid var(--ink);
   border-radius: 18px;
   text-align: center;
-  max-width: 330px;
+  max-width: min(330px, 100%);
 }
 .overlay h2 {
   margin: 0;

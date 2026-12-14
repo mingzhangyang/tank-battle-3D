@@ -30,6 +30,8 @@ export class Hud {
   private stats = el('stats');
   private labStatus = el('lab-status');
   private report = el('report');
+  // Opt-in art capture needs the exact tick and draw count on every frame.
+  private readonly capture = new URLSearchParams(location.search).get('capture') === '1';
   private lastHud = 0;
   private statusCache = '';
   /** Makes the next sync() write immediately, ignoring the throttle. */
@@ -37,7 +39,7 @@ export class Hud {
     this.lastHud = -1000;
   }
   sync(world: World, tier: Tier, drawCalls: number | undefined, now = performance.now()) {
-    if (now - this.lastHud < HUD_INTERVAL) return;
+    if (!this.capture && now - this.lastHud < HUD_INTERVAL) return;
     this.lastHud = now;
     const player = world.player;
     this.shots.textContent = String(world.playerShots).padStart(3, '0');
