@@ -1,9 +1,11 @@
 // Board terrain built from a TileGrid. Tiles of one kind share an instanced mesh; every
 // layer can be re-laid from the grid so single-tile edits (T2 destruction) stay cheap.
 import * as T from 'three';
+import { BASE_MAX_HP } from '../core/world';
 import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
-import { QUARTERS, type HitKind, type TileKind } from '../maps/schema';
+import { QUARTERS, quarterX, quarterZ, type HitKind, type TileKind } from '../maps/schema';
 import { C, bake, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
+import { themeFor, type TerrainTheme } from './terrain-theme';
 
 /** One instanced mesh holding every tile of a single kind. Grows when tiles are added. */
 class TileLayer {
@@ -14,12 +16,14 @@ class TileLayer {
     geometry: T.BufferGeometry,
     private shadow: boolean,
     cells: readonly Cell[],
+    private tint?: string,
   ) {
     const own = this.instances(cells);
     this.mesh = instance(scene, geometry, colorMat, own.length, shadow);
     this.place(own);
   }
-  sync(cells: readonly Cell[]) {
+  sync(cells: readonly Cell[], tint = this.tint) {
+    this.tint = tint;
     const own = this.instances(cells);
     if (own.length > this.mesh.instanceMatrix.count) {
       const old = this.mesh;
@@ -43,7 +47,14 @@ class TileLayer {
     );
   }
   private place(cells: readonly Cell[]) {
-    cells.forEach((v, i) => setAt(this.mesh, i, v.x + 0.5, 0, v.z + 0.5));
+    const tint = this.tint ? C(this.tint) : undefined;
+    cells.forEach((v, i) => {
+      // Stagger ripples without rotating the square shoreline out of its cell.
+      const angle = this.kind === 'w' && (v.x + v.z) % 2 ? Math.PI : 0;
+      setAt(this.mesh, i, v.x + 0.5, 0, v.z + 0.5, angle);
+      if (tint) this.mesh.setColorAt(i, tint);
+    });
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
 
@@ -52,8 +63,8 @@ const sameList = (a: readonly number[], b: readonly number[]) =>
 const samePaths = (a: GroundPaths, b: GroundPaths) =>
   sameList(a.columns, b.columns) && sameList(a.rows, b.rows);
 
-function depotGeometry(cells: readonly Cell[]) {
-  const parts = depotParts(cells);
+function depotGeometry(cells: readonly Cell[], hp: number) {
+  const parts = hp > 0 ? depotParts(cells, hp) : [];
   return parts.length ? bake(parts) : new T.BufferGeometry();
 }
 /** Five-point star lying flat (for the depot medallion), as a thin extruded prism. */
@@ -68,7 +79,7 @@ function star(r: number, x: number, y: number, z: number, c: string): Part {
   const g = new T.ExtrudeGeometry(shape, { depth: 0.018, bevelEnabled: false });
   return { g, x, y, z, c, rx: -Math.PI / 2, ao: 0 };
 }
-function depotParts(cells: readonly Cell[]): Part[] {
+function depotParts(cells: readonly Cell[], hp: number): Part[] {
   // Cream bunker plinth, friendly-blue roof, gold star medallion and a small pennant: the one
   // object on the board that belongs to the player and must read as "defend me" at a glance.
   return cells
@@ -76,23 +87,62 @@ function depotParts(cells: readonly Cell[]): Part[] {
     .flatMap(({ x, z }) => {
       const cx = x + 0.5,
         cz = z + 0.5;
-      return [
+      const parts: Part[] = [
         part(0.92, 0.1, 0.92, cx, 0.05, cz, p.steelLight, 0.04),
         part(0.8, 0.26, 0.8, cx, 0.22, cz, p.cream, 0.07),
         part(0.86, 0.09, 0.86, cx, 0.385, cz, p.friendlyDark, 0.04),
-        part(0.66, 0.07, 0.66, cx, 0.45, cz, p.friendly, 0.035),
+        part(0.66, 0.07, 0.66, cx, 0.45, cz, hp === 1 ? p.friendlyDark : p.friendly, 0.035),
         cylinder(0.17, 0.17, 0.03, cx, 0.495, cz, p.gold, 20),
         star(0.12, cx, 0.51, cz, p.cream),
         cylinder(0.018, 0.018, 0.5, cx + 0.33, 0.68, cz - 0.33, p.track, 6),
         part(0.2, 0.11, 0.025, cx + 0.44, 0.86, cz - 0.33, p.gold, 0.012),
       ];
+      // Broad, dark roof scars are visible at board scale; the star remains intact.
+      if (hp < BASE_MAX_HP)
+        parts.push({
+          ...part(0.2, 0.012, 0.045, cx + 0.2, 0.491, cz + 0.18, p.ink, 0.005),
+          ry: 0.4,
+        });
+      if (hp === 1)
+        parts.push({
+          ...part(0.18, 0.012, 0.06, cx - 0.22, 0.491, cz - 0.17, p.ink, 0.005),
+          ry: -0.5,
+        });
+      return parts;
     });
+}
+
+/** Two squat clay chips (24 triangles), wholly inside a missing quarter and below tracks. */
+function rubbleGeometry() {
+  return bake([
+    {
+      g: new T.BoxGeometry(0.15, 0.025, 0.095),
+      x: -0.07,
+      y: 0.013,
+      z: 0.025,
+      c: p.brickDark,
+      ry: 0.35,
+    },
+    {
+      g: new T.BoxGeometry(0.085, 0.032, 0.13),
+      x: 0.085,
+      y: 0.016,
+      z: -0.045,
+      c: p.brickLight,
+      ry: -0.45,
+    },
+  ]);
 }
 
 export class Terrain {
   private ground: T.InstancedMesh;
   private layers: TileLayer[];
   private depot: T.Mesh;
+  private depotHp = BASE_MAX_HP;
+  private readonly rubble: T.InstancedMesh;
+  private rubbleKeys: number[] = [];
+  private theme: TerrainTheme;
+  private readonly trayMaterial = colorMat.clone();
   private map: TileGrid;
   private version: number;
   /** Tile kinds currently drawn, row-major; diffed against the grid on sync. */
@@ -101,13 +151,15 @@ export class Terrain {
   constructor(scene: T.Scene, map: TileGrid) {
     this.map = map;
     this.version = map.version;
+    this.theme = themeFor(map.id);
+    this.trayMaterial.color.set(this.theme.trayTint);
     // Painted wooden tray: a thick bevelled slab, lighter at the top edge, so the board reads as
     // one handmade object sitting on the table (see Stage for the table itself).
     const slab = new T.Mesh(
       bake([
         { ...part(map.width + 0.3, 0.56, map.height + 0.3, 0, -0.34, 0, p.wood, 0.12), ao: 0.42 },
       ]),
-      colorMat,
+      this.trayMaterial,
     );
     slab.position.set(map.width / 2, 0, map.height / 2);
     slab.receiveShadow = true;
@@ -158,12 +210,33 @@ export class Terrain {
     // the full tile so neighbouring water tiles join without seams; grass edges form the bank.
     const water = bake([
       { ...part(1, 0.02, 1, 0, -0.04, 0, p.water, 0.004), ao: 0 },
-      { ...part(0.34, 0.006, 0.03, -0.12, -0.027, -0.2, p.waterLight, 0.003), ao: 0 },
-      { ...part(0.22, 0.006, 0.03, 0.16, -0.027, 0.17, p.waterLight, 0.003), ao: 0 },
+      {
+        g: new T.BoxGeometry(0.34, 0.006, 0.025),
+        x: -0.12,
+        y: -0.027,
+        z: -0.2,
+        c: p.waterLight,
+        ao: 0,
+      },
+      {
+        g: new T.BoxGeometry(0.22, 0.006, 0.025),
+        x: 0.16,
+        y: -0.027,
+        z: 0.17,
+        c: p.waterLight,
+        ao: 0,
+      },
     ]);
-    const waterLayer = new TileLayer(scene, 'w', water, false, cells);
+    const waterLayer = new TileLayer(scene, 'w', water, false, cells, this.theme.waterTint);
     this.layers = [brickLayer, steelLayer, waterLayer];
-    this.depot = new T.Mesh(depotGeometry(cells), colorMat);
+    this.rubble = instance(scene, rubbleGeometry(), colorMat, map.width * map.height * 4);
+    this.rubble.name = 'brick-rubble';
+    this.rubble.count = 0;
+    this.rubble.visible = false;
+    this.syncRubble(cells);
+    this.depot = new T.Mesh(depotGeometry(cells, this.depotHp), colorMat);
+    this.depot.name = 'depot';
+    this.depot.visible = cells.some((c) => c.kind === 'A');
     this.depot.castShadow = this.depot.receiveShadow = true;
     scene.add(this.depot);
   }
@@ -171,13 +244,28 @@ export class Terrain {
    * Brings terrain in line with the World's grid. Only tiles whose kind changed are repainted
    * and only the affected layers are re-laid, so a reset onto an identical map is free.
    */
-  sync(map: TileGrid) {
-    if (map === this.map && map.version === this.version) return;
+  sync(map: TileGrid, hp = BASE_MAX_HP) {
+    const sameMap = map === this.map;
+    const hpChanged = hp !== this.depotHp;
+    if (sameMap && map.version === this.version) {
+      if (hpChanged) {
+        this.depotHp = hp;
+        this.rebuildDepot(map.cells());
+      }
+      return;
+    }
     const sameSize = map.width === this.map.width && map.height === this.map.height;
     if (!sameSize) throw new Error('Terrain cannot change board size; rebuild the Battlefield');
-    const repaintAll = !samePaths(map.paths, this.map.paths);
+    const nextTheme = themeFor(map.id);
+    const themeChanged = nextTheme !== this.theme;
+    const repaintAll = themeChanged || !samePaths(map.paths, this.map.paths);
+    if (themeChanged) {
+      this.theme = nextTheme;
+      this.trayMaterial.color.set(nextTheme.trayTint);
+    }
     this.map = map;
     this.version = map.version;
+    this.depotHp = hp;
     const cells = map.cells(),
       touched = new Set<TileKind>();
     let painted = false;
@@ -199,12 +287,40 @@ export class Terrain {
       this.ground.instanceMatrix.needsUpdate = true;
       if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
     }
-    for (const layer of this.layers) if (touched.has(layer.kind)) layer.sync(cells);
-    if (touched.has('A')) this.rebuildDepot(cells);
+    for (const layer of this.layers) {
+      if (touched.has(layer.kind) || (themeChanged && layer.kind === 'w'))
+        layer.sync(cells, layer.kind === 'w' ? this.theme.waterTint : undefined);
+    }
+    if (touched.size || !sameMap) this.syncRubble(cells);
+    if (touched.has('A') || hpChanged) this.rebuildDepot(cells);
+  }
+  private syncRubble(cells: readonly Cell[]) {
+    const keys: number[] = [];
+    for (const c of cells) {
+      if (c.kind !== '.' && c.kind !== 'b') continue;
+      const lost = this.map.initialBrickMask(c.x, c.z) & ~c.brickMask;
+      for (const q of QUARTERS) {
+        if (lost & (1 << q)) keys.push((c.z * this.map.width + c.x) * 4 + q);
+      }
+    }
+    if (sameList(keys, this.rubbleKeys)) return;
+    this.rubbleKeys = keys;
+    keys.forEach((key, i) => {
+      const cell = Math.floor(key / 4);
+      const q = QUARTERS[key % 4];
+      const x = cell % this.map.width;
+      const z = Math.floor(cell / this.map.width);
+      const angle = ((x + z + q) % 4) * (Math.PI / 2);
+      setAt(this.rubble, i, x + quarterX(q) + 0.25, 0.003, z + quarterZ(q) + 0.25, angle);
+    });
+    this.rubble.count = keys.length;
+    this.rubble.visible = keys.length > 0;
+    this.rubble.instanceMatrix.needsUpdate = true;
   }
   private rebuildDepot(cells: readonly Cell[]) {
     const old = this.depot.geometry;
-    this.depot.geometry = depotGeometry(cells);
+    this.depot.geometry = depotGeometry(cells, this.depotHp);
+    this.depot.visible = this.depotHp > 0 && cells.some((c) => c.kind === 'A');
     old.dispose();
   }
   private paintGround(x: number, z: number, kind: HitKind) {
@@ -216,12 +332,12 @@ export class Terrain {
       i,
       C(
         kind === 'w'
-          ? p.waterDark
+          ? this.theme.waterBed
           : paths.columns.includes(x) || paths.rows.includes(z)
-            ? p.dirt
+            ? this.theme.path
             : (x + z) % 2 === 0
-              ? p.meadowLight
-              : p.meadow,
+              ? this.theme.groundLight
+              : this.theme.ground,
       ),
     );
   }

@@ -8,6 +8,7 @@ export const STAGES: readonly MapDefinition[] = [
     ...MEADOW,
     id: 'river',
     name: 'River Crossing',
+    paths: { columns: [6], rows: [7, 8] },
     rows: [
       '.............',
       '..b..s.s..b..',
@@ -28,6 +29,7 @@ export const STAGES: readonly MapDefinition[] = [
     ...MEADOW,
     id: 'citadel',
     name: 'Clay Citadel',
+    paths: { columns: [3, 9], rows: [7, 10] },
     rows: [
       '.............',
       '.bb...s...bb.',

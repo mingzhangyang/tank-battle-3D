@@ -52,6 +52,16 @@ pads and insets use low-cost box geometry, keeping the original two instanced mo
 per archetype. Final visual sign-off and physical-device performance remain pending; see
 [T4 validation](T4_VALIDATION.md).
 
+### T4.2 environment-art candidate
+
+The campaign stages share the tray, tile silhouettes and gameplay colors. Meadow Depot
+uses sage felt, River Crossing cool sea-glass felt and broad crossing paths, and Clay
+Citadel dusty stone-toned felt with a geometric path pattern. Stage palettes are in
+`terrainThemes` in the design tokens. Water has staggered static ripple inlays. Destroyed
+quarters leave squat, non-colliding clay chips; the depot gains roof scars as HP falls and
+restores its appearance on repair. Theme switching reuses existing tabletop texture and
+materials. See [T4 validation](T4_VALIDATION.md) for the pending visual and mobile gates.
+
 ## 4. Animation and effects
 
 ![Effects sheet](../art/concepts/effects.svg)

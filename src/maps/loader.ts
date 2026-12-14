@@ -75,8 +75,9 @@ function inspectMap(def: MapDefinition) {
     def.height,
     def.rows.flatMap((row) => Array.from(row) as TileKind[]),
     { columns: [...(def.paths?.columns ?? [])], rows: [...(def.paths?.rows ?? [])] },
+    def.id,
+    masks,
   );
-  for (const entry of masks) grid.setBrickMask(entry.x, entry.z, entry.mask);
   const enemies: { x: number; z: number }[] = [];
   for (const spawn of def.enemySpawns ?? []) {
     if (
