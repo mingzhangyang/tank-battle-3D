@@ -288,7 +288,8 @@ export class Effects {
       a.vy -= a.gravity * dt;
       const remaining = a.life / a.max;
       // Puffs swell softly, then shrink; chips tumble and disappear.
-      const scale = a.size * (a.puff ? (1.45 - remaining * 0.45) * Math.sqrt(remaining) : remaining);
+      const scale =
+        a.size * (a.puff ? (1.45 - remaining * 0.45) * Math.sqrt(remaining) : remaining);
       const mesh = a.puff ? this.puffs : this.chips;
       const slot = a.puff ? puffs++ : chips++;
       setAt(mesh, slot, a.x, a.y, a.z, a.life * 7, scale);

@@ -20,6 +20,7 @@ export class CameraImpulse {
       return 0;
     }
     this.elapsed = Math.min(DURATION, this.elapsed + dt);
+    if (this.elapsed >= DURATION) return 0;
     const t = this.elapsed / DURATION;
     return MAX_SHAKE * this.strength * Math.sin(t * Math.PI * 2) * (1 - t) ** 2;
   }
