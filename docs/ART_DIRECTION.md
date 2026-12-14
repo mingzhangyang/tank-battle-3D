@@ -102,3 +102,14 @@ Golden frames (T1–T5): empty scene, player front/side/rear, all 4 tanks in sam
 - T5: responsive UI and access checks; do not call art final until seen on physical devices.
 
 All concept SVGs in `art/concepts/` are original, self-contained, editable, and not downloaded third-party assets. The static gallery is viewable locally. No runtime model, playable scene, texture atlas, audio or measured performance is claimed at T0. Working art direction is subject to owner approval.
+
+## T4.4 sound candidate
+
+The original Pocket Battlefield theme is a sixteen-bar miniature march with five synchronized
+parts: wooden pluck melody, bell-like answer, three-note harmony, soft plucked bass and sparse
+toy percussion. Meadow Depot uses a warm 112 BPM arrangement, River Crossing a lighter 104 BPM
+offbeat arrangement and Clay Citadel a lower 120 BPM arrangement. All share the original motif,
+with a variation in the second eight bars. Keep the music behind gameplay; important cues duck
+the music. Tactile impacts are short filtered resonators, not realistic military recordings.
+All notes and PCM recipes are generated locally with Web Audio; no external audio assets or
+third-party recordings. Listening and physical-device approval remain pending.

@@ -1,6 +1,6 @@
 # T4 — Art production and feel
 
-**T4.3 implementation candidate; visual and physical-device acceptance pending.**
+**T4.4 implementation candidate; listening, visual and physical-device acceptance pending.**
 The baseline is T3 main (`f02c679`). The previous art review identified a residual
 enemy-versus-brick contrast risk, especially Bastion under deuteranopia. This first
 slice refines the vehicle kit without changing campaign rules or tuning.
@@ -102,9 +102,46 @@ captures and device timings have not been measured yet.
 - [ ] Compare normal-load draw calls, triangles and physical-device frame times with T4.2.
       Test reduced motion and Low on mobile; no real device performance claim yet.
 
+## T4.4 — Original audio and multi-track score
+
+- Optional semantic presentation events distinguish actual brick breaks, armor damage, protection,
+  depot damage/destruction, enemy arrivals, pickups and waves; original battle events, rules,
+  commands, RNG, maps and golden expectations are unchanged. The adapter has no simulation writes.
+- Original deterministic mono PCM recipes, normalized to 0.11 peak, with a ten-effect voice
+  limit, per-cue throttle and priority replacement. Music has a separate 24-note voice limit,
+  five coordinated tracks, sixteen-bar form, three arrangements and audio-clock lookahead.
+- Independent music/effects gain, global mute, conservative master gain (0.48), compressor
+  and temporary music ducking for important cues. Versioned local settings tolerate storage errors.
+- First trusted gesture creates/resumes the graph; autoplay rejection retries on later gestures.
+  Pause, restart and stage transitions cancel all scheduled sources. Resume restarts the phrase
+  rather than replaying old events. Hidden/page-cached pages release the graph; returning
+  requires the normal resume gesture. Terminal cues play once, with combat music stopped.
+- The compact Sound disclosure lives in the footer. It is hidden on benchmark and art-capture
+  routes. The benchmark route never creates an AudioContext, collects semantic feedback or
+  schedules notes; its JSON records this condition. The existing renderer fixture revision
+  remains unchanged. This is a rendering benchmark, not an audio-on performance measurement.
+
+### Verification status and listening checklist
+
+- [x] Source-level scope check: original golden expectations and gameplay rules retained;
+      audio API calls isolated in presentation modules.
+- [ ] Locked install, format, typecheck, all Vitest tests, build and Playwright: local checkout
+      unavailable in this environment; normal public PR CI and subsequent readback required.
+- [ ] New automated tests: distinct cue mapping, PCM bounds, score/arrangement/loop, voice caps,
+      throttle, gesture creation, disabled lab, pause/reset, result cues, settings and missing API.
+- [ ] Listen on headphones and speakers: four shots distinct; brick/steel/tank and shield
+      immediately distinguishable; depot damage and destruction audible; pickups, arrivals,
+      waves, win/loss clear without harsh peaks.
+- [ ] Listen to at least two complete loops of each map; check harmony, counter-melody,
+      dynamics, transitions, ducking and absence of fatigue or audible seams.
+- [ ] Actual iOS Safari and Android Chrome: initial gesture, mute/unmute, independent gains,
+      background/foreground, interruption, repeated pause/resume/reset, retry and next stage.
+      Confirm no residual or duplicated voices. Desktop browser smoke is not physical evidence.
+- [ ] Measure audio-on normal gameplay separately from the existing silent laboratory; no
+      audio-on frame-time, memory, listening or device performance claim yet.
+
 ## Remaining T4 slices
 
-- T4.4: Original gesture-unlocked audio, SFX/music controls and mute.
 - T4.5: Unified UI/menu finish, golden frames, accessibility and performance review.
 
 Do not mark T4 complete merely because a model candidate or automated test passes.

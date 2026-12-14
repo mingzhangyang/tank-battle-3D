@@ -65,13 +65,23 @@
       <footer>
         <span>FIELD NOTES / T3 · Original procedural 3D art</span
         ><a href="?benchmark=1&quality=balanced">Performance laboratory</a>
+        <details id="audio-settings" class="audio-settings" hidden>
+          <summary>Sound</summary>
+          <div class="sound-panel">
+            <label class="sound-mute"><input id="audio-mute" type="checkbox" /> Mute all</label>
+            <label for="music-volume">Music volume</label>
+            <input id="music-volume" type="range" min="0" max="100" step="1" />
+            <label for="effects-volume">Effects volume</label>
+            <input id="effects-volume" type="range" min="0" max="100" step="1" />
+          </div>
+        </details>
       </footer>
       <section id="lab" class="lab" hidden aria-label="Performance laboratory">
         <h2>Performance laboratory</h2>
         <p>
           Fixed seed, scripted input, 30 s warm-up and 60 s measured per run. Three repetitions.
           Keep this tab visible and the viewport unchanged. Physical devices are required for the
-          mobile exit gate.
+          mobile exit gate. Audio is disabled throughout this laboratory route.
         </p>
         <label
           >Fixture

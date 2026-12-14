@@ -1,4 +1,6 @@
 // App orchestration: fixed-step loop, pause and page lifecycle, adaptive quality and lab runs.
+import { AudioEngine } from '../audio/engine';
+import { bindAudio } from '../ui/audio';
 import { FixedClock } from '../core/clock';
 import { FIXTURE_SEED, scriptedCommand } from '../core/fixture';
 import { World } from '../core/world';
@@ -15,7 +17,15 @@ import { downloadReport, parseFixture } from './lab';
 const NORMAL_PROXIES = 6;
 
 export class Game {
-  private world = new World(FIXTURE_SEED, NORMAL_PROXIES, { rules: 'campaign', map: STAGES[0] });
+  private audio = new AudioEngine(
+    !new URLSearchParams(location.search).has('benchmark') &&
+      !new URLSearchParams(location.search).has('capture'),
+  );
+  private world = new World(FIXTURE_SEED, NORMAL_PROXIES, {
+    rules: 'campaign',
+    map: STAGES[0],
+    presentation: this.audio.enabled,
+  });
   private preLabWorld: World | undefined;
   private clock = new FixedClock();
   private input: Input | undefined;
@@ -51,6 +61,8 @@ export class Game {
       observer.observe(hud.viewport);
       const lifecycle = new AbortController(),
         signal = lifecycle.signal;
+      bindAudio(this.audio, signal);
+      this.audio.setActive(true);
       window.addEventListener('resize', this.resize, { signal });
       window.addEventListener(
         'blur',
@@ -64,6 +76,7 @@ export class Game {
         'visibilitychange',
         () => {
           if (document.hidden) {
+            this.audio.park();
             if (this.benchmark?.active) this.benchmark.abort('tab hidden');
             else if (!this.lost) this.setPaused(true);
           } else this.last = 0;
@@ -96,6 +109,7 @@ export class Game {
                   stage,
                   map: STAGES[stage],
                   carry: { lives: campaign.lives, score: campaign.score },
+                  presentation: this.audio.enabled,
                 }),
               );
             } else this.resetCampaign();
@@ -104,6 +118,7 @@ export class Game {
             this.resetCampaign();
             this.setPaused(false);
           } else this.setPaused(false);
+          this.audio.ui();
         },
         { signal },
       );
@@ -112,6 +127,7 @@ export class Game {
         () => {
           this.resetCampaign();
           this.setPaused(false);
+          this.audio.ui();
         },
         { signal },
       );
@@ -132,8 +148,10 @@ export class Game {
       window.addEventListener(
         'pagehide',
         (e) => {
+          this.audio.park();
           if (e.persisted) {
             if (this.benchmark?.active) this.benchmark.abort('page cached');
+            else if (!this.lost) this.setPaused(true);
             return;
           }
           this.disposed = true;
@@ -161,11 +179,16 @@ export class Game {
   }
   private resetCampaign() {
     this.replaceWorld(
-      new World(FIXTURE_SEED, NORMAL_PROXIES, { rules: 'campaign', map: STAGES[0] }),
+      new World(FIXTURE_SEED, NORMAL_PROXIES, {
+        rules: 'campaign',
+        map: STAGES[0],
+        presentation: this.audio.enabled,
+      }),
     );
   }
   private replaceWorld(world: World) {
     this.world = world;
+    this.audio.setStage(world.campaign?.stage ?? 0);
     this.clock.reset();
     this.scene?.reset();
     this.input?.clear();
@@ -182,6 +205,7 @@ export class Game {
   private setPaused(value: boolean) {
     const terminal = this.world.campaign && this.world.campaign.status !== 'playing';
     this.paused = terminal ? true : value;
+    this.audio.setActive(!this.paused && !document.hidden && !this.benchmark?.active);
     this.clock.reset();
     this.last = 0;
     this.input?.clear();
@@ -193,6 +217,7 @@ export class Game {
     if (!this.scene || this.lost || this.benchmark?.active) return;
     const tier = isTier(hud.labQuality.value) ? hud.labQuality.value : 'balanced';
     const proxies = parseFixture(hud.fixture.value);
+    this.audio.park();
     this.preLabTier = this.tier;
     this.preLabWorld = this.world;
     hud.setControlsDisabled(true);
@@ -229,6 +254,7 @@ export class Game {
   }
   private fail(title: string, message: string) {
     this.lost = true;
+    this.audio.park();
     cancelAnimationFrame(this.raf);
     this.benchmark?.abort(message);
     this.input?.clear();
@@ -259,6 +285,8 @@ export class Game {
             this.benchmark?.active ? scriptedCommand(this.world.tick, FIXTURE_SEED) : input.read(),
           );
           scene.onEvents(this.world);
+          if (this.world.feedback && this.world.campaign?.status === 'playing')
+            this.audio.events(this.world.feedback);
         });
         scene.render(this.world, alpha, Math.min(elapsed / 1000, 0.08));
         this.benchmark?.frame(now, elapsed, this.world, scene);
@@ -266,8 +294,14 @@ export class Game {
           this.hud.invalidate();
           this.syncHud();
           this.setPaused(true);
+          const won = this.world.campaign.status === 'cleared';
+          const critical = this.world.baseHp === 0 ? 'depot-destroy' : 'defeat';
+          this.audio.finish(won, critical);
         }
-        if (!this.paused) this.adapt(elapsed);
+        if (!this.paused) {
+          this.adapt(elapsed);
+          if (!this.benchmark?.active) this.audio.frame();
+        }
         this.syncHud(now);
       } else if (!document.hidden) {
         // Let the final defeat settle under the result overlay without advancing gameplay.

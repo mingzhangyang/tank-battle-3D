@@ -77,6 +77,7 @@ export class Benchmark {
       resourceNote:
         'Navigation/resource timing: may include dev-server or cached requests; not proof of cold production payload.',
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      audio: 'disabled: no AudioContext, presentation events or music scheduling',
     };
     this.status('Run 1/3 · warming up (30 s)');
   }
