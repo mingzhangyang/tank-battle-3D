@@ -27,7 +27,8 @@ export class GameplayProfile {
   invalidate(reason: string) {
     this.invalid = reason;
   }
-  sample(ms: number, _world: World, scene: Battlefield, audible: boolean) {
+  sample(ms: number, _world: World, scene: Battlefield, audible: boolean, actualTier: Tier) {
+    if (actualTier !== this.tier) this.invalidate('quality differs from requested fixed tier');
     const canvas = scene.renderer.domElement;
     const size = [innerWidth, innerHeight, canvas.width, canvas.height, devicePixelRatio].join(':');
     if (this.size && this.size !== size) this.invalidate('viewport or render size changed');

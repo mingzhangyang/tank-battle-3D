@@ -26,7 +26,9 @@ export function prepareCapture(world: World, scenario: string, before: () => voi
   world.player.dir = direction;
   for (let kind = 1; kind <= 3; kind++) {
     world.spawnCampaignTank('enemy', kind, { x: 3 * kind + 2.5, z: 0.5 });
-    world.tanks.at(-1)!.dir = direction;
+    const enemy = world.tanks.at(-1)!;
+    enemy.dir = scenario === 'combat' ? 2 : direction;
+    enemy.cooldown = 0;
   }
   before();
   if (scenario === 'combat') {

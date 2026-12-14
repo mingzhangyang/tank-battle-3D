@@ -59,7 +59,10 @@ for (const shot of frames) {
       await page.goto(`${baseURL}/?${params}`);
       await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
       if (shot.screen === 'guide') await page.locator('#show-stages').click();
-      if (shot.screen === 'settings') await page.locator('#home-settings').click();
+      if (shot.screen === 'settings') {
+        await page.locator('#home-settings').click();
+        await expect(page.locator('#audio-settings')).toBeVisible();
+      }
       const still = Boolean(shot.scene || (shot.screen && shot.screen !== 'pause'));
       const gl = await page.evaluate(
         ({ tick, still }) => (still ? window.__captureStill(tick) : window.__captureTick(tick)),

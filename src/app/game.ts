@@ -24,9 +24,7 @@ export class Game {
   private readonly capture = this.params.get('capture') === '1';
   private menu: Menu | undefined;
   private profile: GameplayProfile | undefined;
-  private audio = new AudioEngine(
-    !this.params.has('benchmark') && !this.params.has('capture'),
-  );
+  private audio = new AudioEngine(!this.params.has('benchmark') && !this.params.has('capture'));
   private world = new World(FIXTURE_SEED, NORMAL_PROXIES, {
     rules: 'campaign',
     map: STAGES[0],
@@ -69,7 +67,7 @@ export class Game {
       observer.observe(hud.viewport);
       const lifecycle = new AbortController(),
         signal = lifecycle.signal;
-      bindAudio(this.audio, signal);
+      bindAudio(this.audio, signal, this.capture && !this.params.has('benchmark'));
       this.menu = new Menu(
         signal,
         () => {
@@ -81,7 +79,7 @@ export class Game {
           if (!this.paused && !this.lost) this.setPaused(true);
         },
       );
-      if (this.capture) this.setupCapture();
+      if (this.capture && !this.params.has('benchmark')) this.setupCapture();
       const front = !this.params.has('benchmark') && (!this.capture || this.params.has('screen'));
       if (front) {
         this.setPaused(true);
@@ -271,8 +269,7 @@ export class Game {
     const terminal = this.world.campaign && this.world.campaign.status !== 'playing';
     const wasPlaying = !this.paused;
     this.paused = terminal || this.menu?.open ? true : value;
-    if (wasPlaying && this.paused && this.scene)
-      this.profile?.finish(this.world, this.scene);
+    if (wasPlaying && this.paused && this.scene) this.profile?.finish(this.world, this.scene);
     this.audio.setActive(!this.paused && !document.hidden && !this.benchmark?.active);
     this.clock.reset();
     this.last = 0;
@@ -360,7 +357,7 @@ export class Game {
         });
         scene.render(this.world, alpha, Math.min(elapsed / 1000, 0.08));
         this.benchmark?.frame(now, elapsed, this.world, scene);
-        this.profile?.sample(elapsed, this.world, scene, this.audio.audible);
+        this.profile?.sample(elapsed, this.world, scene, this.audio.audible, this.tier);
         if (!this.paused && this.world.campaign && this.world.campaign.status !== 'playing') {
           this.hud.invalidate();
           this.syncHud();
