@@ -59,6 +59,37 @@ test('portrait and landscape controls fit without horizontal overflow', async ({
     );
   }
 });
+test('short landscape keeps WebGL recovery controls reachable', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(target, thisArg, args) {
+        if (args[0] === 'webgl2') return null;
+        return Reflect.apply(target, thisArg, args);
+      },
+    });
+  });
+  await page.setViewportSize({ width: 600, height: 340 });
+  await page.goto('/');
+  const overlay = page.locator('#overlay');
+  const reload = page.getByRole('button', { name: 'Reload', exact: true });
+  await expect(page.locator('#overlay-title')).toHaveText('WebGL 2 unavailable');
+  await expect(reload).toBeEnabled();
+  for (const height of [340, 330]) {
+    await page.setViewportSize({ width: 600, height });
+    await overlay.evaluate((el) => (el.scrollTop = 0));
+    await page.locator('#viewport').evaluate((el) => (el.scrollTop = 0));
+    await reload.scrollIntoViewIfNeeded();
+    await expect(reload).toBeInViewport({ ratio: 1 });
+    expect(await page.locator('#viewport').evaluate((el) => el.scrollTop)).toBe(0);
+    if (height === 330) expect(await overlay.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  }
+  await Promise.all([
+    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+    reload.click(),
+  ]);
+  await expect(page.locator('#overlay-title')).toHaveText('WebGL 2 unavailable');
+});
+
 test('benchmark route exposes fixed quality and normal/stress fixtures', async ({ page }) => {
   await page.goto('/?benchmark=1&quality=balanced');
   await expect(page.locator('#lab')).toBeVisible();
@@ -91,14 +122,15 @@ test('completing a lab restores the actual pre-lab Auto tier', async ({ page }) 
   // Synthetic RAF timestamps accelerate lifecycle testing, not GPU measurement.
   await page.addInitScript(() => {
     const nativeRAF = window.requestAnimationFrame.bind(window);
-    let now = performance.now(),
-      advance = 0;
+    let now: number | undefined;
+    let advance = 0;
     window.addEventListener('test:advance-raf', (e) => {
       advance += (e as CustomEvent<number>).detail;
     });
     window.requestAnimationFrame = (callback) =>
-      nativeRAF(() => {
-        now += 16 + advance;
+      nativeRAF((timestamp) => {
+        // Anchor after scene startup, not before the expensive WebGL initialization.
+        now = (now ?? Math.max(timestamp, performance.now())) + 16 + advance;
         advance = 0;
         callback(now);
       });

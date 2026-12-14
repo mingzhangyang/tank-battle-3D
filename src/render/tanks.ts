@@ -40,7 +40,7 @@ export function createHull(kind: number) {
   );
   if (kind === 3)
     for (const side of [-1, 1])
-      parts.push(part(0.16, 0.1, 0.34, side * 0.31, 0.35, 0.03, p.brickDark, 0.035));
+      parts.push(part(0.16, 0.1, 0.34, side * 0.31, 0.35, 0.03, p.track, 0.035));
   return bake(parts);
 }
 export function createTurret(kind: number) {
@@ -70,8 +70,8 @@ export function createTurret(kind: number) {
   );
   if (kind === 2) {
     parts.push(
-      part(0.065, 0.018, 0.027, -0.02, y + 0.204, 0.02, p.brickDark, 0.006),
-      part(0.027, 0.018, 0.065, 0.023, y + 0.204, 0.001, p.brickDark, 0.006),
+      part(0.065, 0.018, 0.027, -0.02, y + 0.204, 0.02, p.ink, 0.006),
+      part(0.027, 0.018, 0.065, 0.023, y + 0.204, 0.001, p.ink, 0.006),
     );
   } else
     parts.push(
@@ -82,7 +82,7 @@ export function createTurret(kind: number) {
         0,
         y + 0.204,
         0.025,
-        kind === 0 ? p.friendlyDark : p.brickDark,
+        kind === 0 ? p.friendlyDark : p.ink,
         kind === 1 ? 3 : kind === 3 ? 6 : 12,
       ),
     );
@@ -95,6 +95,8 @@ type Pose = { x: number; z: number; angle: number };
 export class TankLayer {
   private meshes: { hull: T.InstancedMesh; turret: T.InstancedMesh }[] = [];
   private shadows: T.InstancedMesh;
+  /** Cream ground ring under player tanks: a shape cue for "friendly" that needs no colour. */
+  private rings: T.InstancedMesh;
   private poses = new Map<number, Pose>();
   private previous = new Map<number, { x: number; z: number }>();
   private recoil = new Map<number, number>();
@@ -113,12 +115,26 @@ export class TankLayer {
       new T.MeshBasicMaterial({
         color: p.shadow,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.26,
         depthWrite: false,
       }),
       CAPACITY,
     );
     this.shadows.receiveShadow = false;
+    const ringGeom = new T.RingGeometry(0.5, 0.58, 32);
+    ringGeom.rotateX(-Math.PI / 2);
+    this.rings = instance(
+      scene,
+      ringGeom,
+      new T.MeshBasicMaterial({
+        color: p.cream,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+      }),
+      CAPACITY,
+    );
+    this.rings.receiveShadow = false;
   }
   reset() {
     this.poses.clear();
@@ -134,6 +150,7 @@ export class TankLayer {
   }
   render(world: World, alpha: number, dt: number, reducedMotion: boolean) {
     const slots = [0, 0, 0, 0];
+    let rings = 0;
     const angleFactor = reducedMotion ? 1 : 1 - Math.exp(-dt * 24);
     for (let i = 0; i < world.tanks.length; i++) {
       const tank = world.tanks[i],
@@ -163,6 +180,7 @@ export class TankLayer {
       );
       this.recoil.set(tank.id, Math.max(0, r - dt));
       setAt(this.shadows, i, x, 0.008, z, 0, k === 3 ? 1.1 : 0.96);
+      if (tank.team === 'player') setAt(this.rings, rings++, x, 0.012, z);
     }
     this.meshes.forEach((m, i) => {
       m.hull.count = m.turret.count = slots[i];
@@ -170,5 +188,7 @@ export class TankLayer {
     });
     this.shadows.count = world.tanks.length;
     this.shadows.instanceMatrix.needsUpdate = true;
+    this.rings.count = rings;
+    this.rings.instanceMatrix.needsUpdate = true;
   }
 }

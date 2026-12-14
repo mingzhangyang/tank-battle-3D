@@ -6,6 +6,7 @@ import type { TileGrid } from '../maps/grid';
 import { Effects } from './effects';
 import { ProjectileLayer } from './projectiles';
 import type { Tier } from './quality';
+import { Stage } from './stage';
 import { TankLayer } from './tanks';
 import { Terrain } from './terrain';
 import { View } from './view';
@@ -18,6 +19,7 @@ export class Battlefield {
   private tanks: TankLayer;
   private projectiles: ProjectileLayer;
   private effects: Effects;
+  readonly stage: Stage;
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   constructor(canvas: HTMLCanvasElement, map: TileGrid) {
     this.renderer = new T.WebGLRenderer({
@@ -27,10 +29,9 @@ export class Battlefield {
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = T.SRGBColorSpace;
-    this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
     // Creation order is kept stable (materials and objects) so draw ordering is unchanged.
     this.view = new View(this.scene, this.renderer, map.width / 2, map.height / 2);
+    this.stage = new Stage(this.scene, map.width / 2, map.height / 2, map.width, map.height);
     this.terrain = new Terrain(this.scene, map);
     this.tanks = new TankLayer(this.scene);
     this.projectiles = new ProjectileLayer(this.scene);
@@ -114,7 +115,10 @@ export class Battlefield {
       }
     });
     gs.forEach((g) => g.dispose());
-    ms.forEach((m) => m.dispose());
+    ms.forEach((m) => {
+      if (m instanceof T.MeshStandardMaterial) m.map?.dispose();
+      m.dispose();
+    });
     this.view.sun.shadow.dispose();
     this.renderer.dispose();
   }

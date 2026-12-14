@@ -11,8 +11,8 @@ export const O = new T.Object3D();
 /** Shared vertex-coloured material for baked tank and terrain kits. */
 export const colorMat = new T.MeshStandardMaterial({
   vertexColors: true,
-  roughness: 0.78,
-  metalness: 0.04,
+  roughness: 0.72,
+  metalness: 0,
 });
 export type Part = {
   g: T.BufferGeometry;
@@ -23,7 +23,11 @@ export type Part = {
   rx?: number;
   ry?: number;
   rz?: number;
+  /** Baked occlusion: how much darker the bottom of the part is than its top (0..1). */
+  ao?: number;
 };
+/** Default baked vertical occlusion; grounds every part like a painted toy without textures. */
+const AO = 0.16;
 export function box(w: number, h: number, d: number, r = 0.035) {
   return new RoundedBoxGeometry(w, h, d, 1, r);
 }
@@ -51,9 +55,12 @@ export function cylinder(
   rx = 0,
   rz = 0,
 ): Part {
-  return { g: new T.CylinderGeometry(r1, r2, h, segments, 1), x, y, z, c, rx, rz };
+  return { g: new T.CylinderGeometry(r1, r2, h, segments, 1), x, y, z, c, rx, rz, ao: 0.08 };
 }
-/** Transforms, vertex-colours and merges parts into one geometry (disposes the inputs). */
+/**
+ * Transforms, vertex-colours and merges parts into one geometry (disposes the inputs). Each part
+ * gets a soft bottom-to-top value ramp so stacked toy pieces separate without outlines or maps.
+ */
 export function bake(parts: Part[]): T.BufferGeometry {
   const gs = parts.map((a) => {
     const g = a.g.index ? a.g.toNonIndexed() : a.g.clone();
@@ -62,13 +69,20 @@ export function bake(parts: Part[]): T.BufferGeometry {
     g.rotateY(a.ry ?? 0);
     g.rotateZ(a.rz ?? 0);
     g.translate(a.x, a.y, a.z);
-    const n = g.attributes.position.count;
+    const pos = g.attributes.position,
+      n = pos.count;
+    g.computeBoundingBox();
+    const bb = g.boundingBox as T.Box3,
+      lo = bb.min.y,
+      span = Math.max(1e-6, bb.max.y - lo),
+      ao = a.ao ?? AO;
     const colors = new Float32Array(n * 3);
     const c = C(a.c);
     for (let i = 0; i < n; i++) {
-      colors[i * 3] = c.r;
-      colors[i * 3 + 1] = c.g;
-      colors[i * 3 + 2] = c.b;
+      const k = 1 - ao * (1 - (pos.getY(i) - lo) / span);
+      colors[i * 3] = c.r * k;
+      colors[i * 3 + 1] = c.g * k;
+      colors[i * 3 + 2] = c.b * k;
     }
     g.setAttribute('color', new T.BufferAttribute(colors, 3));
     return g;

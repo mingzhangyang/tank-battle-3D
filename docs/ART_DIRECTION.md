@@ -1,4 +1,6 @@
-# Art Bible — Pocket Battlefield (T0)
+# Art Bible — Pocket Battlefield (T0, revised pre-T2)
+
+> Revision v0.2 (pre-T2 art review, see [ART_REVIEW.md](ART_REVIEW.md)): the friendly team moved from mint to toy cobalt for colour-blind-safe friend/enemy separation, enemy hulls were separated from the brick walls, and lighting, tray/table presentation, terrain kit and HUD contrast were brought up to the concept's bar. Tokens, concept plates and the shipped render agree on these values.
 
 **Creative direction:** a handmade miniature battlefield assembled on a tabletop, photographed in soft afternoon light. A collectible toy rather than photorealistic machinery. The world is playful, warm, non-graphic, and designed for instant arcade readability.
 
@@ -6,15 +8,16 @@
 
 ## 1. Signature visual language
 
-- **Silhouette first:** broad pill-shaped hull, large chunky treads, oversized low turret, short blunt barrel. No realistic military insignia, copied franchises, photoreal textures or gritty camouflage. The friendly tank is mint-green with a white round badge and one gold stripe. Enemies use coral accents and distinct triangular/chevron/hex marks, not color alone.
-- **Materials:** painted matte molded wood/polymer, smooth broad bevels, subtle roughness; tiny metallic details on bolts and tracks only. Terrain resembles painted wood, clay and felt. No high-frequency noise at gameplay scale.
-- **Light:** warm neutral key from northwest, cool sky fill, small contact shadow beneath each unit, soft cast shadow. Highlight on upper-left edges; don't bake directional lighting into reusable albedo. Use gentle tone mapping, sRGB output and linear material workflow. Avoid heavy bloom, harsh outlines, exaggerated contrast or permanently moving camera.
-- **Camera:** orthographic, 45° azimuth, 55–60° elevation starting target (higher elevation if occlusion hurts play), fixed board framing with safe margins; orient input consistently to board axes with a small compass/tutorial. If perspective changes compromise clarity, use an aligned top-down orthographic variant. Keep full board readable. Hide/fade tall decorative foliage when it occludes units. Never hide enemy or projectile indicators.
-- **Mood:** first environment Meadow Depot — dusty sage grass, terracotta fort walls, cream dirt paths, teal water, ivory steel, compact cream base with gold emblem. Later Snowbound Outpost, Canyon Workshop and Moonlit Dockyard share silhouettes and change palettes only after gameplay is proven.
+- **Silhouette first:** broad pill-shaped hull, large chunky treads, oversized low turret, short blunt barrel. No realistic military insignia, copied franchises, photoreal textures or gritty camouflage. The friendly tank (Sky) is toy cobalt with a cream round badge, one gold stripe and a cream ground ring that only player tanks carry. Enemies are warm (coral-orange, mustard, crimson) with ink triangle/chevron/hex marks; friend vs enemy must read by ring, badge and silhouette, not colour alone. Team colours are the most saturated things on the board; terrain stays dustier so units never camouflage against walls.
+- **Materials:** painted matte molded wood/polymer, smooth broad bevels, subtle roughness (0.72, non-metallic); tiny metallic details on bolts and tracks only. Every kit part carries a soft baked bottom-to-top occlusion ramp in its vertex colours instead of outlines or texture maps. Terrain resembles painted wood, clay and felt. No high-frequency noise at gameplay scale.
+- **Board presentation:** the 13 × 13 board is a felt-tiled wooden tray (light top edge, dark underside) resting on a warm linen tabletop with a vignette and a soft drop shadow toward the south-east. The table is one procedurally textured quad, so the figure–ground holds on Low without a shadow map.
+- **Light:** warm neutral key from northwest, cool sky fill, small contact shadow beneath each unit, soft cast shadow. Highlight on upper-left edges; don't bake directional lighting into reusable albedo. Use neutral tone mapping (Khronos PBR Neutral, exposure 1.0) so on-screen hue and chroma match the tokens, sRGB output and linear material workflow. Key:fill ≈ 2.9 : 1.35; values live in `world.lighting` in the tokens. Avoid heavy bloom, harsh outlines, exaggerated contrast or permanently moving camera.
+- **Camera:** shipped as orthographic, screen-aligned (azimuth 0°) at ~57° elevation for unambiguous cardinal input, framed tightly from board half-extents (6.95 × 6.25 tiles). Original T0 target: orthographic, 45° azimuth, 55–60° elevation starting target (higher elevation if occlusion hurts play), fixed board framing with safe margins; orient input consistently to board axes with a small compass/tutorial. If perspective changes compromise clarity, use an aligned top-down orthographic variant. Keep full board readable. Hide/fade tall decorative foliage when it occludes units. Never hide enemy or projectile indicators.
+- **Mood:** first environment Meadow Depot — dusty sage felt in a soft two-tone checker, dusty terracotta stacked-brick walls, warm sand paths, recessed teal ponds, dark slate steel, cream bunker with a friendly-blue roof, gold star medallion and pennant. Later Snowbound Outpost, Canyon Workshop and Moonlit Dockyard share silhouettes and change palettes only after gameplay is proven.
 
 ## 2. Palette and semantic color
 
-See [design-tokens.json](../art/design-tokens.json) for source values. Warm paper (#F4E9D5) backgrounds, dark ink (#283A37) UI text, meadow greens, terracotta bricks, slate steel and sea-glass water. Friendly mint (#68AD91), enemy coral (#DF7658) as consistent accent. Important buttons use dark ink with cream text; never use light yellow on light backgrounds for text. Enemy silhouettes, icons, and labels reinforce color. No critical information conveyed by color alone. Test contrast on actual HUD, not only this concept.
+See [design-tokens.json](../art/design-tokens.json) for source values. Warm paper (#F4E9D5) backgrounds, dark ink (#283A37) UI text, meadow greens, dusty terracotta bricks (#C27C61 / #D69878), slate steel (#8FA2A7) and sea-glass water. Friendly cobalt (#4A86C8, dark #2D5D93); enemy hulls Pip #E8673F, Bolt #E3A23A, Bastion #B8424E with enemy accent #E2553A. Friendly vs every enemy keeps CIELAB ΔE ≥ 50 under protan/deutan/tritan simulation; enemy vs wall ΔE ≥ 28. UI accents are `uiGreen` #2F6A5A and `uiCoral` #A3432C (both ≥ 4.5:1 on paper); the Fire button is uiCoral with cream text (5.8:1). Important buttons use dark ink with cream text or a 2 px ink outline; never use light yellow on light backgrounds for text. Enemy silhouettes, icons, and labels reinforce color. No critical information conveyed by color alone. Test contrast on actual HUD, not only this concept.
 
 ![Vehicle and terrain kit](../art/concepts/asset-sheet.svg)
 
@@ -24,16 +27,16 @@ World unit = one map tile. X/Z ground, Y up, default tank faces -Z; consistent p
 
 | ID | Shape & identity | Geometry target (triangles, high tier) | Scale |
 |---|---|---:|---|
-| tank.player | Scout-like broad mint hull, cream round badge, gold stripe; single stubby barrel | 1,600–2,800 | hull 0.86 × 0.91; total height ~0.55 |
-| tank.pip | smaller coral scout, narrow chassis, triangular pennant; quick readable shape | 900–1,600 | 0.68 × 0.76; height 0.43 |
-| tank.bolt | ochre gunner, medium turret, chevron, longer barrel; coral enemy marker | 1,400–2,400 | 0.82 × 0.87; height 0.55 |
-| tank.bastion | brick-red heavy, broad low armor, hex badge and twin cheek plates | 2,000–3,600 | 0.92 × 0.94; height 0.63 |
+| tank.player (Sky) | Broad cobalt hull, cream round badge, gold stripe, cream ground ring; single stubby barrel | 1,600–2,800 | hull 0.86 × 0.91; total height ~0.55 |
+| tank.pip | smaller coral-orange scout, narrow chassis, ink triangle badge; quick readable shape | 900–1,600 | 0.68 × 0.76; height 0.43 |
+| tank.bolt | mustard gunner, medium turret, ink chevron, longer barrel; enemy accent stripe | 1,400–2,400 | 0.82 × 0.87; height 0.55 |
+| tank.bastion | crimson heavy, broad low armor, ink hex badge and twin dark cheek plates | 2,000–3,600 | 0.92 × 0.94; height 0.63 |
 | tile.grass | beveled meadow tile, subtle grass specks; low contrast | ≤ 48 | 1 × 1 |
-| tile.brick-quarter | terracotta rounded block, visible mortar gaps; no decal clutter | ≤ 96 | 0.48 × 0.48; height 0.38 |
-| tile.steel | ivory-gray rounded steel, two bolts and seam | ≤ 160 | 1 × 1; height 0.40 |
-| tile.water | shallow teal inset with restrained white ripples | ≤ 32 | 1 × 1 |
+| tile.brick-quarter | two stacked clay bricks (darker lower course, bevelled top); the bevel seam is the mortar; one top tone, no checkerboard | ≤ 96 | 0.48 × 0.48; height 0.38 |
+| tile.steel | dark slate plinth, raised lighter plate, four rivets | ≤ 160 | 1 × 1; height 0.40 |
+| tile.water | recessed teal pond, seamless across tiles, two short ripple marks | ≤ 32 | 1 × 1 |
 | tile.bush | three rounded leaf clusters, decorative and fadeable | ≤ 220 | 0.85 × 0.85; height ≤ 0.55 |
-| tile.base | cream bunker with gold star medallion, blue roof, damage stages | ≤ 1,500 | 1 × 1; height 0.60 |
+| tile.base | cream bunker with gold star medallion, friendly-blue roof, pennant, damage stages | ≤ 1,500 | 1 × 1; height 0.60 |
 | pickup.* | round shield, plus repair, lightning rapid, wall reinforcement | ≤ 200 each | 0.35 × 0.35 |
 | fx.* | pooled quads/low-poly chips; stylized silhouettes | budget by tier | see below |
 
@@ -44,28 +47,28 @@ Use 1–3 shared materials per tank archetype, no individual textures for each c
 ![Effects sheet](../art/concepts/effects.svg)
 
 - **Movement:** 80–130 ms visual hull turn interpolation, immediate logical direction, gentle suspension bob, treads visibly move. Avoid camera lag that changes targeting. Turret and muzzle align with logical firing direction.
-- **Fire:** 70 ms recoil (0.05 world units), 100 ms warm flash, 120 ms settle; compact glowing cream pellet with clear dark edge and short tail. Projectiles never obscured by decorative particles.
+- **Fire:** 70 ms recoil (0.05 world units), 100 ms warm flash, 120 ms settle; compact cream pellet (r 0.078) with an ink edge shell and short gold tail. Projectiles never obscured by decorative particles.
 - **Brick hit:** 4–8 chunky terracotta chips, 180–450 ms, quick fade; never leave long-lived piles obscuring collisions.
 - **Tank defeat:** layered cream flash, amber/coral puff, 4–6 silhouette chips and gray dust, 300–650 ms. No gore, no photorealistic fire. Mild 100–150 ms camera impulse, capped at 1% screen width; disabled in reduced-motion mode.
-- **Spawn:** soft ring + downward arrow for 700 ms; **shield:** stable mint ring and shield mark; **pickup:** brief rise with matching icon and label. Avoid rapid flashing; reduced motion removes shake, bob and decorative particles while keeping a static state indicator.
+- **Spawn:** soft ring + downward arrow for 700 ms; **shield:** stable friendly-blue ring and shield mark; **pickup:** brief rise with matching icon and label. Avoid rapid flashing; reduced motion removes shake, bob and decorative particles while keeping a static state indicator.
 - **Sound:** toy-like rounded clicks, short muted thumps, wooden brick clack, soft brass chime, gentle upbeat original music; control music/effects separately and mute. No copied or scraped sound effects. Audio begins only after user gesture.
 
 ## 5. UI and responsive behavior
 
 ![Interface concepts](../art/concepts/interface.svg)
 
-Desktop: board centered, small HUD bar (stage, score, lives, wave, pause), minimal instructional text below. Main menu: logo lockup, one primary Play button, stage select and settings secondary. Gameplay UI never competes with the board. Main menu and gameplay share dark ink, cream paper, tactile rounded cards, 2 px outline and soft offset shadows. Use system sans-serif; numeric counters tabular. No generic neon dashboard or excessive badges.
+Desktop: board centered, small HUD bar (stage, score, lives, wave, pause), minimal instructional text below. Main menu: logo lockup, one primary Play button, stage select and settings secondary. Gameplay UI never competes with the board. Main menu and gameplay share dark ink, cream paper, tactile rounded cards, 2 px ink outline and a 3 px offset shadow that collapses when pressed. Use system sans-serif; display titles tracked no tighter than −0.04em; numeric counters tabular. Text over the 3D view sits on a paper pill. Developer readouts (tier, draw calls) are de-emphasised. No generic neon dashboard or excessive badges.
 
-Mobile: portrait board fitted within safe-area, HUD compact; left multi-touch D-pad and right fire button below board, minimum 48 CSS px hit target, fire target ~72 px. Landscape board maximizes visible area, controls in side gutters where possible, adapt to visualViewport/safe areas; no forced orientation. Pointer capture; prevent scrolling only over control region. Pause and settings remain keyboard/screen-reader accessible. Focus visible; no critical text smaller than 14 CSS px for runtime. Reduced motion and sound settings accessible before first play. HUD text and button contrast ≥ WCAG AA target, validate real CSS implementation in T5.
+Mobile: portrait board fitted within safe-area in a square viewport that hugs the board, HUD compact; left multi-touch D-pad and right fire button below board, minimum 48 CSS px hit target, fire target ~72 px. Landscape board maximizes visible area, controls in side gutters where possible, adapt to visualViewport/safe areas; no forced orientation. Pointer capture; prevent scrolling only over control region. Pause and settings remain keyboard/screen-reader accessible. Focus visible; no critical text smaller than 14 CSS px for runtime. Reduced motion and sound settings accessible before first play. HUD text and button contrast ≥ WCAG AA target, validate real CSS implementation in T5.
 
 ## 6. Visual quality acceptance
 
-Golden frames (T1–T5): empty scene, player front/side/rear, all 4 tanks in same scale, first stage fresh, heavy enemy behind brick, mid-wave battle, brick destroyed, low quality tier, mobile 390×844 portrait and 844×390 landscape, pause overlay, reduced motion. Capture at fixed seed/tick and documented viewport. Verify board boundaries, base and bullets visible; no clipping or shadow acne; tank silhouettes identifiable at small screen size; color-blind variants remain identifiable by marks/shape. Compare against these SVG targets for style, not pixel-perfect geometry.
+Golden frames (T1–T5): empty scene, player front/side/rear, all 4 tanks in same scale, first stage fresh, heavy enemy behind brick, mid-wave battle, brick destroyed, low quality tier, mobile 390×844 portrait and 844×390 landscape, pause overlay, reduced motion. Capture at fixed seed/tick and documented viewport with `scripts/art-frames.mjs` (fixed 1000/60 ms clock, frame 150, DPR 2; it also reports per-frame draw calls and triangles). Verify board boundaries, base and bullets visible; no clipping or shadow acne; tank silhouettes identifiable at small screen size; color-blind variants remain identifiable by marks/shape. Compare against these SVG targets for style, not pixel-perfect geometry.
 
 ## 7. Art production handoff
 
 - T0: source concept plates and palette (this package).
-- T1: one playable mint tank + 3 representative tile types, orthographic camera/light and real benchmark; verify silhouettes against these plates.
+- T1: one playable player tank + 3 representative tile types, orthographic camera/light and real benchmark; verify silhouettes against these plates.
 - T2/T3: complete functional tile kit, enemies and pickups; update specs when collision or scale changes.
 - T4: final models, VFX, audio, menu/level art, low-tier variants and golden frames.
 - T5: responsive UI and access checks; do not call art final until seen on physical devices.
