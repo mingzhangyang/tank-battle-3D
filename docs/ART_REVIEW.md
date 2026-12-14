@@ -8,10 +8,47 @@ Scope guard: gameplay and simulation are untouched (`src/core`, `src/maps`, `src
 
 `scripts/art-frames.mjs` drives the production build (`npm run build`, then `vite preview`) in Chromium with SwiftShader (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`). The historical PNGs below used 150 RAF callbacks (expected simulation tick 149 because the first callback advances zero ticks; the exact tick was not recorded). The corrected script targets a verified simulation tick (default 150, seed 20261214, no player input) with a fixed 1000/60 ms clock, screenshots at deviceScaleFactor 2, and rejects missing frames, paused/failed rendering, unexpected ticks or zero draw statistics. Its opt-in `capture=1` mode disables HUD throttling so the recorded tick and main-pass draw count are exact. Recapture both builds with the same verified target tick before making a new comparison.
 
+### Recapture both builds at the same tick
+
+The unmodified pre-art-review baseline (`a864c84b74ed2bb1b003ce2abc34058852f840f9`) does not support `capture=1`: its 180 ms HUD throttle leaves `data-tick` stale, so the strict capture clock correctly rejects it. Backport **only** the capture instrumentation in `src/ui/hud.ts` to a disposable detached worktree. At `88ade00c0b5c0bf33284c41d6d9e167f83c142d1`, that file differs from the baseline only by the opt-in HUD throttle bypass; no art, render, layout, simulation or fixture changes are needed.
+
+From a clean checkout of this PR (with both commits available locally), using Node 22:
+
 ```sh
-npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort &
-CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/art-frames.mjs out 150
+git worktree add --detach ../tank-art-baseline a864c84b74ed2bb1b003ce2abc34058852f840f9
+git -C ../tank-art-baseline restore --source=88ade00c0b5c0bf33284c41d6d9e167f83c142d1 -- src/ui/hud.ts
+git -C ../tank-art-baseline diff --name-only
+git -C ../tank-art-baseline diff -- src/ui/hud.ts
 ```
+
+Verify that the only changed path is `src/ui/hud.ts` and the diff adds the `capture=1` flag and gates the existing throttle on it. Do not commit this temporary change or copy newer renderer assets into the baseline.
+
+In two separate terminals, build and serve both checkouts; wait for each preview to report its listening address before capturing. In the PR checkout (after):
+
+```sh
+npm ci
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+In the detached baseline worktree (before):
+
+```sh
+cd ../tank-art-baseline
+npm ci
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4174 --strictPort
+```
+
+In a third terminal at the PR checkout, run the **same** corrected capture script against both servers. Use the same Chromium executable for both (run `npx playwright install chromium` in the PR checkout if needed, or set `CHROMIUM_PATH` to a preinstalled Chromium). Use a fresh output directory so historical PNGs remain untouched:
+
+```sh
+out=$(mktemp -d)
+BASE_URL=http://127.0.0.1:4174 node scripts/art-frames.mjs "$out/before" 150 > "$out/before.json" &&
+  BASE_URL=http://127.0.0.1:4173 node scripts/art-frames.mjs "$out/after" 150 > "$out/after.json"
+```
+
+Require both commands to exit successfully and each shot in both JSON reports to show `tick: 150`, `completedFrames: 151`, and positive draw/triangle counts. Compare matching viewport/quality pairs only. Keep the historical figures and budgets below labeled unverified until both sets are recaptured and inspected; these instructions do not retroactively validate the historical PNGs. Stop the previews and discard the temporary HUD edit in the detached worktree when finished.
 
 | Viewport | Before | After |
 |---|---|---|
