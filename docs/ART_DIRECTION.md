@@ -42,6 +42,16 @@ World unit = one map tile. X/Z ground, Y up, default tank faces -Z; consistent p
 
 Use 1–3 shared materials per tank archetype, no individual textures for each color variant. Rounded/beveled corners approx 0.03–0.06 world units; reduce bevel segments on low tier. Avoid tiny bolts that shimmer. Texture atlas optional (512–1024 px; compressed KTX2 only after compatibility validation); preserve padding and color space. GLB origin, scale, material count, triangle counts and screenshot must be verified on import. Optional low LOD at ~40–60% triangle count, no silhouette loss. Character rigs are separate turret/hull transforms; no skeletal rig necessary. Tracks may scroll procedural detail rather than articulate each link. Brick instances update only on damage; rubble is temporary decoration, not extra collision.
 
+### T4.1 vehicle-art candidate
+
+The runtime vehicle kit uses the original palette and distinct roof profiles: circular Sky,
+faceted Pip, rectangular Bolt and broad cheek-armored Bastion. All enemy roofs and rear
+bands carry ink as a non-colour team cue; the cream player ground ring remains unchanged.
+Tanks use shared satin paint (roughness 0.64) while terrain remains matte (0.72). Small tread
+pads and insets use low-cost box geometry, keeping the original two instanced model batches
+per archetype. Final visual sign-off and physical-device performance remain pending; see
+[T4 validation](T4_VALIDATION.md).
+
 ## 4. Animation and effects
 
 ![Effects sheet](../art/concepts/effects.svg)
