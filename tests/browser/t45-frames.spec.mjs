@@ -43,6 +43,10 @@ for (const shot of frames) {
     const viewport = shot.viewport ?? desktop;
     const quality = shot.quality ?? (shot.viewport ? 'balanced' : 'high');
     const reducedMotion = shot.reduced ? 'reduce' : 'no-preference';
+    // High-tier desktop replays draw every fixed tick at DPR 2 using CI's software GPU.
+    // Allow time for rendering, PNG readback and context teardown without weakening the capture.
+    if (quality === 'high' && !shot.viewport && !shot.screen && !shot.scene)
+      test.setTimeout(120_000);
     const context = await browser.newContext({
       viewport,
       deviceScaleFactor: 2,
