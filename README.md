@@ -10,6 +10,7 @@ A browser-first 3D cartoon arcade tank game: defend the base, break through mini
 
 - [Game design and development roadmap](docs/DEVELOPMENT.md)
 - [Art direction and asset production specification](docs/ART_DIRECTION.md)
+- [Pre-T2 art direction review](docs/ART_REVIEW.md), with before/after captures of the shipped render
 - [Design tokens](art/design-tokens.json)
 - [Tank and terrain concept sheet](art/concepts/asset-sheet.svg)
 - [HUD and mobile interaction concept](art/concepts/interface.svg)
@@ -24,6 +25,6 @@ TypeScript + Vite + Three.js; WebGL 2 first. A deterministic 2D simulation drive
 
 **T1 implementation candidate.** A playable 3D training ground with original procedural tank models, movement/fire, terrain, collision, touch controls, quality tiers and a normal/stress performance laboratory. The physical mobile exit gate and visual acceptance are pending. No T2 work yet.
 
-Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots.
+Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the current shipped look is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 
 No external asset dependency, game engine installation, or CI workflow is needed to view the concept gallery.

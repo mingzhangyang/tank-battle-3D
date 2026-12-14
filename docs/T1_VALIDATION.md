@@ -20,8 +20,8 @@ The initial authoring environment had no DNS access to npm or GitHub via git; so
 
 ## What is implemented
 
-- Original procedural 3D models (Mint, Pip, Bolt and Bastion), vertex-colored rounded geometry, chunky tracks and distinct badge silhouettes. Merged model parts, instanced hulls/turrets and terrain, pooled projectile and particle meshes; no CDN assets.
-- 13 × 13 Meadow Depot, brick/steel/water/base geometry, warm light, tier-dependent real/contact shadows, fixed orthographic screen-aligned camera (azimuth 0 rather than 45° for unambiguous cardinal input; elevation ~57°). Compare to T0 art plates; final visual sign-off pending.
+- Original procedural 3D models (Sky — the player archetype, called Mint at T1 — Pip, Bolt and Bastion), vertex-colored rounded geometry, chunky tracks and distinct badge silhouettes. Merged model parts, instanced hulls/turrets and terrain, pooled projectile and particle meshes; no CDN assets.
+- 13 × 13 Meadow Depot, brick/steel/water/base geometry on a wooden tray and tabletop, warm light with neutral tone mapping, tier-dependent real/contact shadows, fixed orthographic screen-aligned camera (azimuth 0 rather than 45° for unambiguous cardinal input; elevation ~57°). Compare to T0 art plates; final visual sign-off pending.
 - Move with WASD/arrow keys or touch buttons; fire with Space or touch FIRE. One player and six scripted moving/firing proxies. No enemy damage, destructible terrain, scoring, game-over or campaign yet; those are T2/T3.
 - Deterministic fixed-step core with cardinal hull collisions, tank separation, swept first-hit projectiles, capped catch-up, deterministic seed and separate renderer. Water blocks hulls and permits shots. Impact effects are decorative only.
 - Quality selector, adaptive auto tier, pause/reset, context-loss reload, reduced-motion particles/turning, safe-area-responsive layout and two-pointer controls.
@@ -53,3 +53,5 @@ T1 normal-load mobile exit gate: **PENDING**. No physical device evidence or FPS
 ## Known prototype limitations
 
 Procedural meshes are a first visual pass, not final GLB assets. Geometry budget and rendering quality require measurements; the low tier reduces DPR, shadows and particles but currently shares tank geometry. Effects, audio, full map schema, quarter-brick destruction, tank damage, AI, campaign and PWA remain later milestones. The initial camera is deliberately aligned to screen axes instead of T0's 45° angle. Current tank aim is cardinal and instant; hull turning is visual only. Benchmark memory is an approximation of geometry/instance/shadow allocations, not total device memory.
+
+The pre-T2 art review ([ART_REVIEW.md](ART_REVIEW.md)) revised palette, lighting, terrain kit and HUD after T1. Gameplay, fixture and seed are unchanged; benchmark scene cost rose by 3 main-pass draw calls and about 3k triangles. Earlier T1 timings should be re-measured before they are compared with new runs.
