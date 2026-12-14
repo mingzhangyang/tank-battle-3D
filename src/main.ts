@@ -15,6 +15,7 @@ const mobile=matchMedia('(pointer: coarse)').matches||innerWidth<760;
 const initialTier:Tier=mobile?'balanced':'high';
 const tiers:Tier[]=['low','balanced','high'];
 let actualTier:Tier=isTier(requested)?requested:initialTier;
+let preLabTier:Tier|undefined;
 let world=new World(FIXTURE_SEED,6),clock=new FixedClock(),input:Input|undefined,scene:Battlefield|undefined,benchmark:Benchmark|undefined;
 let paused=false,lost=false,disposed=false,raf=0,last=0,lastHud=0,slowTime=0,fastTime=0;
 let statusCache='';
@@ -27,9 +28,13 @@ function syncHUD(now=performance.now()){
 }
 function reset(proxies=6){world=new World(FIXTURE_SEED,proxies);clock.reset();scene?.reset();input?.clear();last=0;lastHud=-1000;slowTime=fastTime=0;syncHUD();}
 function setTier(tier:Tier){actualTier=tier;slowTime=fastTime=0;scene?.setQuality(tier);}
-function setPaused(value:boolean){paused=value;clock.reset();last=0;input?.clear();pause.textContent=value?'Resume':'Pause';pause.setAttribute('aria-pressed',String(value));overlay.hidden=!value;overlayTitle.textContent='Paused';overlayText.textContent='The battlefield is resting.';resume.textContent='Resume';if(value)resume.focus();}
+function setPaused(value:boolean){paused=value;clock.reset();last=0;input?.clear();pause.textContent=value?'Resume':'Pause';pause.setAttribute('aria-pressed',String(value));overlay.hidden=!value;overlayTitle.textContent='Paused';overlayText.textContent='The battlefield is resting.';resume.textContent='Resume';if(value)resume.focus();else canvas.focus({preventScroll:true});}
 function controlsDisabled(value:boolean){for(const c of [pause,restart,quality,fixture,labQuality,startBench,...document.querySelectorAll<HTMLButtonElement>('[data-dir],#fire')])c.disabled=value;}
-function stopLab(){controlsDisabled(false);saveBench.disabled=!(benchmark?.results.length===3);report.textContent=benchmark?.results.length?JSON.stringify(benchmark.report(),null,2):'';if(!lost){setPaused(true);}}
+function stopLab(){
+  const previous=preLabTier;preLabTier=undefined;
+  controlsDisabled(false);saveBench.disabled=!(benchmark?.results.length===3);report.textContent=benchmark?.results.length?JSON.stringify(benchmark.report(),null,2):'';
+  if(!lost){if(previous!==undefined)setTier(previous);lastHud=-1000;syncHUD();setPaused(true);}
+}
 function fail(title:string,message:string){lost=true;cancelAnimationFrame(raf);benchmark?.abort(message);input?.clear();controlsDisabled(true);overlay.hidden=false;overlayTitle.textContent=title;overlayText.textContent=message;resume.textContent='Reload';resume.focus();}
 function resize(){if(!scene||disposed||lost)return;const b=viewport.getBoundingClientRect();scene.resize(Math.round(b.width),Math.round(b.height));}
 function adapt(ms:number){
@@ -50,13 +55,13 @@ function frame(now:number){
       });
       scene.render(world,alpha,Math.min(elapsed/1000,.08));
       benchmark?.frame(now,elapsed,world,scene);
-      adapt(elapsed);syncHUD(now);
+      if(!paused)adapt(elapsed);syncHUD(now);
     }else if(!document.hidden){scene.render(world,1,0);}
     raf=requestAnimationFrame(frame);
   }catch(error){console.error(error);fail('Rendering stopped','The 3D renderer could not continue. Reload to try again.');}
 }
 try{
-  scene=new Battlefield(canvas);input=new Input();setTier(actualTier);resize();reset();
+  canvas.tabIndex=0;scene=new Battlefield(canvas);input=new Input();setTier(actualTier);resize();reset();
   const observer=new ResizeObserver(resize);observer.observe(viewport);
   const lifecycle=new AbortController(),signal=lifecycle.signal;
   window.addEventListener('resize',resize,{signal});
@@ -69,7 +74,7 @@ try{
   startBench.addEventListener('click',()=>{
     if(!scene||lost||benchmark?.active)return;const tier=isTier(labQuality.value)?labQuality.value:'balanced';
     const proxies=[6,19,49].includes(Number(fixture.value))?Number(fixture.value):6;
-    controlsDisabled(true);saveBench.disabled=true;report.textContent='';setTier(tier);setPaused(false);
+    preLabTier=actualTier;controlsDisabled(true);saveBench.disabled=true;report.textContent='';setTier(tier);setPaused(false);
     benchmark=new Benchmark(tier,proxies,status,()=>reset(proxies),stopLab);benchmark.start(scene);
   },{signal});
   saveBench.addEventListener('click',()=>{if(!benchmark||benchmark.results.length!==3)return;const blob=new Blob([JSON.stringify(benchmark.report(),null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='pocket-battlefield-'+benchmark.tier+'-'+benchmark.proxies+'-benchmark.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},{signal});

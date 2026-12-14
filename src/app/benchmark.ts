@@ -17,7 +17,7 @@ export class Benchmark {
   private sampleStartTick=0;
   private initialShots=0;
   private initialBrickHits=0;
-  private sampled=false;
+  private sampleStartedAt:number|null=null;
   private startSize='';
   private environment:Record<string,unknown>={};
   constructor(readonly tier:Tier,readonly proxies:number,readonly status:(s:string)=>void,readonly reset:()=>void,readonly done:()=>void){}
@@ -30,7 +30,7 @@ export class Benchmark {
     this.status('Run 1/3 · warming up (30 s)');
   }
   private size(scene:Battlefield){return [scene.renderer.domElement.width,scene.renderer.domElement.height,innerWidth,innerHeight,devicePixelRatio].join(':');}
-  private resetRun(){this.startAt=null;this.frames=[];this.peaks=blankPeak();this.sampled=false;this.reset();}
+  private resetRun(){this.startAt=null;this.frames=[];this.peaks=blankPeak();this.sampleStartedAt=null;this.reset();}
   abort(reason:string){if(!this.active)return;this.active=false;this.status('Invalidated: '+reason+' — restart all three runs.');this.results=[];this.done();}
   frame(now:number,dt:number,world:World,scene:Battlefield){
     if(!this.active)return;
@@ -38,7 +38,8 @@ export class Benchmark {
     if(this.startAt===null){this.startAt=now;return;}
     const elapsed=now-this.startAt;
     if(elapsed<WARMUP){this.status('Run '+this.run+'/3 · warm-up '+Math.floor(elapsed/1000)+'/30 s');return;}
-    if(!this.sampled){this.sampled=true;this.sampleStartTick=world.tick;this.initialShots=world.shots;this.initialBrickHits=world.brickHits;return;}
+    if(this.sampleStartedAt===null){this.sampleStartedAt=now;this.sampleStartTick=world.tick;this.initialShots=world.shots;this.initialBrickHits=world.brickHits;this.status('Run '+this.run+'/3 · sampling 0/60 s');return;}
+    const sampleElapsed=now-this.sampleStartedAt;
     if(dt>0){
       this.frames.push(dt);
       const info=scene.renderer.info.render;
@@ -48,10 +49,10 @@ export class Benchmark {
       this.peaks.projectiles=Math.max(this.peaks.projectiles,world.bullets.length);
       this.peaks.tanks=Math.max(this.peaks.tanks,world.tanks.length);
     }
-    this.status('Run '+this.run+'/3 · sampling '+Math.min(60,Math.floor((elapsed-WARMUP)/1000))+'/60 s');
-    if(elapsed<WARMUP+SAMPLE)return;
+    this.status('Run '+this.run+'/3 · sampling '+Math.min(60,Math.floor(sampleElapsed/1000))+'/60 s');
+    if(sampleElapsed<SAMPLE)return;
     const sorted=this.frames.slice().sort((a,b)=>a-b),budget=TIERS[this.tier],p95=quantile(sorted,.95);
-    this.results.push({run:this.run,medianMs:quantile(sorted,.5),p95Ms:p95,frameCount:sorted.length,sampleSeconds:(elapsed-WARMUP)/1000,simTicks:world.tick-this.sampleStartTick,peaks:{...this.peaks},shots:world.shots-this.initialShots,brickHits:world.brickHits-this.initialBrickHits,metrics:scene.metrics(),withinFrameBudget:sorted.length>0&&p95<=(this.tier==='high'?16.7:33.3),withinGeometryBudget:this.peaks.drawCalls<=budget.drawCalls&&this.peaks.triangles<=budget.visibleTriangles&&this.peaks.particles<=budget.particles});
+    this.results.push({run:this.run,medianMs:quantile(sorted,.5),p95Ms:p95,frameCount:sorted.length,sampleSeconds:sampleElapsed/1000,simTicks:world.tick-this.sampleStartTick,peaks:{...this.peaks},shots:world.shots-this.initialShots,brickHits:world.brickHits-this.initialBrickHits,metrics:scene.metrics(),withinFrameBudget:sorted.length>0&&p95<=(this.tier==='high'?16.7:33.3),withinGeometryBudget:this.peaks.drawCalls<=budget.drawCalls&&this.peaks.triangles<=budget.visibleTriangles&&this.peaks.particles<=budget.particles});
     if(this.run<3){this.run++;this.resetRun();return;}
     this.active=false;this.status('Three runs complete. Export JSON; physical-device gate remains subject to review.');this.done();
   }
