@@ -15,9 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # Direct dependencies are pinned; replace install with npm ci when the
-      # initial lockfile can be generated against the registry.
-      - run: npm install --no-audit --no-fund
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -29,7 +29,6 @@ jobs:
         with:
           name: t1-validation
           path: |
-            package-lock.json
             playwright-report/
             test-results/
           if-no-files-found: ignore

@@ -13,14 +13,17 @@
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "test": "vitest run tests/world.test.ts tests/benchmark.test.ts",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "three": "0.180.0"
   },
   "devDependencies": {
-    "@types/three": "0.180.0",
     "@playwright/test": "1.56.1",
+    "@types/three": "0.180.0",
+    "prettier": "3.10.3",
     "typescript": "5.9.3",
     "vite": "7.2.2",
     "vitest": "3.2.4"

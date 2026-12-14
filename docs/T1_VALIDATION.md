@@ -16,7 +16,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The initial authoring environment had no DNS access to npm or GitHub via git; source was delivered through the repository API. Direct dependency versions are pinned, but no registry-generated lockfile was available at authoring time. CI uploads its generated package-lock.json for follow-up; commit a verified lockfile and switch CI/install documentation to npm ci. The lint command currently provides compiler-level checks, not a separate ESLint rule set.
+The initial authoring environment had no DNS access to npm or GitHub via git; source was delivered through the repository API. Dependencies are now locked by a registry-generated package-lock.json; CI installs with npm ci and checks formatting with Prettier (npm run format:check). The lint command currently provides compiler-level checks, not a separate ESLint rule set.
 
 ## What is implemented
 

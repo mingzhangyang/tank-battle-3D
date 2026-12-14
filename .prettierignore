@@ -1,0 +1,9 @@
+# T0 design deliverables and prose are maintained by hand.
+art/
+docs/
+*.md
+package-lock.json
+node_modules/
+dist/
+playwright-report/
+test-results/
