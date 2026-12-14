@@ -21,6 +21,8 @@
     "tests/world.test.ts",
     "tests/benchmark.test.ts",
     "tests/golden.test.ts",
-    "tests/maps.test.ts"
+    "tests/maps.test.ts",
+    "tests/adaptive-quality.test.ts",
+    "tests/terrain.test.ts"
   ]
 }
