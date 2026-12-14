@@ -53,18 +53,10 @@ export class Campaign {
   }
   private clear(world: World, position: Position, enemy = false) {
     if (blocked(world.map, position.x, position.z)) return false;
-    if (
-      enemy &&
-      world.tanks.some(
-        (t) =>
-          t.team === 'player' &&
-          Math.hypot(t.x - position.x, t.z - position.z) <= SPAWN_CLEARANCE,
-      )
-    )
-      return false;
-    return !world.tanks.some(
-      (t) => Math.hypot(t.x - position.x, t.z - position.z) < 2 * RADIUS,
-    );
+    const distance = (t: Tank) => Math.hypot(t.x - position.x, t.z - position.z);
+    const playerNear = (t: Tank) => t.team === 'player' && distance(t) <= SPAWN_CLEARANCE;
+    if (enemy && world.tanks.some(playerNear)) return false;
+    return !world.tanks.some((t) => distance(t) < 2 * RADIUS);
   }
   hit(world: World, tank: Tank, by: Team) {
     const index = world.tanks.indexOf(tank);

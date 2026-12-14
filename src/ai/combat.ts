@@ -56,8 +56,7 @@ function aim(tank: Tank, target: Point, map: TileGrid, base: boolean) {
     dz = target.z - tank.z,
     ax = Math.abs(dx),
     az = Math.abs(dz);
-  if (Math.max(ax, az) > 7 || Math.min(ax, az) > 0.32 || Math.max(ax, az) < 0.4)
-    return null;
+  if (Math.max(ax, az) > 7 || Math.min(ax, az) > 0.32 || Math.max(ax, az) < 0.4) return null;
   const dir = ax > az ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0;
   const [vx, vz] = DIRS[dir];
   const d = Math.max(ax, az);
