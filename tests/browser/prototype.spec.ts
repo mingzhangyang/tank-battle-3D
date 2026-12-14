@@ -1,72 +1,144 @@
-import {test,expect} from '@playwright/test';
-test('real WebGL arena, keyboard, pause and reset',async({page})=>{
- const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/');const canvas=page.locator('#battle');await expect(canvas).toHaveAttribute('data-ready','true');
- await expect.poll(async()=>Number(await canvas.getAttribute('data-tick'))).toBeGreaterThan(2);
- const z=Number(await canvas.getAttribute('data-player-z'));await page.keyboard.down('ArrowUp');
- await expect.poll(async()=>Number(await canvas.getAttribute('data-player-z'))).toBeLessThan(z-.2);await page.keyboard.up('ArrowUp');
- await page.keyboard.down('Space');await expect.poll(async()=>Number(await page.locator('#shots').innerText())).toBeGreaterThan(0);await page.keyboard.up('Space');
- await page.getByRole('button',{name:'Pause',exact:true}).click();await expect(page.locator('#overlay')).toBeVisible();
- const tick=await canvas.getAttribute('data-tick');await page.waitForTimeout(350);expect(await canvas.getAttribute('data-tick')).toBe(tick);
- await page.getByRole('button',{name:'Reset',exact:true}).click();await expect(page.locator('#shots')).toHaveText('000');
- await expect(canvas).toBeFocused();
- const resetZ=Number(await canvas.getAttribute('data-player-z'));await page.keyboard.down('w');
- await expect.poll(async()=>Number(await canvas.getAttribute('data-player-z'))).toBeLessThan(resetZ-.2);await page.keyboard.up('w');
- await page.keyboard.down('Space');await expect.poll(async()=>Number(await page.locator('#shots').innerText())).toBeGreaterThan(0);await page.keyboard.up('Space');
- const reset=page.getByRole('button',{name:'Reset',exact:true});await reset.focus();await page.keyboard.press('Enter');
- await expect(canvas).toBeFocused();await expect(page.locator('#shots')).toHaveText('000');expect(errors).toEqual([]);
+import { test, expect } from '@playwright/test';
+test('real WebGL arena, keyboard, pause and reset', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const canvas = page.locator('#battle');
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect.poll(async () => Number(await canvas.getAttribute('data-tick'))).toBeGreaterThan(2);
+  const z = Number(await canvas.getAttribute('data-player-z'));
+  await page.keyboard.down('ArrowUp');
+  await expect
+    .poll(async () => Number(await canvas.getAttribute('data-player-z')))
+    .toBeLessThan(z - 0.2);
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('Space');
+  await expect
+    .poll(async () => Number(await page.locator('#shots').innerText()))
+    .toBeGreaterThan(0);
+  await page.keyboard.up('Space');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.locator('#overlay')).toBeVisible();
+  const tick = await canvas.getAttribute('data-tick');
+  await page.waitForTimeout(350);
+  expect(await canvas.getAttribute('data-tick')).toBe(tick);
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.locator('#shots')).toHaveText('000');
+  await expect(canvas).toBeFocused();
+  const resetZ = Number(await canvas.getAttribute('data-player-z'));
+  await page.keyboard.down('w');
+  await expect
+    .poll(async () => Number(await canvas.getAttribute('data-player-z')))
+    .toBeLessThan(resetZ - 0.2);
+  await page.keyboard.up('w');
+  await page.keyboard.down('Space');
+  await expect
+    .poll(async () => Number(await page.locator('#shots').innerText()))
+    .toBeGreaterThan(0);
+  await page.keyboard.up('Space');
+  const reset = page.getByRole('button', { name: 'Reset', exact: true });
+  await reset.focus();
+  await page.keyboard.press('Enter');
+  await expect(canvas).toBeFocused();
+  await expect(page.locator('#shots')).toHaveText('000');
+  expect(errors).toEqual([]);
 });
-test('portrait and landscape controls fit without horizontal overflow',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.locator('#battle')).toHaveAttribute('data-ready','true');
- for(const size of [{width:390,height:844},{width:844,height:390},{width:320,height:640}]){
-  await page.setViewportSize(size);await expect(page.getByRole('button',{name:'Fire',exact:true})).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- }
+test('portrait and landscape controls fit without horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+    { width: 320, height: 640 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(page.getByRole('button', { name: 'Fire', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
 });
-test('benchmark route exposes fixed quality and normal/stress fixtures',async({page})=>{
- await page.goto('/?benchmark=1&quality=balanced');await expect(page.locator('#lab')).toBeVisible();
- await expect(page.locator('#fixture')).toHaveValue('6');await expect(page.locator('#lab-quality')).toHaveValue('balanced');await expect(page.locator('#save-bench')).toBeDisabled();
+test('benchmark route exposes fixed quality and normal/stress fixtures', async ({ page }) => {
+  await page.goto('/?benchmark=1&quality=balanced');
+  await expect(page.locator('#lab')).toBeVisible();
+  await expect(page.locator('#fixture')).toHaveValue('6');
+  await expect(page.locator('#lab-quality')).toHaveValue('balanced');
+  await expect(page.locator('#save-bench')).toBeDisabled();
 });
 
-test('aborting a lab restores fixed graphics quality',async({page})=>{
- await page.goto('/?benchmark=1&quality=high');
- await expect(page.locator('#battle')).toHaveAttribute('data-ready','true');
- const stats=page.locator('#stats'),quality=page.locator('#quality');
- await expect(stats).toContainText('HIGH');
- await page.locator('#lab-quality').selectOption('low');
- await page.locator('#start-bench').click();await expect(stats).toContainText('LOW');
- await page.setViewportSize({width:1024,height:700});
- await expect(page.locator('#lab-status')).toContainText('Invalidated:');
- await expect(quality).toHaveValue('high');await expect(quality).toBeEnabled();
- await expect(stats).toContainText('HIGH');await expect(page.locator('#overlay')).toBeVisible();
- await page.locator('#resume').click();await expect(page.locator('#battle')).toBeFocused();
- await expect(stats).toContainText('HIGH');
+test('aborting a lab restores fixed graphics quality', async ({ page }) => {
+  await page.goto('/?benchmark=1&quality=high');
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  const stats = page.locator('#stats'),
+    quality = page.locator('#quality');
+  await expect(stats).toContainText('HIGH');
+  await page.locator('#lab-quality').selectOption('low');
+  await page.locator('#start-bench').click();
+  await expect(stats).toContainText('LOW');
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect(page.locator('#lab-status')).toContainText('Invalidated:');
+  await expect(quality).toHaveValue('high');
+  await expect(quality).toBeEnabled();
+  await expect(stats).toContainText('HIGH');
+  await expect(page.locator('#overlay')).toBeVisible();
+  await page.locator('#resume').click();
+  await expect(page.locator('#battle')).toBeFocused();
+  await expect(stats).toContainText('HIGH');
 });
 
-test('completing a lab restores the actual pre-lab Auto tier',async({page})=>{
- // Synthetic RAF timestamps accelerate lifecycle testing, not GPU measurement.
- await page.addInitScript(()=>{
-  const nativeRAF=window.requestAnimationFrame.bind(window);let now=performance.now(),advance=0;
-  window.addEventListener('test:advance-raf',e=>{advance+=(e as CustomEvent<number>).detail;});
-  window.requestAnimationFrame=callback=>nativeRAF(()=>{now+=16+advance;advance=0;callback(now);});
- });
- const jump=(ms:number)=>page.evaluate(ms=>window.dispatchEvent(new CustomEvent('test:advance-raf',{detail:ms})),ms);
- await page.setViewportSize({width:1280,height:800});await page.goto('/?benchmark=1');
- await expect(page.locator('#battle')).toHaveAttribute('data-ready','true');
- const stats=page.locator('#stats'),quality=page.locator('#quality'),status=page.locator('#lab-status');
- await expect(quality).toHaveValue('auto');await expect(stats).toContainText('HIGH');
- await expect.poll(async()=>Number(await page.locator('#battle').getAttribute('data-tick'))).toBeGreaterThan(2);
- await jump(2300);await expect(stats).toContainText('BALANCED');
- await page.locator('#lab-quality').selectOption('high');await page.locator('#start-bench').click();
- await expect(stats).toContainText('HIGH');
- for(let run=1;run<=3;run++){
-  await expect(status).toContainText(`Run ${run}/3 · warm-up`);
-  await jump(30000);await expect(status).toContainText(`Run ${run}/3 · sampling`);
-  await jump(60000);
- }
- await expect(status).toContainText('Three runs complete');await expect(page.locator('#save-bench')).toBeEnabled();
- await expect(quality).toHaveValue('auto');await expect(quality).toBeEnabled();
- await expect(stats).toContainText('BALANCED');await expect(page.locator('#overlay')).toBeVisible();
- const report=JSON.parse(await page.locator('#report').innerText());expect(report.tier).toBe('high');expect(report.results).toHaveLength(3);
- await page.locator('#resume').click();await expect(page.locator('#battle')).toBeFocused();
+test('completing a lab restores the actual pre-lab Auto tier', async ({ page }) => {
+  // Synthetic RAF timestamps accelerate lifecycle testing, not GPU measurement.
+  await page.addInitScript(() => {
+    const nativeRAF = window.requestAnimationFrame.bind(window);
+    let now = performance.now(),
+      advance = 0;
+    window.addEventListener('test:advance-raf', (e) => {
+      advance += (e as CustomEvent<number>).detail;
+    });
+    window.requestAnimationFrame = (callback) =>
+      nativeRAF(() => {
+        now += 16 + advance;
+        advance = 0;
+        callback(now);
+      });
+  });
+  const jump = (ms: number) =>
+    page.evaluate(
+      (ms) => window.dispatchEvent(new CustomEvent('test:advance-raf', { detail: ms })),
+      ms,
+    );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/?benchmark=1');
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  const stats = page.locator('#stats'),
+    quality = page.locator('#quality'),
+    status = page.locator('#lab-status');
+  await expect(quality).toHaveValue('auto');
+  await expect(stats).toContainText('HIGH');
+  await expect
+    .poll(async () => Number(await page.locator('#battle').getAttribute('data-tick')))
+    .toBeGreaterThan(2);
+  await jump(2300);
+  await expect(stats).toContainText('BALANCED');
+  await page.locator('#lab-quality').selectOption('high');
+  await page.locator('#start-bench').click();
+  await expect(stats).toContainText('HIGH');
+  for (let run = 1; run <= 3; run++) {
+    await expect(status).toContainText(`Run ${run}/3 · warm-up`);
+    await jump(30000);
+    await expect(status).toContainText(`Run ${run}/3 · sampling`);
+    await jump(60000);
+  }
+  await expect(status).toContainText('Three runs complete');
+  await expect(page.locator('#save-bench')).toBeEnabled();
+  await expect(quality).toHaveValue('auto');
+  await expect(quality).toBeEnabled();
+  await expect(stats).toContainText('BALANCED');
+  await expect(page.locator('#overlay')).toBeVisible();
+  const report = JSON.parse(await page.locator('#report').innerText());
+  expect(report.tier).toBe('high');
+  expect(report.results).toHaveLength(3);
+  await page.locator('#resume').click();
+  await expect(page.locator('#battle')).toBeFocused();
 });
