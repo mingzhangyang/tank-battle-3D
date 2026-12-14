@@ -26,7 +26,11 @@ function inspectMap(def: MapDefinition) {
   const bases = def.rows.reduce((n, row) => n + Array.from(row).filter((c) => c === 'A').length, 0);
   if (bases === 0) errors.push('map has no base tile A');
   if (bases > 1) errors.push('map must have exactly one base tile A');
-  if (!def.playerSpawn || !Number.isFinite(def.playerSpawn.x) || !Number.isFinite(def.playerSpawn.z))
+  if (
+    !def.playerSpawn ||
+    !Number.isFinite(def.playerSpawn.x) ||
+    !Number.isFinite(def.playerSpawn.z)
+  )
     return { errors: [...errors, 'player spawn must have finite x and z'], grid: null };
   const { x, z } = def.playerSpawn;
   if (!(x > 0 && z > 0 && x < def.width && z < def.height))
