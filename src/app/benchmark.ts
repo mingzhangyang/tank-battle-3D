@@ -179,6 +179,7 @@ export class Benchmark {
   report() {
     return {
       fixtureRevision: FIXTURE_REVISION,
+      presentationRevision: 't4.5-field-kit',
       seed: FIXTURE_SEED,
       fixture: this.proxies === 6 ? 'normal' : 'stress',
       tankCount: 1 + this.proxies,

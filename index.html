@@ -14,16 +14,9 @@
           <h1><b id="stage-name">Meadow Depot</b><span>.</span></h1>
         </div>
         <div class="actions">
-          <label class="quality"
-            >Quality
-            <select id="quality" aria-label="Graphics quality">
-              <option value="auto">Auto</option>
-              <option value="high">High</option>
-              <option value="balanced">Balanced</option>
-              <option value="low">Low</option>
-            </select></label
-          ><button id="pause" type="button">Pause</button
-          ><button id="restart" type="button">Reset</button>
+          <button id="pause" type="button">Pause</button>
+          <button id="restart" type="button">Reset</button>
+          <button id="settings-button" type="button" aria-haspopup="dialog">Settings</button>
         </div>
       </header>
       <section class="arena" aria-label="Battlefield">
@@ -39,11 +32,16 @@
         </div>
         <div class="viewport" id="viewport">
           <canvas id="battle" aria-label="Three-dimensional miniature tank battlefield"></canvas>
-          <div class="overlay" id="overlay" hidden>
+          <div class="loading" id="loading" role="status">Preparing the miniature battlefield…</div>
+          <div class="overlay" id="overlay" role="region" aria-labelledby="overlay-title" hidden>
             <div>
+              <p class="result-kicker" id="overlay-kicker">FIELD NOTES</p>
               <h2 id="overlay-title">Paused</h2>
               <p id="overlay-text">The battlefield is resting.</p>
-              <button id="resume" type="button">Resume</button>
+              <div class="result-actions">
+                <button id="resume" type="button">Resume</button>
+                <button id="return-menu" class="text-button" type="button">End run / main menu</button>
+              </div>
             </div>
           </div>
           <div class="corner-label"><span id="stage-label">STAGE 1 / 3</span></div>
@@ -63,19 +61,81 @@
         </div>
       </section>
       <footer>
-        <span>FIELD NOTES / T3 · Original procedural 3D art</span
-        ><a href="?benchmark=1&quality=balanced">Performance laboratory</a>
-        <details id="audio-settings" class="audio-settings" hidden>
-          <summary>Sound</summary>
-          <div class="sound-panel">
-            <label class="sound-mute"><input id="audio-mute" type="checkbox" /> Mute all</label>
-            <label for="music-volume">Music volume</label>
-            <input id="music-volume" type="range" min="0" max="100" step="1" />
-            <label for="effects-volume">Effects volume</label>
-            <input id="effects-volume" type="range" min="0" max="100" step="1" />
-          </div>
-        </details>
+        <span>POCKET BATTLEFIELD · An original tabletop game</span>
+        <a href="?benchmark=1&quality=balanced">Performance laboratory</a>
       </footer>
+      <dialog id="front-menu" class="field-dialog front-menu" aria-labelledby="front-title">
+        <div id="home-screen" class="home-screen">
+          <div class="home-copy">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+                <rect x="3" y="3" width="58" height="58" rx="15" fill="#283a37" />
+                <rect x="12" y="23" width="40" height="29" rx="8" fill="#46534e" />
+                <rect x="17" y="20" width="30" height="29" rx="7" fill="#4a86c8" />
+                <path d="M32 12v17" stroke="#fff3d5" stroke-width="7" stroke-linecap="round" />
+                <rect x="23" y="24" width="18" height="18" rx="8" fill="#2d5d93" />
+                <circle cx="32" cy="33" r="4" fill="#e8b956" />
+              </svg>
+              <span>FIELD COLLECTION<br />No. 01</span>
+            </div>
+            <p class="menu-kicker">A LITTLE WORLD. A BIG ADVENTURE.</p>
+            <h1 id="front-title">Pocket<br />Battlefield<span>.</span></h1>
+            <p>Three miniature battlefields, one little tank. Keep the depot standing.</p>
+            <div class="menu-actions">
+              <button id="start-campaign" class="primary-button" type="button">
+                Start campaign
+              </button>
+              <button id="show-stages" type="button">Field guide</button>
+              <button id="home-settings" class="text-button" type="button" aria-haspopup="dialog">
+                Settings
+              </button>
+            </div>
+          </div>
+          <div class="home-art" id="home-art" aria-hidden="true"></div>
+        </div>
+        <section id="stage-screen" aria-labelledby="guide-title" hidden>
+          <p class="menu-kicker">FIELD COLLECTION / THREE MISSIONS</p>
+          <h2 id="guide-title" tabindex="-1">Choose your journey.</h2>
+          <p>Begin at Meadow Depot. Clear each mission to continue to the next field.</p>
+          <div id="stage-cards" class="stage-cards"></div>
+          <div class="menu-actions guide-actions">
+            <button id="guide-start" class="primary-button" type="button">Start at Meadow Depot</button>
+            <button id="guide-back" class="text-button" type="button">Back to main menu</button>
+          </div>
+        </section>
+      </dialog>
+      <dialog id="settings-dialog" class="field-dialog settings-dialog" aria-labelledby="settings-title">
+        <p class="menu-kicker">FIELD KIT</p>
+        <h2 id="settings-title">Settings</h2>
+        <label class="setting-row" for="quality">
+          Graphics quality
+          <select id="quality">
+            <option value="auto">Auto</option>
+            <option value="high">High</option>
+            <option value="balanced">Balanced</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <div id="audio-settings" class="sound-panel" hidden>
+          <label class="setting-row sound-mute">
+            Mute all
+            <input id="audio-mute" type="checkbox" />
+          </label>
+          <label for="music-volume">Music volume</label>
+          <input id="music-volume" type="range" min="0" max="100" step="1" />
+          <label for="effects-volume">Effects volume</label>
+          <input id="effects-volume" type="range" min="0" max="100" step="1" />
+        </div>
+        <p class="settings-note">Motion follows your device's reduced-motion preference.</p>
+        <form method="dialog">
+          <button id="settings-done" class="primary-button" type="submit">Done</button>
+        </form>
+      </dialog>
+      <section id="game-profile" class="lab" hidden aria-label="Live gameplay performance">
+        <h2>Live gameplay performance</h2>
+        <p>Fixed quality, real play, audio requested. Pause to inspect the current run.</p>
+        <pre id="game-report" aria-label="Live performance results"></pre>
+      </section>
       <section id="lab" class="lab" hidden aria-label="Performance laboratory">
         <h2>Performance laboratory</h2>
         <p>

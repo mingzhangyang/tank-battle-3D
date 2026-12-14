@@ -113,3 +113,15 @@ with a variation in the second eight bars. Keep the music behind gameplay; impor
 the music. Tactile impacts are short filtered resonators, not realistic military recordings.
 All notes and PCM recipes are generated locally with Web Audio; no external audio assets or
 third-party recordings. Listening and physical-device approval remain pending.
+
+## T4.5 field kit
+
+The homepage and field guide extend the tabletop palette with an original toy-tank mark,
+an illustrated map cover drawn from each real board layout, and editorial paper plates.
+The main action begins the existing three-mission campaign; subsequent maps are previews,
+not new unlocks or direct-start modes. In play, the field remains dominant: one settings
+dialog combines quality and sound, with quiet diagnostic counters outside normal play.
+Menu, settings, pause, results and failure share the ink outline, paper surface and restrained
+offset shadow. Stage-specific pale felt colors carry through the HUD and movement controls.
+The existing tabletop texture gains only a low-amplitude fibre detail; art sign-off is
+pending actual matched captures and listening. No new remote assets are used.

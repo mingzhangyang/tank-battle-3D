@@ -37,10 +37,12 @@ export function tableTexture(boardW: number, boardH: number, offsetX = 0.45, off
         d = Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
       const s = 0.42 * (1 - smooth(-0.6, 2.4, d));
       const k = (j * RES + i) * 4;
+      // A restrained woven-fibre value variation in the existing texture, not a new layer.
+      const fibre = 1.2 * Math.sin(i * 1.7) * Math.sin(j * 1.3);
       for (let c = 0; c < 3; c++) {
         const ch = (['r', 'g', 'b'] as const)[c];
         const base = centre[ch] + (edge[ch] - centre[ch]) * v;
-        data[k + c] = Math.round((base + (ink[ch] - base) * s) * 255);
+        data[k + c] = Math.round((base + (ink[ch] - base) * s) * 255 + fibre);
       }
       data[k + 3] = 255;
     }

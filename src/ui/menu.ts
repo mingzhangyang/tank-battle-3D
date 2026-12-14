@@ -1,0 +1,127 @@
+// Original field-guide art uses authored map rows and the same palette as the 3D world.
+import tokens from '../../art/design-tokens.json';
+import { STAGES } from '../maps/campaign';
+import type { MapDefinition } from '../maps/schema';
+import { themeFor } from '../render/terrain-theme';
+
+const NS = 'http://www.w3.org/2000/svg';
+
+function node(id: string) {
+  return document.getElementById(id)!;
+}
+
+function cover(stage: MapDefinition) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 164 145');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const rect = (x: number, y: number, w: number, h: number, fill: string, r = 0) => {
+    const shape = document.createElementNS(NS, 'rect');
+    for (const [key, value] of Object.entries({ x, y, width: w, height: h, fill, rx: r }))
+      shape.setAttribute(key, String(value));
+    svg.append(shape);
+  };
+  const p = tokens.palette,
+    theme = themeFor(stage.id);
+  rect(11, 19, 142, 119, p.woodDark, 7);
+  rect(9, 12, 142, 119, p.wood, 7);
+  for (let z = 0; z < stage.height; z++) {
+    for (let x = 0; x < stage.width; x++) {
+      const left = 15 + x * 10,
+        top = 17 + z * 8;
+      const path = stage.paths?.columns?.includes(x) || stage.paths?.rows?.includes(z);
+      rect(left, top, 10, 8, path ? theme.path : (x + z) % 2 ? theme.ground : theme.groundLight);
+      const kind = stage.rows[z][x];
+      if (kind === 'w') rect(left, top, 10, 8, p.water);
+      if (kind === 'b' || kind === 's' || kind === 'A') {
+        const dark = kind === 'b' ? p.brickDark : kind === 's' ? p.steelDark : p.friendlyDark;
+        const light = kind === 'b' ? p.brickLight : kind === 's' ? p.steelLight : p.friendly;
+        rect(left + 1, top, 8, 7, dark, 1.5);
+        rect(left + 1, top - 1, 8, 5, light, 1.5);
+      }
+    }
+  }
+  const x = 15 + stage.playerSpawn.x * 10,
+    y = 17 + stage.playerSpawn.z * 8;
+  rect(x - 4, y - 3, 8, 7, p.track, 2);
+  rect(x - 3, y - 4, 6, 6, p.friendly, 2);
+  rect(x - 1, y - 6, 2, 5, p.cream, 1);
+  return svg;
+}
+
+const descriptions = [
+  'Sage felt, clay barricades and the little depot.',
+  'Sea-glass water and a broad central crossing.',
+  'Dusty stone paths and layered clay defenses.',
+];
+
+/** Native dialogs provide focus containment, Escape handling and background inertness. */
+export class Menu {
+  private front = node('front-menu') as HTMLDialogElement;
+  private settings = node('settings-dialog') as HTMLDialogElement;
+  private home = node('home-screen');
+  private guide = node('stage-screen');
+  constructor(
+    signal: AbortSignal,
+    start: () => void,
+    beforeSettings: () => void,
+  ) {
+    node('home-art').append(cover(STAGES[0]));
+    for (const [i, stage] of STAGES.entries()) {
+      const card = document.createElement('article');
+      card.className = 'stage-card';
+      card.dataset.theme = stage.id;
+      const step = document.createElement('span');
+      step.className = 'menu-kicker';
+      step.textContent = 'FIELD 0' + (i + 1);
+      const title = document.createElement('h3');
+      title.textContent = stage.name;
+      const description = document.createElement('p');
+      description.textContent = descriptions[i];
+      card.append(cover(stage), step, title, description);
+      node('stage-cards').append(card);
+    }
+    const launch = () => {
+      this.front.close();
+      start();
+    };
+    for (const id of ['start-campaign', 'guide-start'])
+      node(id).addEventListener('click', launch, { signal });
+    node('show-stages').addEventListener('click', () => this.showGuide(), { signal });
+    node('guide-back').addEventListener('click', () => this.showHome(), { signal });
+    this.front.addEventListener(
+      'cancel',
+      (event) => {
+        event.preventDefault();
+        if (!this.guide.hidden) this.showHome();
+      },
+      { signal },
+    );
+    const openSettings = () => {
+      beforeSettings();
+      if (!this.settings.open) this.settings.showModal();
+    };
+    for (const id of ['home-settings', 'settings-button'])
+      node(id).addEventListener('click', openSettings, { signal });
+  }
+  get open() {
+    return this.front.open;
+  }
+  showHome() {
+    this.home.hidden = false;
+    this.guide.hidden = true;
+    this.front.setAttribute('aria-labelledby', 'front-title');
+    if (!this.front.open) this.front.showModal();
+    node('start-campaign').focus();
+  }
+  private showGuide() {
+    this.home.hidden = true;
+    this.guide.hidden = false;
+    this.front.setAttribute('aria-labelledby', 'guide-title');
+    node('guide-title').focus();
+  }
+  close() {
+    if (this.settings.open) this.settings.close();
+    if (this.front.open) this.front.close();
+  }
+}

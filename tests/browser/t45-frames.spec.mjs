@@ -1,0 +1,94 @@
+import { test, expect } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
+import { installCaptureClock } from '../../scripts/art-capture.mjs';
+
+// Each frame has an independent context and emits PNG + provenance in the CI artifact.
+const desktop = { width: 1280, height: 900 };
+const portrait = { width: 390, height: 844 };
+const landscape = { width: 844, height: 390 };
+
+const frames = [
+  { name: 'home', screen: 'home', tick: 0 },
+  { name: 'guide', screen: 'guide', tick: 0 },
+  { name: 'settings', screen: 'settings', tick: 0, viewport: portrait },
+  { name: 'pause', screen: 'pause', tick: 5 },
+  { name: 'meadow-high', stage: 0, tick: 150 },
+  { name: 'river-high', stage: 1, tick: 150 },
+  { name: 'citadel-high', stage: 2, tick: 150 },
+  { name: 'meadow-balanced-portrait', stage: 0, tick: 150, viewport: portrait },
+  { name: 'river-balanced-landscape', stage: 1, tick: 150, viewport: landscape },
+  { name: 'citadel-low', stage: 2, tick: 150, quality: 'low' },
+  { name: 'vehicles-front', scene: 'front', tick: 120 },
+  { name: 'vehicles-side', scene: 'side', tick: 120 },
+  { name: 'vehicles-rear', scene: 'rear', tick: 120 },
+  { name: 'combat', scene: 'combat', tick: 120 },
+  { name: 'brick', scene: 'brick', tick: 120 },
+  { name: 'damage', scene: 'damage', tick: 120 },
+  { name: 'shield', scene: 'shield', tick: 120 },
+  { name: 'defeat', scene: 'defeat', tick: 120 },
+  { name: 'victory', scene: 'win', tick: 120 },
+  { name: 'loss', scene: 'loss', tick: 120 },
+  { name: 'campaign-complete', scene: 'complete', stage: 2, tick: 120 },
+  {
+    name: 'reduced-motion',
+    scene: 'combat',
+    tick: 120,
+    viewport: portrait,
+    reduced: true,
+  },
+];
+
+for (const shot of frames) {
+  test(`T4.5 golden frame: ${shot.name}`, async ({ browser, baseURL }, info) => {
+    const viewport = shot.viewport ?? desktop;
+    const quality = shot.quality ?? (shot.viewport ? 'balanced' : 'high');
+    const reducedMotion = shot.reduced ? 'reduce' : 'no-preference';
+    const context = await browser.newContext({
+      viewport,
+      deviceScaleFactor: 2,
+      hasTouch: Boolean(shot.viewport),
+      isMobile: Boolean(shot.viewport),
+      reducedMotion,
+    });
+    try {
+      const page = await context.newPage();
+      await page.addInitScript(installCaptureClock);
+      const params = new URLSearchParams({ capture: '1', quality, stage: String(shot.stage ?? 0) });
+      if (shot.scene) params.set('scene', shot.scene);
+      if (shot.screen && shot.screen !== 'pause') params.set('screen', 'home');
+      await page.goto(`${baseURL}/?${params}`);
+      await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+      if (shot.screen === 'guide') await page.locator('#show-stages').click();
+      if (shot.screen === 'settings') await page.locator('#home-settings').click();
+      const still = Boolean(shot.scene || (shot.screen && shot.screen !== 'pause'));
+      const gl = await page.evaluate(
+        ({ tick, still }) => (still ? window.__captureStill(tick) : window.__captureTick(tick)),
+        { tick: shot.tick, still },
+      );
+      if (shot.screen === 'pause') {
+        await page.locator('#pause').click();
+        await expect(page.locator('#overlay-title')).toHaveText('Paused');
+      }
+      await expect(page.locator('#battle')).toHaveAttribute('data-tick', String(shot.tick));
+      const image = info.outputPath(`${shot.name}.png`);
+      await page.screenshot({ path: image });
+      await expect(page.locator('#battle')).toHaveAttribute('data-tick', String(shot.tick));
+      const manifest = {
+        ...gl,
+        seed: 20261214 + (shot.stage ?? 0),
+        stage: shot.stage ?? 0,
+        scenario: shot.scene ?? shot.screen ?? 'replay',
+        viewport,
+        deviceScaleFactor: 2,
+        quality,
+        reducedMotion,
+        audio: 'disabled',
+        evidence: still ? 'staged still (not a gameplay replay)' : 'fixed-tick gameplay',
+      };
+      await writeFile(info.outputPath(`${shot.name}.json`), JSON.stringify(manifest, null, 2));
+      await info.attach(shot.name, { path: image, contentType: 'image/png' });
+    } finally {
+      await context.close();
+    }
+  });
+}

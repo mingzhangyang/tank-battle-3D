@@ -19,6 +19,9 @@ export class Hud {
   readonly resume = el<HTMLButtonElement>('resume');
   readonly pause = el<HTMLButtonElement>('pause');
   readonly restart = el<HTMLButtonElement>('restart');
+  readonly returnMenu = el<HTMLButtonElement>('return-menu');
+  readonly settings = el<HTMLButtonElement>('settings-button');
+  readonly loading = el('loading');
   readonly quality = el<HTMLSelectElement>('quality');
   readonly lab = el('lab');
   readonly fixture = el<HTMLSelectElement>('fixture');
@@ -27,6 +30,7 @@ export class Hud {
   readonly saveBench = el<HTMLButtonElement>('save-bench');
   private overlay = el('overlay');
   private overlayTitle = el('overlay-title');
+  private overlayKicker = el('overlay-kicker');
   private overlayText = el('overlay-text');
   private shots = el('shots');
   private hits = el('hits');
@@ -58,8 +62,11 @@ export class Hud {
     this.base.textContent = world.rules === 'training' ? '—' : world.baseHp + '/' + BASE_MAX_HP;
     const campaign = world.campaign;
     this.hud.dataset.mode = campaign ? 'campaign' : 'training';
-    const name = STAGES[campaign?.stage ?? 0].name;
-    if (this.stageName.textContent !== name) this.stageName.textContent = name;
+    const stage = STAGES[campaign?.stage ?? 0];
+    if (this.stageName.textContent !== stage.name) this.stageName.textContent = stage.name;
+    if (document.documentElement.dataset.stage !== stage.id)
+      document.documentElement.dataset.stage = stage.id;
+    this.base.dataset.critical = String(world.rules !== 'training' && world.baseHp <= 1);
     this.stageLabel.textContent = campaign
       ? 'STAGE ' + (campaign.stage + 1) + ' / ' + STAGES.length
       : 'T1 FIXED FIXTURE';
@@ -88,6 +95,10 @@ export class Hud {
     this.pause.textContent = value ? 'Resume' : 'Pause';
     this.pause.setAttribute('aria-pressed', String(value));
     this.overlay.hidden = !value;
+    this.overlay.dataset.kind = 'pause';
+    this.overlayKicker.textContent = 'FIELD NOTES';
+    this.returnMenu.hidden = !this.lab.hidden;
+    this.setFieldInert(value);
     this.overlayTitle.textContent = 'Paused';
     this.overlayText.textContent = 'The battlefield is resting.';
     this.resume.textContent = 'Resume';
@@ -100,6 +111,10 @@ export class Hud {
     this.pause.textContent = 'Pause';
     this.pause.setAttribute('aria-pressed', 'true');
     this.overlay.hidden = false;
+    this.overlay.dataset.kind = cleared ? 'win' : 'loss';
+    this.overlayKicker.textContent = cleared ? 'MISSION REPORT / SUCCESS' : 'MISSION REPORT';
+    this.returnMenu.hidden = !this.lab.hidden;
+    this.setFieldInert(true);
     this.overlayTitle.textContent = cleared
       ? final
         ? 'Campaign complete'
@@ -110,16 +125,27 @@ export class Hud {
     this.resume.focus();
   }
   showFailure(title: string, message: string) {
+    this.loading.hidden = true;
     this.overlay.hidden = false;
+    this.overlay.dataset.kind = 'failure';
+    this.overlayKicker.textContent = 'FIELD KIT / RECOVERY';
+    this.returnMenu.hidden = true;
+    this.setFieldInert(true);
     this.overlayTitle.textContent = title;
     this.overlayText.textContent = message;
     this.resume.textContent = 'Reload';
     this.resume.focus();
   }
+  private setFieldInert(value: boolean) {
+    this.canvas.tabIndex = value ? -1 : 0;
+    this.canvas.inert = value;
+    document.querySelector<HTMLElement>('.controls')!.inert = value;
+  }
   setControlsDisabled(value: boolean) {
     for (const c of [
       this.pause,
       this.restart,
+      this.settings,
       this.quality,
       this.fixture,
       this.labQuality,

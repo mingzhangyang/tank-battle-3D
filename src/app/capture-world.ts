@@ -1,0 +1,51 @@
+// Isolated art fixtures, reachable only with the explicit audio-disabled capture route.
+// These staged snapshots are not campaign replays or simulation acceptance tests.
+import type { World } from '../core/world';
+import { STAGES } from '../maps/campaign';
+
+export function captureStage(value: string | null) {
+  const stage = Number(value);
+  return Number.isInteger(stage) && stage >= 0 && stage < STAGES.length ? stage : 0;
+}
+
+export function prepareCapture(world: World, scenario: string, before: () => void) {
+  const campaign = world.campaign!;
+  world.tick = 120;
+  if (scenario === 'win' || scenario === 'complete' || scenario === 'loss') {
+    campaign.score = 1200;
+    campaign.status = scenario === 'loss' ? 'lost' : 'cleared';
+    if (scenario === 'loss') campaign.lives = 0;
+    before();
+    return 'result';
+  }
+  // All campaign maps have a clear northern row and a clear cross-field row at z=7.5.
+  world.player.x = 2.5;
+  world.player.z = 7.5;
+  world.player.protectedUntil = 0;
+  const direction = scenario === 'side' ? 1 : scenario === 'rear' ? 2 : 0;
+  world.player.dir = direction;
+  for (let kind = 1; kind <= 3; kind++) {
+    world.spawnCampaignTank('enemy', kind, { x: 3 * kind + 2.5, z: 0.5 });
+    world.tanks.at(-1)!.dir = direction;
+  }
+  before();
+  if (scenario === 'combat') {
+    for (const tank of world.tanks) world.fire(tank);
+  } else if (scenario === 'brick') {
+    const brick = world.map.cells().find((cell) => cell.kind === 'b')!;
+    world.map.breakQuarter(brick.x, brick.z, 0);
+    world.events.push({ type: 'impact', kind: 'b', x: brick.x + 0.25, z: brick.z + 0.25 });
+  } else if (scenario === 'damage') {
+    world.baseHp = 1;
+    world.events.push({ type: 'impact', kind: 'A', ...campaign.base });
+  } else if (scenario === 'shield') {
+    world.player.protectedUntil = world.tick + 120;
+    campaign.pickups.baseShieldUntil = world.tick + 120;
+    world.events.push({ type: 'impact', kind: 'tank', x: world.player.x, z: world.player.z });
+  } else if (scenario === 'defeat') {
+    const tank = world.tanks[1];
+    world.events.push({ type: 'impact', kind: 'tank', x: tank.x, z: tank.z });
+    world.tanks.splice(1, 1);
+  }
+  return 'still';
+}

@@ -1,8 +1,8 @@
 import type { AudioEngine } from '../audio/engine';
 
-/** A single disclosure in the footer, outside the battlefield. */
+/** Sound controls share the native settings dialog with graphics quality. */
 export function bindAudio(engine: AudioEngine, signal: AbortSignal) {
-  const panel = document.querySelector<HTMLDetailsElement>('#audio-settings')!;
+  const panel = document.querySelector<HTMLElement>('#audio-settings')!;
   const mute = document.querySelector<HTMLInputElement>('#audio-mute')!;
   const music = document.querySelector<HTMLInputElement>('#music-volume')!;
   const effects = document.querySelector<HTMLInputElement>('#effects-volume')!;

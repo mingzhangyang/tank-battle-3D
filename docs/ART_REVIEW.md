@@ -116,3 +116,13 @@ The new draw calls are the tabletop, the player ring and the pellet edge shell. 
 - Water shading (subtle animated ripples; must stay static under reduced motion).
 - Menu and logo lockup, typography scale for title and menu screens, pause overlay art.
 - Golden-frame set across tiers on physical devices (§6 of the art bible) and a contrast audit of the final HUD in T5.
+
+## T4.5 follow-up (candidate, not a completed visual review)
+
+The historical desktop image above was inspected as a reference: the board is dominant,
+but surrounding controls have an application-like toolbar and lack a recognizable opening
+identity. T4.5 introduces a compact front cover, original field mark, map-layout illustrations,
+one settings dialog, and shared mission report plates. Existing T4.1–T4.4 models, themes,
+effects and audio are retained rather than arbitrarily redesigned without new screenshots.
+The tabletop fibre detail is a hypothesis to inspect, not a measured visual improvement.
+See the T4.5 matrix in [T4 validation](T4_VALIDATION.md) for actual evidence requirements.

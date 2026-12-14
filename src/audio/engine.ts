@@ -21,6 +21,12 @@ export class AudioEngine {
   get available() {
     return this.enabled && !this.failed;
   }
+  /** Diagnostic only: graph is ready and at least one unmuted bus is enabled. */
+  get audible() {
+    return Boolean(
+      this.output?.ready && !this.settings.muted && (this.settings.music || this.settings.effects),
+    );
+  }
   private safely(fn: () => void) {
     try {
       fn();
