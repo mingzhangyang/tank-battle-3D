@@ -73,6 +73,14 @@ materials. See [T4 validation](T4_VALIDATION.md) for the pending visual and mobi
 - **Spawn:** soft ring + downward arrow for 700 ms; **shield:** stable friendly-blue ring and shield mark; **pickup:** brief rise with matching icon and label. Avoid rapid flashing; reduced motion removes shake, bob and decorative particles while keeping a static state indicator.
 - **Sound:** toy-like rounded clicks, short muted thumps, wooden brick clack, soft brass chime, gentle upbeat original music; control music/effects separately and mute. No copied or scraped sound effects. Audio begins only after user gesture.
 
+### T4.3 combat-feedback candidate
+
+Muzzle flashes originate at the model socket. Clay chips, dust, warm sparks and faceted
+defeat puffs share two instanced batches and the existing combined tier particle budgets.
+A short lateral camera impulse responds only to actual damage or defeat; reduced motion
+removes the impulse, decorative particles, recoil and water motion. The fixed board and
+simulation remain unchanged. See [T4 validation](T4_VALIDATION.md) for acceptance.
+
 ## 5. UI and responsive behavior
 
 ![Interface concepts](../art/concepts/interface.svg)
