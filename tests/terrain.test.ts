@@ -49,3 +49,16 @@ describe('terrain follows per-tile grid edits', () => {
     expect([after[2], after[3]]).toEqual([steel, water]);
   });
 });
+
+describe('tabletop stage texture', () => {
+  it('darkens under the board drop shadow and stays opaque', async () => {
+    const { tableTexture } = await import('../src/render/stage');
+    const tex = tableTexture(13, 13);
+    const { data, width } = tex.image as { data: Uint8Array; width: number };
+    const at = (u: number, v: number) =>
+      data[(Math.floor(v * width) * width + Math.floor(u * width)) * 4];
+    // Just outside the board's south-east corner (in shadow) vs. the open table to the west.
+    expect(at(0.62, 0.37)).toBeLessThan(at(0.3, 0.5));
+    for (let i = 3; i < data.length; i += 4) expect(data[i]).toBe(255);
+  });
+});

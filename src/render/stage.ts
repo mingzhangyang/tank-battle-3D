@@ -1,0 +1,68 @@
+// The tabletop the board sits on: one lit quad with a procedurally generated texture holding a
+// soft vignette and the board's blurred drop shadow. Gives the diorama figure-ground separation
+// on every tier (including Low, which has no shadow map) for one draw call and two triangles.
+import * as T from 'three';
+import { C, p } from './kit';
+
+/** Table quad edge length in world units; larger than any supported viewport aspect needs. */
+const SIZE = 56;
+/** Texture resolution (px); the shadow is a low-frequency signal so 256 is plenty. */
+const RES = 256;
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Builds the table texture: radial vignette plus a soft rounded-rect shadow under the board. */
+export function tableTexture(boardW: number, boardH: number, offsetX = 0.45, offsetZ = 0.7) {
+  const data = new Uint8Array(RES * RES * 4);
+  const centre = C(p.table).convertLinearToSRGB(),
+    edge = C(p.tableEdge).convertLinearToSRGB(),
+    ink = C(p.shadow).convertLinearToSRGB();
+  const hw = boardW / 2,
+    hh = boardH / 2;
+  for (let j = 0; j < RES; j++) {
+    for (let i = 0; i < RES; i++) {
+      // World offset from the board centre. Texture row 0 (v = 0) lands at +z (the near,
+      // south edge) once the plane is rotated flat.
+      const x = ((i + 0.5) / RES - 0.5) * SIZE,
+        z = (0.5 - (j + 0.5) / RES) * SIZE;
+      const v = smooth(9, 26, Math.hypot(x, z * 1.15));
+      // Signed distance to a rounded rectangle slightly larger than the board, offset away
+      // from the key light (north-west), blurred by a wide smoothstep.
+      const dx = Math.abs(x - offsetX) - hw,
+        dz = Math.abs(z - offsetZ) - hh,
+        d = Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
+      const s = 0.42 * (1 - smooth(-0.6, 2.4, d));
+      const k = (j * RES + i) * 4;
+      for (let c = 0; c < 3; c++) {
+        const ch = (['r', 'g', 'b'] as const)[c];
+        const base = centre[ch] + (edge[ch] - centre[ch]) * v;
+        data[k + c] = Math.round((base + (ink[ch] - base) * s) * 255);
+      }
+      data[k + 3] = 255;
+    }
+  }
+  const tex = new T.DataTexture(data, RES, RES, T.RGBAFormat);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.magFilter = tex.minFilter = T.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export class Stage {
+  readonly mesh: T.Mesh;
+  constructor(scene: T.Scene, cx: number, cz: number, boardW: number, boardH: number) {
+    const g = new T.PlaneGeometry(SIZE, SIZE);
+    g.rotateX(-Math.PI / 2);
+    this.mesh = new T.Mesh(
+      g,
+      new T.MeshStandardMaterial({ map: tableTexture(boardW, boardH), roughness: 1 }),
+    );
+    // Sits just under the tray so it never z-fights with the slab's bottom bevel.
+    this.mesh.position.set(cx, -0.63, cz);
+    scene.add(this.mesh);
+    scene.background = C(p.tableEdge);
+  }
+}
