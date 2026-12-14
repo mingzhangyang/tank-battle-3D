@@ -102,14 +102,7 @@ export class TankLayer {
       const recoil = (r / RECOIL_DURATION) * RECOIL_DISTANCE;
       const [dx, dz] = DIRS[tank.dir];
       setAt(m.hull, slot, x, 0, z, pose.angle);
-      setAt(
-        m.turret,
-        slot,
-        x - dx * recoil,
-        0,
-        z - dz * recoil,
-        target,
-      );
+      setAt(m.turret, slot, x - dx * recoil, 0, z - dz * recoil, target);
       if (r > dt) this.recoil.set(tank.id, r - dt);
       else this.recoil.delete(tank.id);
       setAt(this.shadows, i, x, 0.008, z, 0, k === 3 ? 1.1 : 0.96);

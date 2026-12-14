@@ -40,7 +40,11 @@ describe('combat effects', () => {
     const scene = new T.Scene();
     const fx = new Effects(scene);
     const world = new World(1, 0, { rules: 'campaign' });
-    const enemy = world.spawnCampaignTank('enemy', 3, { x: 6.5, z: 0.5 });
+    world.spawnCampaignTank('enemy', 3, { x: 6.5, z: 0.5 });
+    expect(world.tanks).toHaveLength(2);
+    const enemy = world.tanks[1];
+    expect(enemy.team).toBe('enemy');
+    expect(enemy.hp).toBe(3);
     fx.beforeTick(world);
     world.events.push({ type: 'impact', kind: 'tank', x: enemy.x, z: enemy.z });
     expect(fx.onTick(world, 'balanced')).toBe(0);
