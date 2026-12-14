@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/core/world';
 import { blocked, firstHit } from '../src/core/collision';
+import { RADIUS, SPEED } from '../src/core/rules';
 import { loadMap, validateMap } from '../src/maps/loader';
 import { MEADOW } from '../src/maps/meadow';
 import type { MapDefinition } from '../src/maps/schema';
@@ -30,6 +31,37 @@ describe('map schema, loader and per-World grids', () => {
       'player spawn is not on open ground',
     );
     expect(() => loadMap(withRows([]))).toThrow(/Invalid map meadow/);
+  });
+  it.each([
+    { name: 'left edge', x: 0.1, z: 0.5 },
+    { name: 'right edge', x: 12.9, z: 0.5 },
+    { name: 'top edge', x: 0.5, z: 0.1 },
+    { name: 'bottom edge', x: 0.5, z: 12.9 },
+    { name: 'board corner', x: 0.1, z: 0.1 },
+    { name: 'brick', x: 1.8, z: 1.5 },
+    { name: 'steel', x: 5.8, z: 1.5 },
+    { name: 'water', x: 0.8, z: 3.5 },
+    { name: 'base', x: 6.5, z: 11.8 },
+    { name: 'diagonal brick corner', x: 1.8, z: 0.8 },
+  ])('rejects a spawn hull overlapping $name', ({ x, z }) => {
+    const map = { ...MEADOW, playerSpawn: { x, z } };
+    expect(MEADOW.rows[Math.floor(z)][Math.floor(x)]).toBe('.');
+    expect(validateMap(map)).toContain(
+      'player spawn hull overlaps the board edge or tank-blocking terrain',
+    );
+    expect(() => loadMap(map)).toThrow(/player spawn hull overlaps/);
+    expect(() => new World(1, 0, { map })).toThrow(/player spawn hull overlaps/);
+  });
+  it.each([
+    { name: 'board corner tangency', x: RADIUS, z: RADIUS, direction: 1 },
+    { name: 'brick tangency', x: 2 - RADIUS, z: 1.5, direction: 3 },
+    { name: 'clear diagonal corner', x: 1.65, z: 0.65, direction: 0 },
+  ])('accepts a clear spawn at $name', ({ x, z, direction }) => {
+    const map = { ...MEADOW, playerSpawn: { x, z } };
+    expect(validateMap(map)).toEqual([]);
+    const world = new World(1, 0, { map });
+    expect(blocked(world.map, x, z)).toBe(false);
+    expect(world.move(world.player, direction, SPEED)).toBe(true);
   });
   it('gives each World its own mutable grid', () => {
     const a = new World(1, 0),

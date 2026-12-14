@@ -1,10 +1,11 @@
+import { blocked } from '../core/collision';
 import { TileGrid } from './grid';
 import { TILE_KINDS, type MapDefinition, type TileKind } from './schema';
 
 const isTile = (c: string): c is TileKind => (TILE_KINDS as readonly string[]).includes(c);
 
-/** Minimal structural validation. Returns human-readable problems; empty means valid. */
-export function validateMap(def: MapDefinition): string[] {
+/** Validate structure before constructing a grid or checking hull clearance. */
+function inspectMap(def: MapDefinition) {
   const errors: string[] = [];
   if (!Number.isInteger(def.width) || def.width < 1)
     errors.push('width must be a positive integer');
@@ -24,17 +25,28 @@ export function validateMap(def: MapDefinition): string[] {
     errors.push('player spawn is outside the board');
   else if (def.rows[Math.floor(z)]?.[Math.floor(x)] !== '.')
     errors.push('player spawn is not on open ground');
-  return errors;
-}
-
-/** Validates a definition and builds a fresh, independently mutable grid for one World. */
-export function loadMap(def: MapDefinition): TileGrid {
-  const errors = validateMap(def);
-  if (errors.length) throw new Error('Invalid map ' + def.id + ': ' + errors.join('; '));
-  return new TileGrid(
+  if (errors.length) return { errors, grid: null };
+  const grid = new TileGrid(
     def.width,
     def.height,
     def.rows.flatMap((row) => Array.from(row) as TileKind[]),
     { columns: def.paths?.columns ?? [], rows: def.paths?.rows ?? [] },
   );
+  if (blocked(grid, x, z)) {
+    errors.push('player spawn hull overlaps the board edge or tank-blocking terrain');
+    return { errors, grid: null };
+  }
+  return { errors, grid };
+}
+
+/** Returns structural and spawn-clearance problems; empty means valid. */
+export function validateMap(def: MapDefinition): string[] {
+  return inspectMap(def).errors;
+}
+
+/** Validates a definition and builds a fresh, independently mutable grid for one World. */
+export function loadMap(def: MapDefinition): TileGrid {
+  const { errors, grid } = inspectMap(def);
+  if (!grid) throw new Error('Invalid map ' + def.id + ': ' + errors.join('; '));
+  return grid;
 }
