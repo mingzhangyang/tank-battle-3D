@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "Pocket Battlefield",
   "palette": {
     "paper": "#F4E9D5",
@@ -7,29 +7,35 @@
     "ink": "#283A37",
     "muted": "#60736A",
     "mutedText": "#53665D",
-    "meadow": "#A9C192",
-    "meadowLight": "#C6D7A5",
-    "meadowDark": "#78956C",
+    "uiGreen": "#2F6A5A",
+    "uiCoral": "#A3432C",
+    "meadow": "#A6BE8D",
+    "meadowLight": "#B3C99A",
+    "meadowDark": "#7C976B",
     "dirt": "#D9BE8C",
-    "brick": "#C87559",
-    "brickLight": "#E59B79",
-    "brickDark": "#965642",
-    "steel": "#9EAFAD",
-    "steelLight": "#DCE5DC",
-    "steelDark": "#607775",
+    "brick": "#C27C61",
+    "brickLight": "#D69878",
+    "brickDark": "#93584A",
+    "steel": "#8FA2A7",
+    "steelLight": "#C5D2D1",
+    "steelDark": "#566D73",
     "water": "#62ACA9",
     "waterLight": "#A6D7CA",
     "waterDark": "#387F80",
-    "friendly": "#68AD91",
-    "friendlyDark": "#397A69",
-    "enemy": "#DF7658",
-    "scout": "#E78965",
-    "gunner": "#D5A54B",
-    "heavy": "#B95A4E",
+    "friendly": "#4A86C8",
+    "friendlyDark": "#2D5D93",
+    "enemy": "#E2553A",
+    "scout": "#E8673F",
+    "gunner": "#E3A23A",
+    "heavy": "#B8424E",
     "track": "#46534E",
     "gold": "#E8B956",
     "cream": "#FFF3D5",
-    "shadow": "#34483F"
+    "shadow": "#34483F",
+    "table": "#CDC2AA",
+    "tableEdge": "#ADA187",
+    "wood": "#B28660",
+    "woodDark": "#7D5A3F"
   },
   "ui": {
     "radius": 16,
@@ -52,6 +58,25 @@
     "bevel": {
       "min": 0.03,
       "max": 0.06
+    },
+    "lighting": {
+      "toneMapping": "neutral",
+      "exposure": 1.0,
+      "sun": {
+        "color": "#FFEBD0",
+        "intensity": 2.9,
+        "offset": [
+          -7,
+          12,
+          -6
+        ]
+      },
+      "sky": {
+        "color": "#FFF4E2",
+        "ground": "#8C9A82",
+        "intensity": 1.35
+      },
+      "shadowRadiusTiles": 10
     }
   },
   "quality": {
