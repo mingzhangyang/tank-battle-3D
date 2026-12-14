@@ -1,4 +1,5 @@
-import { TIERS, type Tier, type Battlefield } from '../render/scene';
+import type { Battlefield } from '../render/battlefield';
+import { TIERS, type Tier } from '../render/quality';
 import { FIXTURE_REVISION, FIXTURE_SEED } from '../core/fixture';
 import type { World } from '../core/world';
 const WARMUP = 30000,

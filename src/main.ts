@@ -2,7 +2,8 @@ import './style.css';
 import { World } from './core/world';
 import { FixedClock } from './core/clock';
 import { FIXTURE_SEED, scriptedCommand } from './core/fixture';
-import { Battlefield, type Tier } from './render/scene';
+import { Battlefield } from './render/battlefield';
+import type { Tier } from './render/quality';
 import { Input } from './input/actions';
 import { Benchmark } from './app/benchmark';
 
@@ -177,7 +178,7 @@ function frame(now: number) {
 }
 try {
   canvas.tabIndex = 0;
-  scene = new Battlefield(canvas);
+  scene = new Battlefield(canvas, world.map);
   input = new Input();
   setTier(actualTier);
   resize();

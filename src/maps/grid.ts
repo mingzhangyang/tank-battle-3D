@@ -1,6 +1,8 @@
 import { blocksShot, type HitKind, type TileKind } from './schema';
 
 export type Cell = { x: number; z: number; kind: TileKind };
+/** Decorative ground paths (render-only metadata carried with the grid). */
+export type GroundPaths = { columns: readonly number[]; rows: readonly number[] };
 
 /** Mutable per-World tile grid. Owned by one World; never shared between worlds. */
 export class TileGrid {
@@ -12,6 +14,7 @@ export class TileGrid {
     readonly width: number,
     readonly height: number,
     tiles: readonly TileKind[],
+    readonly paths: GroundPaths = { columns: [], rows: [] },
   ) {
     if (tiles.length !== width * height) throw new Error('Tile count does not match map size');
     this.tiles = tiles.slice();

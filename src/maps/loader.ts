@@ -35,5 +35,6 @@ export function loadMap(def: MapDefinition): TileGrid {
     def.width,
     def.height,
     def.rows.flatMap((row) => Array.from(row) as TileKind[]),
+    { columns: def.paths?.columns ?? [], rows: def.paths?.rows ?? [] },
   );
 }

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Benchmark } from '../src/app/benchmark';
 import type { World } from '../src/core/world';
-import type { Battlefield } from '../src/render/scene';
+import type { Battlefield } from '../src/render/battlefield';
 
-vi.mock('../src/render/scene', () => ({
+vi.mock('../src/render/quality', () => ({
   TIERS: { balanced: { drawCalls: 200, visibleTriangles: 100000, particles: 100 } },
 }));
 afterEach(() => vi.unstubAllGlobals());

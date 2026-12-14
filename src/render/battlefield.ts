@@ -1,0 +1,121 @@
+// Thin composition of the render layers. Reads World state; never mutates gameplay.
+import * as T from 'three';
+import type { BattleEvent } from '../core/types';
+import type { World } from '../core/world';
+import type { TileGrid } from '../maps/grid';
+import { Effects } from './effects';
+import { ProjectileLayer } from './projectiles';
+import type { Tier } from './quality';
+import { TankLayer } from './tanks';
+import { Terrain } from './terrain';
+import { View } from './view';
+
+export class Battlefield {
+  readonly scene = new T.Scene();
+  readonly renderer: T.WebGLRenderer;
+  private view: View;
+  private terrain: Terrain;
+  private tanks: TankLayer;
+  private projectiles: ProjectileLayer;
+  private effects: Effects;
+  private reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  constructor(canvas: HTMLCanvasElement, map: TileGrid) {
+    this.renderer = new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = T.SRGBColorSpace;
+    this.renderer.toneMapping = T.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
+    // Creation order is kept stable (materials and objects) so draw ordering is unchanged.
+    this.view = new View(this.scene, this.renderer, map.width / 2, map.height / 2);
+    this.terrain = new Terrain(this.scene, map);
+    this.tanks = new TankLayer(this.scene);
+    this.projectiles = new ProjectileLayer(this.scene);
+    this.effects = new Effects(this.scene);
+    this.setQuality('balanced');
+    this.reset();
+  }
+  get camera() {
+    return this.view.camera;
+  }
+  reset() {
+    this.effects.reset();
+    this.tanks.reset();
+    this.projectiles.reset();
+  }
+  setQuality(tier: Tier) {
+    this.view.setQuality(tier);
+  }
+  resize(width: number, height: number) {
+    this.view.resize(width, height);
+  }
+  beforeTick(world: World) {
+    this.tanks.beforeTick(world);
+    this.projectiles.beforeTick(world);
+  }
+  onEvents(events: readonly BattleEvent[]) {
+    this.tanks.onEvents(events);
+    if (!this.reduced.matches) this.effects.onEvents(events, this.view.currentTier);
+  }
+  render(world: World, alpha: number, dt: number) {
+    const reduced = this.reduced.matches;
+    this.terrain.sync(world.map);
+    this.tanks.render(world, alpha, dt, reduced);
+    this.projectiles.render(world, alpha);
+    this.effects.render(dt, this.view.currentTier, reduced);
+    this.renderer.render(this.scene, this.view.camera);
+  }
+  get particleCount() {
+    return this.effects.count;
+  }
+  metrics() {
+    const info = this.renderer.info,
+      sun = this.view.sun;
+    let bytes = 0;
+    const seen = new Set<T.BufferGeometry>();
+    this.scene.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        const g = o.geometry as T.BufferGeometry;
+        if (!seen.has(g)) {
+          seen.add(g);
+          for (const a of Object.values(g.attributes)) {
+            if ('array' in a) bytes += a.array.byteLength;
+          }
+          if (g.index) bytes += g.index.array.byteLength;
+        }
+        if (o instanceof T.InstancedMesh)
+          bytes += o.instanceMatrix.array.byteLength + (o.instanceColor?.array.byteLength ?? 0);
+      }
+    });
+    if (this.renderer.shadowMap.enabled) bytes += sun.shadow.mapSize.x * sun.shadow.mapSize.y * 4;
+    return {
+      drawCalls: info.render.calls,
+      triangles: info.render.triangles,
+      geometryCount: info.memory.geometries,
+      textureCount: info.memory.textures,
+      estimatedGeometryShadowBytes: bytes,
+      particles: this.effects.count,
+      renderWidth: this.renderer.domElement.width,
+      renderHeight: this.renderer.domElement.height,
+      pixelRatio: this.renderer.getPixelRatio(),
+    };
+  }
+  dispose() {
+    const gs = new Set<T.BufferGeometry>(),
+      ms = new Set<T.Material>();
+    this.scene.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        gs.add(o.geometry);
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) ms.add(m);
+        if (o instanceof T.InstancedMesh) o.dispose();
+      }
+    });
+    gs.forEach((g) => g.dispose());
+    ms.forEach((m) => m.dispose());
+    this.view.sun.shadow.dispose();
+    this.renderer.dispose();
+  }
+}
