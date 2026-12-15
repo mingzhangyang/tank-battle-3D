@@ -40,27 +40,27 @@
   },
   "terrainThemes": {
     "meadow": {
-      "ground": "#A6BE8D",
-      "groundLight": "#B3C99A",
-      "path": "#D9BE8C",
+      "ground": "#ABC293",
+      "groundLight": "#AFC696",
+      "path": "#C7A46E",
       "waterBed": "#387F80",
       "waterTint": "#FFFFFF",
       "trayTint": "#FFFFFF",
       "tableTint": "#FFFFFF"
     },
     "river": {
-      "ground": "#9BB8AA",
-      "groundLight": "#ADC7B8",
-      "path": "#D2CAB3",
+      "ground": "#A1BDAF",
+      "groundLight": "#A7C3B4",
+      "path": "#A4E8FC",
       "waterBed": "#397986",
       "waterTint": "#EAF7FF",
       "trayTint": "#E2EFEB",
       "tableTint": "#EBF5F2"
     },
     "citadel": {
-      "ground": "#BAAC98",
-      "groundLight": "#C7BBA7",
-      "path": "#DDD1BA",
+      "ground": "#BEB29E",
+      "groundLight": "#C3B7A4",
+      "path": "#989484",
       "waterBed": "#557F77",
       "waterTint": "#FFF2E4",
       "trayTint": "#FFF0D9",

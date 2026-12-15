@@ -117,6 +117,10 @@ for (const shot of frames) {
       await expect(page.locator('#battle')).toHaveAttribute('data-tick', String(shot.tick));
       if (shot.stage !== undefined && !shot.scene)
         await expect(page.locator('#stage-number')).toHaveText(`· 0${shot.stage + 1}`);
+      if (shot.scene === 'win' || shot.scene === 'complete') {
+        await expect(page.locator('#enemies')).toHaveText('0');
+        await expect(page.locator('#campaign-note')).toHaveText('Wave 3/3');
+      }
       const image = info.outputPath(`${shot.name}.png`);
       await page.screenshot({ path: image });
       await expect(page.locator('#battle')).toHaveAttribute('data-tick', String(shot.tick));

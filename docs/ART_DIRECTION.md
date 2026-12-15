@@ -146,3 +146,10 @@ Success uses a light warm scrim, a stamped star and a green action; loss uses a 
 dark scrim, a different mark and a clear retry. The final mission report celebrates the
 whole collection. Pause and recovery keep their quiet, distinct treatment. No new
 assets, simulation mechanics or camera changes. See [T5.3 validation](T5_3_VALIDATION.md).
+
+## T5.4 comprehensive review
+
+The T5.3 CI frames are reviewed in [T5.4 validation](T5_4_VALIDATION.md). The candidate
+palette quiets the alternating ground tones and differentiates roads from clay across all
+three themes. The field guide and battlefield share these tokens. Final matched candidate
+frames and physical-device acceptance remain pending.
