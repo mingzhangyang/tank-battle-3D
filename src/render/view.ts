@@ -49,7 +49,11 @@ export class View {
     scene.background = C(tokens.palette.tableEdge);
     // More visible toy silhouettes and tray depth without rotating the cardinal input axes.
     this.homeX = cx;
-    this.camera.position.set(cx, DISTANCE * Math.sin(ELEVATION), cz + DISTANCE * Math.cos(ELEVATION));
+    this.camera.position.set(
+      cx,
+      DISTANCE * Math.sin(ELEVATION),
+      cz + DISTANCE * Math.cos(ELEVATION),
+    );
     this.camera.lookAt(cx, 0, cz);
   }
   setShake(offset: number) {
@@ -76,7 +80,12 @@ export class View {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     const aspect = this.width / this.height;
-    const { halfW, halfH, centerY } = frameField(this.boardWidth, this.boardDepth, aspect, ELEVATION);
+    const { halfW, halfH, centerY } = frameField(
+      this.boardWidth,
+      this.boardDepth,
+      aspect,
+      ELEVATION,
+    );
     this.camera.left = -halfW;
     this.camera.right = halfW;
     this.camera.top = centerY + halfH;

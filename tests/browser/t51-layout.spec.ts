@@ -42,3 +42,18 @@ test('field and controls remain separate on desktop, portrait and landscape', as
     }
   }
 });
+
+test('benchmark survives HUD relayout and rejects viewport resize', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/?benchmark=1&quality=balanced');
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  const start = page.locator('#start-bench');
+  const status = page.locator('#lab-status');
+  await start.click();
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'training');
+  await expect(status).toHaveText(/Run 1\/3 · warm-up [1-9]\d*\/30 s/, { timeout: 15000 });
+  await expect(start).toBeDisabled();
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(status).toContainText('Invalidated: visibility or viewport changed');
+  await expect(start).toBeEnabled();
+});

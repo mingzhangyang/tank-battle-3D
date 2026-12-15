@@ -41,6 +41,13 @@ function setup() {
 }
 
 describe('benchmark sample timing', () => {
+  it('distinguishes the T5.1 presentation from the unchanged fixture', () => {
+    const { bench } = setup();
+    expect(bench.report()).toMatchObject({
+      fixtureRevision: 't1-meadow-v5-combat-feel',
+      presentationRevision: 't5.1-diorama',
+    });
+  });
   it('does not falsely pass when a long stall crosses warm-up', () => {
     const { bench, frame, status } = setup();
     for (const now of [100, 30099, 90200, 90216]) frame(now);

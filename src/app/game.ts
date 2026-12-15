@@ -294,7 +294,11 @@ export class Game {
       tier,
       proxies,
       (s) => hud.setLabStatus(s),
-      () => this.replaceWorld(new World(FIXTURE_SEED, proxies, { rules: 'training' })),
+      () => {
+        this.replaceWorld(new World(FIXTURE_SEED, proxies, { rules: 'training' }));
+        // HUD mode changes the viewport layout. Resize before Benchmark.start samples it.
+        this.resize();
+      },
       () => this.stopLab(),
     );
     this.benchmark.start(this.scene);

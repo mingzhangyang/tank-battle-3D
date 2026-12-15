@@ -54,6 +54,8 @@ export class Benchmark {
     this.active = true;
     this.run = 1;
     this.results = [];
+    // Update the lab layout before reset() synchronously measures the training viewport.
+    this.status('Run 1/3 · warming up (30 s)');
     this.resetRun();
     this.startSize = this.size(scene);
     const nav = performance.getEntriesByType('navigation')[0] as
@@ -79,7 +81,6 @@ export class Benchmark {
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       audio: 'disabled: no AudioContext, presentation events or music scheduling',
     };
-    this.status('Run 1/3 · warming up (30 s)');
   }
   private size(scene: Battlefield) {
     return [
@@ -179,7 +180,7 @@ export class Benchmark {
   report() {
     return {
       fixtureRevision: FIXTURE_REVISION,
-      presentationRevision: 't4.5-field-kit',
+      presentationRevision: 't5.1-diorama',
       seed: FIXTURE_SEED,
       fixture: this.proxies === 6 ? 'normal' : 'stress',
       tankCount: 1 + this.proxies,
