@@ -1,4 +1,41 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+
+async function expectReachableResultAction(action: Locator) {
+  await expect(action).toBeVisible();
+  await action.scrollIntoViewIfNeeded();
+  await action.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  const geometry = await action.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const overlay = el.closest<HTMLElement>('#overlay')!;
+    const frame = overlay.getBoundingClientRect();
+    const left = Math.max(0, frame.left + overlay.clientLeft);
+    const top = Math.max(0, frame.top + overlay.clientTop);
+    const right = Math.min(innerWidth, frame.left + overlay.clientLeft + overlay.clientWidth);
+    const bottom = Math.min(innerHeight, frame.top + overlay.clientTop + overlay.clientHeight);
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    // Test the center and inset edge midpoints, not the transparent rounded corners.
+    const hit = [
+      [x, y],
+      [x, rect.top + 2],
+      [x, rect.bottom - 2],
+      [rect.left + 2, y],
+      [rect.right - 2, y],
+    ].every(([px, py]) => el.contains(document.elementFromPoint(px, py)));
+    const clipped = Math.max(
+      0,
+      left - rect.left,
+      top - rect.top,
+      rect.right - right,
+      rect.bottom - bottom,
+    );
+    return { clipped, hit };
+  });
+  // Scrollport client sizes are integer CSS pixels; fractional edges can round by one pixel.
+  expect(geometry.clipped, 'result action clipped by viewport or overlay').toBeLessThanOrEqual(1);
+  expect(geometry.hit, 'result action must receive pointer hits').toBe(true);
+  await action.click({ trial: true });
+}
 
 test('title owns the viewport, keeps actions aligned and returns focus to the field', async ({
   page,
@@ -92,8 +129,8 @@ test('loss uses distinct treatment, retry resets the run, and finale can return 
   await expect(page.locator('#overlay-summary')).toContainText('fresh run');
   await expect(page.locator('#resume')).toHaveText('Play again');
   await expect(overlay).toHaveCSS('background-color', /rgba\(40, 58, 55, 0\.4[78]\d*\)/);
-  await page.locator('#resume').scrollIntoViewIfNeeded();
-  await expect(page.locator('#resume')).toBeInViewport({ ratio: 1 });
+  await expectReachableResultAction(page.locator('#return-menu'));
+  await expectReachableResultAction(page.locator('#resume'));
   await page.locator('#resume').click();
   await expect(overlay).toBeHidden();
   await expect(page.locator('#score')).toHaveText('0000');
@@ -102,6 +139,8 @@ test('loss uses distinct treatment, retry resets the run, and finale can return 
   await expect(overlay).toHaveAttribute('data-finale', 'true');
   await expect(page.locator('#overlay-title')).toHaveText('Campaign complete');
   await expect(page.locator('#resume')).toHaveText('Play again');
+  await expectReachableResultAction(page.locator('#resume'));
+  await expectReachableResultAction(page.locator('#return-menu'));
   await page.locator('#return-menu').click();
   await expect(page.locator('#front-menu')).toBeVisible();
   await page.locator('#start-campaign').click();
