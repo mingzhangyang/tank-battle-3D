@@ -70,6 +70,7 @@ export function installCaptureClock() {
     // frame advances zero ticks, and every subsequent frame advances exactly one.
     let t = performance.now();
     let completedFrames = 0;
+    const context = document.getElementById('battle').getContext('webgl2');
     for (let tick = 0; tick <= targetTick; tick++) {
       gl.calls = gl.tris = 0;
       t += 1000 / 60;
@@ -87,6 +88,9 @@ export function installCaptureClock() {
       if (!(gl.calls > 0 && Number.isFinite(gl.tris) && gl.tris > 0))
         throw new Error(`No valid WebGL draw statistics at tick ${tick}`);
       completedFrames++;
+      // Bound outstanding GPU work during fast virtual-clock replay, especially on SwiftShader.
+      // This is capture-only synchronization: no extra draws or virtual-clock advancement.
+      if (completedFrames % 10 === 0 || tick === targetTick) context.finish();
     }
     return {
       tick: healthyTick(),
