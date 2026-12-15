@@ -41,6 +41,7 @@ export class Hud {
   private enemies = el('enemies');
   private stageName = el('stage-name');
   private stageLabel = el('stage-label');
+  private stageNumber = el('stage-number');
   private note = el('campaign-note');
   private stats = el('stats');
   private labStatus = el('lab-status');
@@ -64,6 +65,8 @@ export class Hud {
     this.hud.dataset.mode = campaign ? 'campaign' : 'training';
     const stage = STAGES[campaign?.stage ?? 0];
     if (this.stageName.textContent !== stage.name) this.stageName.textContent = stage.name;
+    const number = campaign ? '· ' + String(campaign.stage + 1).padStart(2, '0') : '· LAB';
+    if (this.stageNumber.textContent !== number) this.stageNumber.textContent = number;
     if (document.documentElement.dataset.stage !== stage.id)
       document.documentElement.dataset.stage = stage.id;
     this.base.dataset.critical = String(world.rules !== 'training' && world.baseHp <= 1);

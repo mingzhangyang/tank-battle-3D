@@ -106,11 +106,17 @@ test('aborting a lab restores fixed graphics quality', async ({ page }) => {
   const stats = page.locator('#stats'),
     quality = page.locator('#quality');
   await expect(stats).toContainText('HIGH');
+  await expect(page.locator('#stage-number')).toHaveText('· 01');
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'campaign');
   await page.locator('#lab-quality').selectOption('low');
   await page.locator('#start-bench').click();
   await expect(stats).toContainText('LOW');
+  await expect(page.locator('#stage-number')).toHaveText('· LAB');
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'training');
   await page.setViewportSize({ width: 1024, height: 700 });
   await expect(page.locator('#lab-status')).toContainText('Invalidated:');
+  await expect(page.locator('#stage-number')).toHaveText('· 01');
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'campaign');
   await expect(quality).toHaveValue('high');
   await expect(quality).toBeEnabled();
   await expect(stats).toContainText('HIGH');
@@ -118,6 +124,23 @@ test('aborting a lab restores fixed graphics quality', async ({ page }) => {
   await page.locator('#resume').click();
   await expect(page.locator('#battle')).toBeFocused();
   await expect(stats).toContainText('HIGH');
+});
+
+test('invalidating a lab restores the second campaign stage', async ({ page }) => {
+  // Use the existing art-capture stage fixture; expose the existing lab controls only for this test.
+  await page.goto('/?capture=1&stage=1&quality=high');
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#stage-number')).toHaveText('· 02');
+  await expect(page.locator('#stage-name')).toHaveText('River Crossing');
+  await page.locator('#lab').evaluate((lab) => lab.removeAttribute('hidden'));
+  await page.locator('#start-bench').click();
+  await expect(page.locator('#stage-number')).toHaveText('· LAB');
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'training');
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect(page.locator('#lab-status')).toContainText('Invalidated:');
+  await expect(page.locator('#stage-number')).toHaveText('· 02');
+  await expect(page.locator('#stage-name')).toHaveText('River Crossing');
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'campaign');
 });
 
 test('completing a lab restores the actual pre-lab Auto tier', async ({ page }) => {
@@ -155,16 +178,22 @@ test('completing a lab restores the actual pre-lab Auto tier', async ({ page }) 
     .toBeGreaterThan(2);
   await jump(2300);
   await expect(stats).toContainText('BALANCED');
+  await expect(page.locator('#stage-number')).toHaveText('· 01');
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'campaign');
   await page.locator('#lab-quality').selectOption('high');
   await page.locator('#start-bench').click();
   await expect(stats).toContainText('HIGH');
   for (let run = 1; run <= 3; run++) {
     await expect(status).toContainText(`Run ${run}/3 · warm-up`);
+    await expect(page.locator('#stage-number')).toHaveText('· LAB');
+    await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'training');
     await jump(30000);
     await expect(status).toContainText(`Run ${run}/3 · sampling`);
     await jump(60000);
   }
   await expect(status).toContainText('Three runs complete');
+  await expect(page.locator('#stage-number')).toHaveText('· 01');
+  await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'campaign');
   await expect(page.locator('#save-bench')).toBeEnabled();
   await expect(quality).toHaveValue('auto');
   await expect(quality).toBeEnabled();
@@ -187,5 +216,6 @@ test('campaign HUD starts with three lives and resets progress', async ({ page }
   await expect(page.locator('#score')).toHaveText('0000');
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(page.locator('#stage-name')).toHaveText('Meadow Depot');
+  await expect(page.locator('#stage-number')).toHaveText('· 01');
   await expect(page.locator('#base-health')).toHaveText('3/3');
 });

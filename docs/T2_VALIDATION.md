@@ -1,6 +1,7 @@
 # T2 — Destructible battlefield
 
-**Status: implementation candidate; verification pending.**
+**Status: accepted (automated scope), 2026-12-15.** See [acceptance review](ACCEPTANCE_T2_T4.md).
+The T1 physical-device gate below is still pending.
 
 The owner authorized proceeding on 2026-12-14 despite the pending T1 mobile and visual gates.
 Neither gate is marked passed.

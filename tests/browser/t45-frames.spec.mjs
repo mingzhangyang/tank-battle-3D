@@ -77,6 +77,8 @@ for (const shot of frames) {
         await expect(page.locator('#overlay-title')).toHaveText('Paused');
       }
       await expect(page.locator('#battle')).toHaveAttribute('data-tick', String(shot.tick));
+      if (shot.stage !== undefined && !shot.scene)
+        await expect(page.locator('#stage-number')).toHaveText(`· 0${shot.stage + 1}`);
       const image = info.outputPath(`${shot.name}.png`);
       await page.screenshot({ path: image });
       await expect(page.locator('#battle')).toHaveAttribute('data-tick', String(shot.tick));
