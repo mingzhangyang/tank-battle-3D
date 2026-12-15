@@ -291,7 +291,7 @@ describe('T5.2 material finish', () => {
     expect(counts(scene)).toEqual([169, 116, 6, 8]);
   });
 
-  it('keeps nominal ground, roads, clay and enemy hulls readable', () => {
+  it('keeps nominal ground, roads, clay, steel and enemy hulls readable', () => {
     // Machado full-severity protan/deutan/tritan matrices, applied in linear sRGB.
     // This is an albedo guard, not a simulation of lit/shadowed screenshot pixels.
     const matrices = [
@@ -351,6 +351,9 @@ describe('T5.2 material finish', () => {
           expect(delta(road, lab(ground, 1, matrix))).toBeGreaterThanOrEqual(10);
         for (const tint of BRICK_TINTS)
           expect(delta(road, lab(p.brickLight, tint, matrix))).toBeGreaterThanOrEqual(12);
+        // Raised steel plates and flat field-guide obstacles share these tokens.
+        for (const steel of [p.steelDark, p.steel, p.steelLight, p.steelHighlight])
+          expect(delta(road, lab(steel, 1, matrix))).toBeGreaterThanOrEqual(12);
       }
     }
   });

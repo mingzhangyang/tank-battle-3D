@@ -118,8 +118,8 @@ checker samples at (882,265) and (823,265); road at (529,259), except Citadel
 
 These are localized pixel samples, not minimum contrast across the rendered scene.
 Reduce only the three theme checker differences, preserving approximately the mean
-felt tone. Roads become warm muted ochre, pale cool stone and slate-gray respectively;
-this differentiates the route from upper clay without changing the clay or tank tokens.
+felt tone. Roads become warm muted ochre, light blue stone and muted slate-taupe respectively;
+this differentiates routes from upper clay and steel without changing obstacle or tank tokens.
 The field guide consumes the same theme tokens. No new assets, geometry, batches,
 shadow settings, gameplay rules or camera changes. Update the benchmark presentation
 revision to `t5.4-palette`; keep the deterministic fixture revision unchanged.
@@ -130,11 +130,22 @@ full-severity Machado matrices; all four T5.2 brick tint scales included:
 | Stage | Checker ΔE normal (old → new) | Min road/ground (old → new) | Min road/upper clay (old → new) |
 | --- | --- | --- | --- |
 | Meadow | 4.47 → 1.50 | 4.39 → 12.20 | 7.15 → 15.39 |
-| River | 5.79 → 2.22 | 6.61 → 13.03 | 5.43 → 18.79 |
-| Citadel | 5.42 → 1.95 | 7.87 → 10.38 | 4.38 → 18.23 |
+| River | 5.79 → 2.22 | 6.61 → 23.77 | 5.43 → 33.05 |
+| Citadel | 5.42 → 1.95 | 7.87 → 11.73 | 4.38 → 19.03 |
 
-Guard nominal checker ΔE in [1, 3], road/ground ≥ 10, road/upper clay ≥ 12, and
-retain enemy/upper clay ≥ 28. These are project art targets, not WCAG thresholds.
+PR #17 review identified a road/steel contrast regression. Compare minimum ΔE76
+across all four vision matrices and steelDark, steel, steelLight and steelHighlight:
+
+| Stage | Pinned main | Initial T5.4 | Revised T5.4 |
+| --- | --- | --- | --- |
+| Meadow | 25.41 | 32.93 | 32.93 |
+| River | 12.75 | 3.72 | 14.88 |
+| Citadel | 12.98 | 6.78 | 13.95 |
+
+Guard nominal checker ΔE in [1, 3], road/ground ≥ 10, road/upper clay ≥ 12,
+road/steel ≥ 12, and retain enemy/upper clay ≥ 28. These are project art targets,
+not WCAG thresholds or proof of rendered obstacle contrast. The revised River
+and Citadel roads still require matched visual acceptance.
 Correct the capture-only win/complete fixture's spawned and defeated counts so the
 HUD agrees with its staged result. It remains a staged still, not a replay; sample
 score remains illustrative. Add browser assertions for zero remaining and Wave 3/3.
@@ -144,7 +155,8 @@ score remains illustrative. Add browser assertions for zero remaining and Wave 3
 - [x] Read latest main CI logs and original artifacts; matched static review and raw GL comparison.
 - [x] Independent candidate palette calculations; verify the new token guards are feasible.
 - [ ] Run locked install, format, typecheck, unit and browser suites on the candidate.
-- [ ] Re-capture all 32 scenes; check three stage palettes and CVD images against the pinned baseline.
+- [ ] Re-capture all 32 scenes; check three stage palettes and CVD images against the pinned baseline,
+      including steel on roads, water/road separation and field-guide thumbnails.
 - [ ] Run fixed silent lab on physical iOS Safari and Android Chrome in both orientations,
       Balanced tier, three runs each; every p95 must be ≤ 33.3 ms. Compare real geometry/shadow
       bytes, render resolution and frame time. Test actual touch, safe areas, audio, screen reader,

@@ -51,7 +51,7 @@
     "river": {
       "ground": "#A1BDAF",
       "groundLight": "#A7C3B4",
-      "path": "#D4E0DF",
+      "path": "#A4E8FC",
       "waterBed": "#397986",
       "waterTint": "#EAF7FF",
       "trayTint": "#E2EFEB",
@@ -60,7 +60,7 @@
     "citadel": {
       "ground": "#BEB29E",
       "groundLight": "#C3B7A4",
-      "path": "#9EA39D",
+      "path": "#989484",
       "waterBed": "#557F77",
       "waterTint": "#FFF2E4",
       "trayTint": "#FFF0D9",
