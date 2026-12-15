@@ -219,9 +219,8 @@ describe('T5.2 material finish', () => {
     const geometry = batch(scene, 'b').geometry;
     geometry.computeBoundingBox();
     const { min, max } = geometry.boundingBox!;
-    expect(
-      Math.max(Math.abs(min.x), Math.abs(max.x), Math.abs(min.z), Math.abs(max.z)),
-    ).toBeLessThan(0.23);
+    const extent = Math.max(Math.abs(min.x), Math.abs(max.x), Math.abs(min.z), Math.abs(max.z));
+    expect(extent).toBeLessThan(0.23);
     map.breakQuarter(2, 1, 0);
     terrain.sync(map);
     const after = finishes();
@@ -319,9 +318,10 @@ describe('T5.2 material finish', () => {
     ];
     const lab = (hex: string, scale: number, matrix: number[][]) => {
       const rgb = C(hex).multiplyScalar(scale).toArray();
-      const [r, g, b] = matrix.map((row) =>
-        Math.max(0, Math.min(1, row.reduce((sum, coefficient, i) => sum + coefficient * rgb[i], 0))),
-      );
+      const [r, g, b] = matrix.map((row) => {
+        const value = row.reduce((sum, coefficient, i) => sum + coefficient * rgb[i], 0);
+        return Math.max(0, Math.min(1, value));
+      });
       const [x, y, z] = [
         (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
         0.2126729 * r + 0.7151522 * g + 0.072175 * b,
