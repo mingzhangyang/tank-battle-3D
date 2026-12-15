@@ -6,6 +6,7 @@ import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
 import { QUARTERS, quarterX, quarterZ, type HitKind, type TileKind } from '../maps/schema';
 import { C, bake, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
 import { TRAY_RIM_X, TRAY_RIM_Z } from './framing';
+import { brickFinish } from './terrain-finish';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 import { WaterMotion } from './water-motion';
 
@@ -19,9 +20,11 @@ class TileLayer {
     private shadow: boolean,
     cells: readonly Cell[],
     private tint?: string,
+    private material = colorMat,
   ) {
     const own = this.instances(cells);
-    this.mesh = instance(scene, geometry, colorMat, own.length, shadow);
+    this.mesh = instance(scene, geometry, material, own.length, shadow);
+    this.mesh.name = `terrain-${this.kind}`;
     this.place(own);
   }
   sync(cells: readonly Cell[], tint = this.tint) {
@@ -29,7 +32,8 @@ class TileLayer {
     const own = this.instances(cells);
     if (own.length > this.mesh.instanceMatrix.count) {
       const old = this.mesh;
-      this.mesh = instance(this.scene, old.geometry, colorMat, own.length, this.shadow);
+      this.mesh = instance(this.scene, old.geometry, this.material, own.length, this.shadow);
+      this.mesh.name = old.name;
       this.scene.remove(old);
       old.dispose();
     }
@@ -50,11 +54,21 @@ class TileLayer {
   }
   private place(cells: readonly Cell[]) {
     const tint = this.tint ? C(this.tint) : undefined;
+    const color = new T.Color();
     cells.forEach((v, i) => {
-      // Stagger ripples without rotating the square shoreline out of its cell.
-      const angle = this.kind === 'w' && (v.x + v.z) % 2 ? Math.PI : 0;
+      // Stable quarter coordinates, never the mutable index in the instance buffer.
+      const finish =
+        this.kind === 'b'
+          ? brickFinish(Math.floor((v.x + 0.5) * 2), Math.floor((v.z + 0.5) * 2))
+          : null;
+      const angle = finish
+        ? finish.turns * (Math.PI / 2)
+        : this.kind === 'w' && (v.x + v.z) % 2
+          ? Math.PI
+          : 0;
       setAt(this.mesh, i, v.x + 0.5, 0, v.z + 0.5, angle);
-      if (tint) this.mesh.setColorAt(i, tint);
+      if (finish) this.mesh.setColorAt(i, color.setRGB(finish.tint, finish.tint, finish.tint));
+      else if (tint) this.mesh.setColorAt(i, tint);
     });
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
@@ -136,6 +150,37 @@ function rubbleGeometry() {
   ]);
 }
 
+/** Low-profile planted trim on the wooden rim, never on playable cells. */
+function rimPlants(width: number, depth: number): Part[] {
+  const parts: Part[] = [];
+  for (const side of [-1, 1])
+    for (const end of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        const g = new T.SphereGeometry(1, 8, 4).scale(0.095, i === 1 ? 0.045 : 0.035, 0.065);
+        parts.push({
+          g,
+          x: end * (width / 2 - 0.75) + (i - 1) * 0.11,
+          y: -0.025,
+          z: side * (depth / 2 + 0.21 + (i === 1 ? 0.02 : 0)),
+          c: i === 1 ? p.meadow : p.meadowDark,
+        });
+      }
+  return parts;
+}
+
+/** A tapered, painted water inlay; all vertices stay above the stationary water plane. */
+function ripple(length: number, width: number, x: number, z: number, c: string): Part {
+  const s = new T.Shape();
+  s.moveTo(-length / 2, 0);
+  s.lineTo(-length * 0.23, -width / 2);
+  s.lineTo(length * 0.2, -width * 0.4);
+  s.lineTo(length / 2, 0);
+  s.lineTo(length * 0.18, width / 2);
+  s.lineTo(-length * 0.19, width * 0.38);
+  s.closePath();
+  return { g: new T.ShapeGeometry(s), x, y: -0.026, z, c, rx: -Math.PI / 2, ao: 0 };
+}
+
 export class Terrain {
   private ground: T.InstancedMesh;
   private layers: TileLayer[];
@@ -173,9 +218,11 @@ export class Terrain {
           ),
           ao: 0.42,
         },
+        ...rimPlants(map.width, map.height),
       ]),
       this.trayMaterial,
     );
+    slab.name = 'tray';
     slab.position.set(map.width / 2, 0, map.height / 2);
     slab.receiveShadow = true;
     scene.add(slab);
@@ -192,8 +239,8 @@ export class Terrain {
     for (const c of cells) this.paintGround(c.x, c.z, c.kind);
     this.ground.instanceMatrix.needsUpdate = true;
     if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
-    // Four breakable quarters, each a stack of two chunky clay bricks. The seam between the
-    // bevelled bricks reads as mortar; a single top tone over a darker lower course keeps the wall calm at play scale (no light/dark checkerboard).
+    // Four breakable quarters. Warm sand-clay, a darker lower course and a slightly asymmetric
+    // beveled top produce hand-made variety without new geometry batches or collision changes.
     const brick = bake([
       {
         g: new T.BoxGeometry(0.42, 0.17, 0.42),
@@ -203,7 +250,7 @@ export class Terrain {
         c: p.brickDark,
         ao: 0.25,
       },
-      { ...part(0.44, 0.17, 0.44, 0, 0.258, 0, p.brickLight, 0.035), ao: 0.18 },
+      { ...part(0.44, 0.17, 0.4, 0.007, 0.258, -0.004, p.brickLight, 0.035), ao: 0.18 },
     ]);
     const brickLayer = new TileLayer(scene, 'b', brick, true, cells);
     // Heavy slate block: dark plinth, raised lighter plate and four rivets. Darker and cooler
@@ -211,40 +258,43 @@ export class Terrain {
     const steelParts: Part[] = [
       { ...part(0.9, 0.3, 0.9, 0, 0.15, 0, p.steelDark, 0.05), ao: 0.25 },
       part(0.84, 0.08, 0.84, 0, 0.33, 0, p.steel, 0.035),
-      part(0.66, 0.035, 0.66, 0, 0.383, 0, p.steelLight, 0.015),
+      part(0.6, 0.035, 0.6, 0, 0.383, 0, p.steelLight, 0.015),
+      { g: new T.BoxGeometry(0.44, 0.004, 0.045), x: 0, y: 0.402, z: -0.11, c: p.steelHighlight },
+      { g: new T.BoxGeometry(0.44, 0.004, 0.035), x: 0, y: 0.402, z: 0.11, c: p.steel, ao: 0 },
     ];
     for (const [rx, rz] of [
-      [-0.33, -0.33],
-      [0.33, -0.33],
-      [-0.33, 0.33],
-      [0.33, 0.33],
+      [-0.36, -0.36],
+      [0.36, -0.36],
+      [-0.36, 0.36],
+      [0.36, 0.36],
     ])
-      steelParts.push(cylinder(0.035, 0.035, 0.03, rx, 0.38, rz, p.steelDark, 8));
+      steelParts.push(cylinder(0.035, 0.035, 0.03, rx, 0.389, rz, p.steelDark, 8));
     const steel = bake(steelParts);
-    const steelLayer = new TileLayer(scene, 's', steel, true, cells);
+    const steelMaterial = new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.42,
+      metalness: 0.22,
+    });
+    const steelLayer = new TileLayer(scene, 's', steel, true, cells, undefined, steelMaterial);
     // Recessed pond: the ground tile under water is sunk (see paintGround) and the surface spans
     // the full tile so neighbouring water tiles join without seams; grass edges form the bank.
     const water = bake([
-      { ...part(1, 0.02, 1, 0, -0.04, 0, p.water, 0.004), ao: 0 },
-      {
-        g: new T.BoxGeometry(0.34, 0.006, 0.025),
-        x: -0.12,
-        y: -0.023,
-        z: -0.2,
-        c: p.waterLight,
-        ao: 0,
-      },
-      {
-        g: new T.BoxGeometry(0.22, 0.006, 0.025),
-        x: 0.16,
-        y: -0.023,
-        z: 0.17,
-        c: p.waterLight,
-        ao: 0,
-      },
+      { g: new T.BoxGeometry(1, 0.02, 1), x: 0, y: -0.04, z: 0, c: p.water, ao: 0 },
+      ripple(0.7, 0.07, -0.02, -0.13, p.waterDark),
+      ripple(0.55, 0.045, -0.06, -0.23, p.waterLight),
+      ripple(0.42, 0.045, 0.08, 0.18, p.waterLight),
     ]);
     this.waterMotion = new WaterMotion(water);
-    const waterLayer = new TileLayer(scene, 'w', water, false, cells, this.theme.waterTint);
+    const waterMaterial = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32 });
+    const waterLayer = new TileLayer(
+      scene,
+      'w',
+      water,
+      false,
+      cells,
+      this.theme.waterTint,
+      waterMaterial,
+    );
     this.layers = [brickLayer, steelLayer, waterLayer];
     this.rubble = instance(scene, rubbleGeometry(), colorMat, map.width * map.height * 4);
     this.rubble.name = 'brick-rubble';

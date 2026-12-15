@@ -1,6 +1,6 @@
 # Art Bible — Pocket Battlefield (T0, revised pre-T2)
 
-> Revision v0.2 (pre-T2 art review, see [ART_REVIEW.md](ART_REVIEW.md)): the friendly team moved from mint to toy cobalt for colour-blind-safe friend/enemy separation, enemy hulls were separated from the brick walls, and lighting, tray/table presentation, terrain kit and HUD contrast were brought up to the concept's bar. Tokens, concept plates and the shipped render agree on these values.
+> Revision v0.2 (pre-T2 art review, see [ART_REVIEW.md](ART_REVIEW.md)): the friendly team moved from mint to toy cobalt for colour-blind-safe friend/enemy separation, enemy hulls were separated from the brick walls, and lighting, tray/table presentation, terrain kit and HUD contrast were brought up to the concept's bar. The original concept plates and pre-T2 captures are historical references; the live palette follows the current tokens.
 
 **Creative direction:** a handmade miniature battlefield assembled on a tabletop, photographed in soft afternoon light. A collectible toy rather than photorealistic machinery. The world is playful, warm, non-graphic, and designed for instant arcade readability.
 
@@ -13,11 +13,11 @@
 - **Board presentation:** the 13 × 13 board is a felt-tiled wooden tray (light top edge, dark underside) resting on a warm linen tabletop with a vignette and a soft drop shadow toward the south-east. The table is one procedurally textured quad, so the figure–ground holds on Low without a shadow map.
 - **Light:** warm neutral key from northwest, cool sky fill, small contact shadow beneath each unit, soft cast shadow. Highlight on upper-left edges; don't bake directional lighting into reusable albedo. Use neutral tone mapping (Khronos PBR Neutral, exposure 1.0) so on-screen hue and chroma match the tokens, sRGB output and linear material workflow. Key:fill ≈ 3.1 : 1.05; values live in `world.lighting` in the tokens. Avoid heavy bloom, harsh outlines, exaggerated contrast or permanently moving camera.
 - **Camera:** orthographic, screen-aligned (azimuth 0°) at 47° elevation in the T5.1 candidate, with an aspect-preserving fit of the projected tray, model and marker envelope. The deeper front/back rim separates tall edge silhouettes from the tray outline. Original T0 target: orthographic, 45° azimuth, 55–60° elevation starting target (higher elevation if occlusion hurts play), fixed board framing with safe margins; orient input consistently to board axes with a small compass/tutorial. If perspective changes compromise clarity, use an aligned top-down orthographic variant. Keep full board readable. Hide/fade tall decorative foliage when it occludes units. Never hide enemy or projectile indicators.
-- **Mood:** first environment Meadow Depot — dusty sage felt in a soft two-tone checker, dusty terracotta stacked-brick walls, warm sand paths, recessed teal ponds, dark slate steel, cream bunker with a friendly-blue roof, gold star medallion and pennant. Later Snowbound Outpost, Canyon Workshop and Moonlit Dockyard share silhouettes and change palettes only after gameplay is proven.
+- **Mood:** first environment Meadow Depot — dusty sage felt in a soft two-tone checker, muted warm sand-clay stacked-brick walls, warm sand paths, recessed teal ponds, dark slate steel, cream bunker with a friendly-blue roof, gold star medallion and pennant. Later Snowbound Outpost, Canyon Workshop and Moonlit Dockyard share silhouettes and change palettes only after gameplay is proven.
 
 ## 2. Palette and semantic color
 
-See [design-tokens.json](../art/design-tokens.json) for source values. Warm paper (#F4E9D5) backgrounds, dark ink (#283A37) UI text, meadow greens, dusty terracotta bricks (#C27C61 / #D69878), slate steel (#8FA2A7) and sea-glass water. Friendly cobalt (#4A86C8, dark #2D5D93); enemy hulls Pip #E8673F, Bolt #E3A23A, Bastion #B8424E with enemy accent #E2553A. Friendly vs every enemy keeps CIELAB ΔE ≥ 50 under protan/deutan/tritan simulation; enemy vs wall ΔE ≥ 28. UI accents are `uiGreen` #2F6A5A and `uiCoral` #A3432C (both ≥ 4.5:1 on paper); the Fire button is uiCoral with cream text (5.8:1). Important buttons use dark ink with cream text or a 2 px ink outline; never use light yellow on light backgrounds for text. Enemy silhouettes, icons, and labels reinforce color. No critical information conveyed by color alone. Test contrast on actual HUD, not only this concept.
+See [design-tokens.json](../art/design-tokens.json) for source values. Warm paper (#F4E9D5) backgrounds, dark ink (#283A37) UI text, meadow greens, warm sand-clay bricks (#D3C2A7 / #D8C7A7), slate steel (#8FA2A7) and sea-glass water. Friendly cobalt (#4A86C8, dark #2D5D93); enemy hulls Pip #E8673F, Bolt #E3A23A, Bastion #B8424E with enemy accent #E2553A. Friendly vs every enemy keeps CIELAB ΔE ≥ 50 under protan/deutan/tritan simulation; the nominal upper wall tint target is ΔE ≥ 28 against each enemy hull. UI accents are `uiGreen` #2F6A5A and `uiCoral` #A3432C (both ≥ 4.5:1 on paper); the Fire button is uiCoral with cream text (5.8:1). Important buttons use dark ink with cream text or a 2 px ink outline; never use light yellow on light backgrounds for text. Enemy silhouettes, icons, and labels reinforce color. No critical information conveyed by color alone. Test contrast on actual HUD, not only this concept.
 
 ![Vehicle and terrain kit](../art/concepts/asset-sheet.svg)
 
@@ -61,6 +61,16 @@ Citadel dusty stone-toned felt with a geometric path pattern. Stage palettes are
 quarters leave squat, non-colliding clay chips; the depot gains roof scars as HP falls and
 restores its appearance on repair. Theme switching reuses existing tabletop texture and
 materials. See [T4 validation](T4_VALIDATION.md) for the pending visual and mobile gates.
+
+### T5.2 material-art candidate
+
+Brick uses restrained deterministic quarter tint and a rotated asymmetric top course;
+the enemy/player tokens are unchanged. Steel uses a satin metallic material, a stamped
+face and visible rivets. Recessed water uses a continuous, unbeveled surface and tapered
+dark/light inlays; the original bounded animation and reduced-motion behavior remain.
+Four low planted clusters are baked into the existing wooden rim outside playable cells.
+The original concept plates remain historical. See [T5.2 validation](T5_2_VALIDATION.md)
+for nominal palette checks and the required lit-frame and physical-device review.
 
 ## 4. Animation and effects
 
