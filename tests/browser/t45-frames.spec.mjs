@@ -9,6 +9,8 @@ const landscape = { width: 844, height: 390 };
 
 const frames = [
   { name: 'home', screen: 'home', tick: 0 },
+  { name: 'home-portrait', screen: 'home', tick: 0, viewport: portrait },
+  { name: 'home-landscape', screen: 'home', tick: 0, viewport: landscape },
   { name: 'guide', screen: 'guide', tick: 0 },
   { name: 'settings', screen: 'settings', tick: 0, viewport: portrait },
   { name: 'pause', screen: 'pause', tick: 5 },
@@ -33,7 +35,9 @@ const frames = [
   { name: 'shield', scene: 'shield', tick: 120 },
   { name: 'defeat', scene: 'defeat', tick: 120 },
   { name: 'victory', scene: 'win', tick: 120 },
+  { name: 'victory-portrait', scene: 'win', tick: 120, viewport: portrait },
   { name: 'loss', scene: 'loss', tick: 120 },
+  { name: 'loss-landscape', scene: 'loss', tick: 120, viewport: landscape },
   { name: 'campaign-complete', scene: 'complete', stage: 2, tick: 120 },
   {
     name: 'reduced-motion',
@@ -68,6 +72,7 @@ for (const shot of frames) {
       if (shot.screen && shot.screen !== 'pause') params.set('screen', 'home');
       await page.goto(`${baseURL}/?${params}`);
       await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+      await expect(page.locator('#stats')).toBeHidden();
       if (shot.screen === 'guide') await page.locator('#show-stages').click();
       if (shot.screen === 'settings') {
         await page.locator('#home-settings').click();

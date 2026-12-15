@@ -95,7 +95,7 @@ simulation remain unchanged. See [T4 validation](T4_VALIDATION.md) for acceptanc
 
 ![Interface concepts](../art/concepts/interface.svg)
 
-Desktop: board centered, small HUD bar (stage, score, lives, wave, pause), controls and instructions beside the field on wide screens. Main menu: logo lockup, one primary Play button, stage select and settings secondary. Gameplay UI never competes with the board. Main menu and gameplay share dark ink, cream paper, tactile rounded cards, 2 px ink outline and a 3 px offset shadow that collapses when pressed. Use system sans-serif; display titles tracked no tighter than −0.04em; numeric counters tabular. Text over the 3D view sits on a paper pill. Developer readouts (tier, draw calls) are de-emphasised. No generic neon dashboard or excessive badges.
+Desktop: board centered, small HUD bar (stage, score, lives, wave, pause), controls and instructions beside the field on wide screens. Main menu: logo lockup, one primary Play button, stage select and settings secondary. Gameplay UI never competes with the board. Main menu and gameplay share dark ink, cream paper, tactile rounded cards, 2 px ink outline and a 3 px offset shadow that collapses when pressed. Use system sans-serif; display titles tracked no tighter than −0.04em; numeric counters tabular. Text over the 3D view sits on a paper pill. Developer readouts (tier, draw calls) are reserved for the laboratory, gameplay profile or explicit debug route. No generic neon dashboard or excessive badges.
 
 Mobile: portrait board fitted within the safe area using the projected field aspect, HUD compact; left multi-touch D-pad and right fire button below board, minimum 48 CSS px hit target, fire target ~72 px. Landscape board maximizes visible area, controls in side gutters where possible, adapt to visualViewport/safe areas; no forced orientation. Pointer capture; prevent scrolling only over control region. Pause and settings remain keyboard/screen-reader accessible. Focus visible; no critical text smaller than 14 CSS px for runtime. Reduced motion and sound settings accessible before first play. HUD text and button contrast ≥ WCAG AA target, validate real CSS implementation in T5.
 
@@ -135,3 +135,14 @@ Menu, settings, pause, results and failure share the ink outline, paper surface 
 offset shadow. Stage-specific pale felt colors carry through the HUD and movement controls.
 The existing tabletop texture gains only a low-amplitude fibre detail; art sign-off is
 pending actual matched captures and listening. No new remote assets are used.
+
+## T5.3 title and mission reports
+
+The title and field guide occupy an opaque full-viewport paper surface, with the same
+native modal focus isolation and campaign order. The cover is a larger original field
+plate; the primary and secondary actions share a left edge. Normal play and art captures
+omit graphics diagnostics; laboratory, profile and explicit debug routes retain them.
+Success uses a light warm scrim, a stamped star and a green action; loss uses a restrained
+dark scrim, a different mark and a clear retry. The final mission report celebrates the
+whole collection. Pause and recovery keep their quiet, distinct treatment. No new
+assets, simulation mechanics or camera changes. See [T5.3 validation](T5_3_VALIDATION.md).

@@ -32,6 +32,8 @@ export class Hud {
   private overlayTitle = el('overlay-title');
   private overlayKicker = el('overlay-kicker');
   private overlayText = el('overlay-text');
+  private resultSeal = el('result-seal');
+  private resultSummary = el('overlay-summary');
   private shots = el('shots');
   private hits = el('hits');
   private base = el('base-health');
@@ -46,7 +48,7 @@ export class Hud {
   private stats = el('stats');
   private labStatus = el('lab-status');
   private report = el('report');
-  // Opt-in art capture needs the exact tick and draw count on every frame.
+  // Art capture needs the exact simulation tick; its GL counters are recorded separately.
   private readonly capture = new URLSearchParams(location.search).get('capture') === '1';
   private lastHud = 0;
   private statusCache = '';
@@ -91,16 +93,17 @@ export class Hud {
     this.canvas.dataset.tick = String(world.tick);
     this.canvas.dataset.playerX = player.x.toFixed(3);
     this.canvas.dataset.playerZ = player.z.toFixed(3);
-    if (drawCalls !== undefined)
+    if (document.documentElement.dataset.diagnostic === 'true' && drawCalls !== undefined)
       this.stats.textContent = tier.toUpperCase() + ' · ' + drawCalls + ' DC';
   }
   showPaused(value: boolean) {
     this.pause.textContent = value ? 'Resume' : 'Pause';
     this.pause.setAttribute('aria-pressed', String(value));
     this.overlay.hidden = !value;
-    this.overlay.dataset.kind = 'pause';
+    this.setOverlayKind('pause');
     this.overlayKicker.textContent = 'FIELD NOTES';
     this.returnMenu.hidden = !this.lab.hidden;
+    this.returnMenu.textContent = 'End run / main menu';
     this.setFieldInert(value);
     this.overlayTitle.textContent = 'Paused';
     this.overlayText.textContent = 'The battlefield is resting.';
@@ -114,9 +117,15 @@ export class Hud {
     this.pause.textContent = 'Pause';
     this.pause.setAttribute('aria-pressed', 'true');
     this.overlay.hidden = false;
-    this.overlay.dataset.kind = cleared ? 'win' : 'loss';
-    this.overlayKicker.textContent = cleared ? 'MISSION REPORT / SUCCESS' : 'MISSION REPORT';
+    const summary = cleared
+      ? final
+        ? 'Three fields secured. A little adventure to remember.'
+        : 'One field secured. Your campaign continues.'
+      : 'Regroup at Meadow Depot and start a fresh run.';
+    this.setOverlayKind(cleared ? 'win' : 'loss', summary, cleared && final);
+    this.overlayKicker.textContent = cleared ? 'MISSION REPORT / SUCCESS' : 'MISSION REPORT / RETRY';
     this.returnMenu.hidden = !this.lab.hidden;
+    this.returnMenu.textContent = 'Main menu';
     this.setFieldInert(true);
     this.overlayTitle.textContent = cleared
       ? final
@@ -130,7 +139,7 @@ export class Hud {
   showFailure(title: string, message: string) {
     this.loading.hidden = true;
     this.overlay.hidden = false;
-    this.overlay.dataset.kind = 'failure';
+    this.setOverlayKind('failure');
     this.overlayKicker.textContent = 'FIELD KIT / RECOVERY';
     this.returnMenu.hidden = true;
     this.setFieldInert(true);
@@ -138,6 +147,14 @@ export class Hud {
     this.overlayText.textContent = message;
     this.resume.textContent = 'Reload';
     this.resume.focus();
+  }
+  private setOverlayKind(kind: 'pause' | 'win' | 'loss' | 'failure', summary = '', finale = false) {
+    if (this.overlay.dataset.kind !== kind) this.overlay.scrollTop = 0;
+    this.overlay.dataset.kind = kind;
+    this.overlay.dataset.finale = String(finale);
+    this.resultSeal.hidden = !summary;
+    this.resultSummary.hidden = !summary;
+    this.resultSummary.textContent = summary;
   }
   private setFieldInert(value: boolean) {
     this.canvas.tabIndex = value ? -1 : 0;
