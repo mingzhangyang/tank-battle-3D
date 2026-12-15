@@ -2,6 +2,7 @@
 // soft vignette and the board's blurred drop shadow. Gives the diorama figure-ground separation
 // on every tier (including Low, which has no shadow map) for one draw call and two triangles.
 import * as T from 'three';
+import { TRAY_RIM_X, TRAY_RIM_Z } from './framing';
 import { C, p } from './kit';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 
@@ -69,7 +70,10 @@ export class Stage {
     g.rotateX(-Math.PI / 2);
     this.mesh = new T.Mesh(
       g,
-      new T.MeshStandardMaterial({ map: tableTexture(boardW, boardH), roughness: 1 }),
+      new T.MeshStandardMaterial({
+        map: tableTexture(boardW + TRAY_RIM_X * 2, boardH + TRAY_RIM_Z * 2),
+        roughness: 1,
+      }),
     );
     // Sits just under the tray so it never z-fights with the slab's bottom bevel.
     this.mesh.position.set(cx, -0.63, cz);

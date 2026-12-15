@@ -5,6 +5,7 @@ import { BASE_MAX_HP } from '../core/world';
 import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
 import { QUARTERS, quarterX, quarterZ, type HitKind, type TileKind } from '../maps/schema';
 import { C, bake, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
+import { TRAY_RIM_X, TRAY_RIM_Z } from './framing';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 import { WaterMotion } from './water-motion';
 
@@ -159,7 +160,19 @@ export class Terrain {
     // one handmade object sitting on the table (see Stage for the table itself).
     const slab = new T.Mesh(
       bake([
-        { ...part(map.width + 0.3, 0.56, map.height + 0.3, 0, -0.34, 0, p.wood, 0.12), ao: 0.42 },
+        {
+          ...part(
+            map.width + TRAY_RIM_X * 2,
+            0.56,
+            map.height + TRAY_RIM_Z * 2,
+            0,
+            -0.34,
+            0,
+            p.wood,
+            0.12,
+          ),
+          ao: 0.42,
+        },
       ]),
       this.trayMaterial,
     );
@@ -168,7 +181,8 @@ export class Terrain {
     scene.add(slab);
     this.ground = instance(
       scene,
-      new T.BoxGeometry(0.99, 0.075, 0.99),
+      // Abutting tiles keep the soft checker rhythm without a dark spreadsheet-like grid.
+      new T.BoxGeometry(1, 0.075, 1),
       new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
       map.width * map.height,
     );

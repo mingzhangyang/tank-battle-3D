@@ -16,7 +16,13 @@ const frames = [
   { name: 'river-high', stage: 1, tick: 150 },
   { name: 'citadel-high', stage: 2, tick: 150 },
   { name: 'meadow-balanced-portrait', stage: 0, tick: 150, viewport: portrait },
+  { name: 'river-balanced-portrait', stage: 1, tick: 150, viewport: portrait },
+  { name: 'citadel-balanced-portrait', stage: 2, tick: 150, viewport: portrait },
+  { name: 'meadow-balanced-landscape', stage: 0, tick: 150, viewport: landscape },
   { name: 'river-balanced-landscape', stage: 1, tick: 150, viewport: landscape },
+  { name: 'citadel-balanced-landscape', stage: 2, tick: 150, viewport: landscape },
+  { name: 'meadow-low', stage: 0, tick: 150, quality: 'low' },
+  { name: 'river-low', stage: 1, tick: 150, quality: 'low' },
   { name: 'citadel-low', stage: 2, tick: 150, quality: 'low' },
   { name: 'vehicles-front', scene: 'front', tick: 120 },
   { name: 'vehicles-side', scene: 'side', tick: 120 },
@@ -45,8 +51,7 @@ for (const shot of frames) {
     const reducedMotion = shot.reduced ? 'reduce' : 'no-preference';
     // High-tier desktop replays draw every fixed tick at DPR 2 using CI's software GPU.
     // Allow time for rendering, PNG readback and context teardown without weakening the capture.
-    if (quality === 'high' && !shot.viewport && !shot.screen && !shot.scene)
-      test.setTimeout(120_000);
+    if (!shot.screen && !shot.scene) test.setTimeout(120_000);
     const context = await browser.newContext({
       viewport,
       deviceScaleFactor: 2,

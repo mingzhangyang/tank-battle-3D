@@ -20,6 +20,17 @@ const uploads = (scene: T.Scene) => [
 ];
 
 describe('terrain follows per-tile grid edits', () => {
+  it('uses abutting ground tiles in a single batch', () => {
+    const scene = new T.Scene();
+    new Terrain(scene, loadMap(MEADOW));
+    const ground = instanced(scene)[0];
+    ground.geometry.computeBoundingBox();
+    const size = ground.geometry.boundingBox!.getSize(new T.Vector3());
+    expect(size.x).toBe(1);
+    expect(size.z).toBe(1);
+    expect(ground.count).toBe(169);
+  });
+
   it('re-lays instanced tile layers when the grid version changes', () => {
     const scene = new T.Scene(),
       map = loadMap(MEADOW),
