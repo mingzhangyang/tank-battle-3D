@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { STAGES } from '../src/maps/campaign';
 import { loadMap } from '../src/maps/loader';
 import { MEADOW } from '../src/maps/meadow';
-import { C } from '../src/render/kit';
+import { C, p } from '../src/render/kit';
 import { Stage } from '../src/render/stage';
 import { Terrain } from '../src/render/terrain';
+import { BRICK_TINTS } from '../src/render/terrain-finish';
 import { themeFor } from '../src/render/terrain-theme';
 
 const instanced = (scene: T.Scene) =>
@@ -57,7 +58,8 @@ describe('terrain follows per-tile grid edits', () => {
     const after = uploads(scene);
     expect(after[0]).toBe(before[0]);
     expect(after[2]).toBeGreaterThan(before[2]);
-    expect(after.slice(3)).toEqual(before.slice(3));
+    expect(after[3]).toBeGreaterThan(before[3]);
+    expect(after.slice(4)).toEqual(before.slice(4));
     terrain.sync(loadMap(MEADOW));
     expect(counts(scene)).toEqual([169, 116, 6, 8]);
   });
@@ -186,5 +188,153 @@ describe('T4.2 environment art', () => {
     expect(mesh.visible).toBe(false);
     terrain.sync(loadMap(MEADOW), 3);
     expect(mesh.visible).toBe(true);
+  });
+});
+
+describe('T5.2 material finish', () => {
+  const batch = (scene: T.Scene, kind: string) =>
+    scene.getObjectByName(`terrain-${kind}`) as T.InstancedMesh<
+      T.BufferGeometry,
+      T.MeshStandardMaterial
+    >;
+
+  it('keeps brick tint and orientation stable across damage and reset', () => {
+    const scene = new T.Scene();
+    const map = loadMap(MEADOW);
+    const terrain = new Terrain(scene, map);
+    const finishes = () => {
+      const mesh = batch(scene, 'b');
+      const m = new T.Matrix4();
+      const c = new T.Color();
+      const result = new Map<string, number[]>();
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        mesh.getColorAt(i, c);
+        result.set(m.elements.slice(12, 15).join(','), [...m.elements, ...c.toArray()]);
+      }
+      return result;
+    };
+    const before = finishes();
+    expect(new Set([...before.values()].map((v) => v[16])).size).toBe(4);
+    const geometry = batch(scene, 'b').geometry;
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox!;
+    expect(
+      Math.max(Math.abs(min.x), Math.abs(max.x), Math.abs(min.z), Math.abs(max.z)),
+    ).toBeLessThan(0.23);
+    map.breakQuarter(2, 1, 0);
+    terrain.sync(map);
+    const after = finishes();
+    expect(after.size).toBe(before.size - 1);
+    for (const [key, value] of after) expect(value).toEqual(before.get(key));
+    terrain.sync(loadMap(MEADOW));
+    expect(finishes()).toEqual(before);
+  });
+
+  it('preserves material identities when steel and water instance capacity grows', () => {
+    const scene = new T.Scene();
+    const map = loadMap(MEADOW);
+    const terrain = new Terrain(scene, map);
+    const steel = batch(scene, 's').material;
+    const water = batch(scene, 'w').material;
+    expect(steel.roughness).toBe(0.42);
+    expect(steel.metalness).toBe(0.22);
+    expect(water.roughness).toBe(0.32);
+    expect(water.metalness).toBe(0);
+    map.set(0, 0, 's');
+    map.set(1, 0, 'w');
+    terrain.sync(map);
+    expect(batch(scene, 's').material).toBe(steel);
+    expect(batch(scene, 'w').material).toBe(water);
+    expect(batch(scene, 's').count).toBe(7);
+    expect(batch(scene, 'w').count).toBe(9);
+    const tint = new T.Color();
+    batch(scene, 'w').getColorAt(8, tint);
+    expect(tint.equals(C(themeFor(map.id).waterTint))).toBe(true);
+  });
+
+  it('keeps the water plane fixed and ripples within the tile, including Low reset', () => {
+    const scene = new T.Scene();
+    const terrain = new Terrain(scene, loadMap(MEADOW));
+    const position = batch(scene, 'w').geometry.getAttribute('position');
+    const original = Array.from(position.array);
+    terrain.animateWater(Math.PI / 3.6, true);
+    let moved = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (original[i * 3 + 1] <= -0.029) expect(position.getX(i)).toBe(original[i * 3]);
+      else {
+        if (position.getX(i) !== original[i * 3]) moved++;
+        expect(Math.abs(position.getX(i))).toBeLessThan(0.5);
+        expect(Math.abs(position.getZ(i))).toBeLessThan(0.5);
+      }
+    }
+    expect(moved).toBeGreaterThan(0);
+    terrain.animateWater(1, false);
+    expect(Array.from(position.array)).toEqual(original);
+    expect(position.count / 3).toBeLessThanOrEqual(40);
+  });
+
+  it('bakes low rim plants into the tray without occupying playable cells', () => {
+    const scene = new T.Scene();
+    new Terrain(scene, loadMap(MEADOW));
+    const tray = scene.getObjectByName('tray') as T.Mesh;
+    const position = tray.geometry.getAttribute('position');
+    let leaves = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (position.getY(i) <= -0.055) continue;
+      leaves++;
+      expect(Math.abs(position.getZ(i))).toBeGreaterThan(6.61);
+      expect(Math.abs(position.getZ(i))).toBeLessThan(6.95);
+      expect(position.getY(i)).toBeLessThanOrEqual(0.021);
+    }
+    expect(leaves).toBeGreaterThan(0);
+    expect(position.count / 3).toBeLessThanOrEqual(700);
+    expect(counts(scene)).toEqual([169, 116, 6, 8]);
+  });
+
+  it('keeps every nominal upper clay tint separated from enemy hull tokens', () => {
+    // Machado full-severity protan/deutan/tritan matrices, applied in linear sRGB.
+    // This is an albedo guard, not a simulation of lit/shadowed screenshot pixels.
+    const matrices = [
+      [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      [
+        [0.152286, 1.052583, -0.204868],
+        [0.114503, 0.786281, 0.099216],
+        [-0.003882, -0.048116, 1.051998],
+      ],
+      [
+        [0.367322, 0.860646, -0.227968],
+        [0.280085, 0.672501, 0.047413],
+        [-0.01182, 0.04294, 0.968881],
+      ],
+      [
+        [1.255528, -0.076749, -0.178779],
+        [-0.078411, 0.930809, 0.147602],
+        [0.004733, 0.691367, 0.3039],
+      ],
+    ];
+    const lab = (hex: string, scale: number, matrix: number[][]) => {
+      const rgb = C(hex).multiplyScalar(scale).toArray();
+      const [r, g, b] = matrix.map((row) =>
+        Math.max(0, Math.min(1, row.reduce((sum, coefficient, i) => sum + coefficient * rgb[i], 0))),
+      );
+      const [x, y, z] = [
+        (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+        0.2126729 * r + 0.7151522 * g + 0.072175 * b,
+        (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883,
+      ].map((v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116));
+      return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+    };
+    for (const matrix of matrices)
+      for (const tint of BRICK_TINTS)
+        for (const enemy of [p.scout, p.gunner, p.heavy]) {
+          const a = lab(p.brickLight, tint, matrix);
+          const b = lab(enemy, 1, matrix);
+          expect(Math.hypot(...a.map((v, i) => v - b[i]))).toBeGreaterThanOrEqual(28);
+        }
   });
 });

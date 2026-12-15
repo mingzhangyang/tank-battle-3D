@@ -41,11 +41,11 @@ function setup() {
 }
 
 describe('benchmark sample timing', () => {
-  it('distinguishes the T5.1 presentation from the unchanged fixture', () => {
+  it('distinguishes the T5.2 presentation from the unchanged fixture', () => {
     const { bench } = setup();
     expect(bench.report()).toMatchObject({
       fixtureRevision: 't1-meadow-v5-combat-feel',
-      presentationRevision: 't5.1-diorama',
+      presentationRevision: 't5.2-materials',
     });
   });
   it('does not falsely pass when a long stall crosses warm-up', () => {

@@ -180,7 +180,7 @@ export class Benchmark {
   report() {
     return {
       fixtureRevision: FIXTURE_REVISION,
-      presentationRevision: 't5.1-diorama',
+      presentationRevision: 't5.2-materials',
       seed: FIXTURE_SEED,
       fixture: this.proxies === 6 ? 'normal' : 'stress',
       tankCount: 1 + this.proxies,
