@@ -93,8 +93,14 @@ export class Hud {
     this.canvas.dataset.tick = String(world.tick);
     this.canvas.dataset.playerX = player.x.toFixed(3);
     this.canvas.dataset.playerZ = player.z.toFixed(3);
-    if (document.documentElement.dataset.diagnostic === 'true' && drawCalls !== undefined)
-      this.stats.textContent = tier.toUpperCase() + ' · ' + drawCalls + ' DC';
+    if (drawCalls !== undefined) {
+      if (this.capture) {
+        this.canvas.dataset.effectiveTier = tier;
+        this.canvas.dataset.rendererDrawCalls = String(drawCalls);
+      }
+      if (document.documentElement.dataset.diagnostic === 'true')
+        this.stats.textContent = tier.toUpperCase() + ' · ' + drawCalls + ' DC';
+    }
   }
   showPaused(value: boolean) {
     this.pause.textContent = value ? 'Resume' : 'Pause';
@@ -123,7 +129,9 @@ export class Hud {
         : 'One field secured. Your campaign continues.'
       : 'Regroup at Meadow Depot and start a fresh run.';
     this.setOverlayKind(cleared ? 'win' : 'loss', summary, cleared && final);
-    this.overlayKicker.textContent = cleared ? 'MISSION REPORT / SUCCESS' : 'MISSION REPORT / RETRY';
+    this.overlayKicker.textContent = cleared
+      ? 'MISSION REPORT / SUCCESS'
+      : 'MISSION REPORT / RETRY';
     this.returnMenu.hidden = !this.lab.hidden;
     this.returnMenu.textContent = 'Main menu';
     this.setFieldInert(true);

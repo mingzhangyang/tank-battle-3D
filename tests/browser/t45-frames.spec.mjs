@@ -48,6 +48,33 @@ const frames = [
   },
 ];
 
+test('standalone replay report keeps renderer metadata without visible diagnostics', async ({
+  page,
+}) => {
+  await page.addInitScript(installCaptureClock);
+  for (const { route, tier, diagnostic } of [
+    { route: '', tier: 'balanced', diagnostic: false },
+    { route: '&benchmark=1', tier: 'low', diagnostic: true },
+  ]) {
+    await page.goto(`/?capture=1&quality=${tier}${route}`);
+    await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+    const report = await page.evaluate(() => window.__captureTick(2));
+    expect(report.tick).toBe(2);
+    expect(report.effectiveTier).toBe(tier);
+    expect(report.rendererDrawCalls).toBeGreaterThan(0);
+    expect(report.glDrawCalls).toBeGreaterThan(0);
+    expect(report.hud).toBe(`${tier.toUpperCase()} · ${report.rendererDrawCalls} DC`);
+    const stats = page.locator('#stats');
+    if (diagnostic) {
+      await expect(stats).toBeVisible();
+      await expect(stats).toHaveText(report.hud);
+    } else {
+      await expect(stats).toBeHidden();
+      await expect(stats).toHaveText('—');
+    }
+  }
+});
+
 for (const shot of frames) {
   test(`T4.5 golden frame: ${shot.name}`, async ({ browser, baseURL }, info) => {
     const viewport = shot.viewport ?? desktop;
