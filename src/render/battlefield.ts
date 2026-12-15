@@ -34,7 +34,7 @@ export class Battlefield {
     });
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     // Creation order is kept stable (materials and objects) so draw ordering is unchanged.
-    this.view = new View(this.scene, this.renderer, map.width / 2, map.height / 2);
+    this.view = new View(this.scene, this.renderer, map.width, map.height);
     this.stage = new Stage(
       this.scene,
       map.width / 2,

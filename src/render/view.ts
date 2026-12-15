@@ -1,12 +1,12 @@
 import * as T from 'three';
 import tokens from '../../art/design-tokens.json';
+import { frameField } from './framing';
 import { C } from './kit';
 import { TIERS, shadowMapSize, shadowsEnabled, type Tier } from './quality';
 
 const light = tokens.world.lighting;
-/** Board half-extents the camera must keep in frame (tiles), incl. tray rim and tank height. */
-const FRAME_HALF_WIDTH = 6.95;
-const FRAME_HALF_HEIGHT = 6.25;
+const ELEVATION = (tokens.world.camera.elevationDeg * Math.PI) / 180;
+const DISTANCE = 24;
 
 /** Camera, lights and tier-dependent renderer settings for a board centred at (cx, cz). */
 export class View {
@@ -19,9 +19,11 @@ export class View {
   constructor(
     scene: T.Scene,
     private renderer: T.WebGLRenderer,
-    cx: number,
-    cz: number,
+    private readonly boardWidth: number,
+    private readonly boardDepth: number,
   ) {
+    const cx = boardWidth / 2,
+      cz = boardDepth / 2;
     // Neutral tone mapping keeps the token palette's hue and chroma on screen (ACES pushed the
     // terracotta towards yellow and greyed the meadow); a lower sky fill lets the key light
     // model forms and cast readable shadows.
@@ -45,9 +47,13 @@ export class View {
     this.sun.shadow.normalBias = 0.03;
     scene.add(this.sun, this.sun.target);
     scene.background = C(tokens.palette.tableEdge);
-    // Screen-aligned board axes; the steep elevation preserves the toy diorama feel.
+    // More visible toy silhouettes and tray depth without rotating the cardinal input axes.
     this.homeX = cx;
-    this.camera.position.set(cx, 19.5, cz + 12.66);
+    this.camera.position.set(
+      cx,
+      DISTANCE * Math.sin(ELEVATION),
+      cz + DISTANCE * Math.cos(ELEVATION),
+    );
     this.camera.lookAt(cx, 0, cz);
   }
   setShake(offset: number) {
@@ -74,12 +80,16 @@ export class View {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     const aspect = this.width / this.height;
-    // Fit the board tightly in whichever direction is limiting, with a small breathing margin.
-    const halfH = Math.max(FRAME_HALF_HEIGHT, FRAME_HALF_WIDTH / aspect);
-    this.camera.left = -halfH * aspect;
-    this.camera.right = halfH * aspect;
-    this.camera.top = halfH;
-    this.camera.bottom = -halfH;
+    const { halfW, halfH, centerY } = frameField(
+      this.boardWidth,
+      this.boardDepth,
+      aspect,
+      ELEVATION,
+    );
+    this.camera.left = -halfW;
+    this.camera.right = halfW;
+    this.camera.top = centerY + halfH;
+    this.camera.bottom = centerY - halfH;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(
       Math.min(window.devicePixelRatio || 1, TIERS[this.tier].pixelRatioCap),

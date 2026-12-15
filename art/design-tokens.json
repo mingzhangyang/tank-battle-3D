@@ -81,8 +81,8 @@
     "forwardAxis": "-Z",
     "camera": {
       "type": "orthographic",
-      "azimuthDeg": 45,
-      "elevationDeg": 57
+      "azimuthDeg": 0,
+      "elevationDeg": 47
     },
     "bevel": {
       "min": 0.03,
@@ -93,17 +93,17 @@
       "exposure": 1.0,
       "sun": {
         "color": "#FFEBD0",
-        "intensity": 2.9,
+        "intensity": 3.1,
         "offset": [
-          -7,
-          12,
-          -6
+          -8,
+          11,
+          -7
         ]
       },
       "sky": {
         "color": "#FFF4E2",
         "ground": "#8C9A82",
-        "intensity": 1.35
+        "intensity": 1.05
       },
       "shadowRadiusTiles": 10
     }
