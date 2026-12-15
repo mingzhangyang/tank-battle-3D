@@ -92,11 +92,23 @@ export function installCaptureClock() {
       // This is capture-only synchronization: no extra draws or virtual-clock advancement.
       if (completedFrames % 10 === 0 || tick === targetTick) context.finish();
     }
+    const canvas = document.getElementById('battle');
+    const effectiveTier = canvas.dataset.effectiveTier;
+    const rendererDrawCalls = Number(canvas.dataset.rendererDrawCalls);
+    if (
+      !['high', 'balanced', 'low'].includes(effectiveTier) ||
+      !Number.isSafeInteger(rendererDrawCalls) ||
+      rendererDrawCalls <= 0
+    )
+      throw new Error('Missing effective renderer metadata at capture tick');
     return {
       tick: healthyTick(),
       completedFrames,
       glDrawCalls: gl.calls,
       glTriangles: Math.round(gl.tris),
+      effectiveTier,
+      rendererDrawCalls,
+      hud: `${effectiveTier.toUpperCase()} · ${rendererDrawCalls} DC`,
     };
   };
   window.__assertCaptureTick = (tick) => {

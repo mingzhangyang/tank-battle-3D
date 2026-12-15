@@ -9,6 +9,8 @@ const landscape = { width: 844, height: 390 };
 
 const frames = [
   { name: 'home', screen: 'home', tick: 0 },
+  { name: 'home-portrait', screen: 'home', tick: 0, viewport: portrait },
+  { name: 'home-landscape', screen: 'home', tick: 0, viewport: landscape },
   { name: 'guide', screen: 'guide', tick: 0 },
   { name: 'settings', screen: 'settings', tick: 0, viewport: portrait },
   { name: 'pause', screen: 'pause', tick: 5 },
@@ -33,7 +35,9 @@ const frames = [
   { name: 'shield', scene: 'shield', tick: 120 },
   { name: 'defeat', scene: 'defeat', tick: 120 },
   { name: 'victory', scene: 'win', tick: 120 },
+  { name: 'victory-portrait', scene: 'win', tick: 120, viewport: portrait },
   { name: 'loss', scene: 'loss', tick: 120 },
+  { name: 'loss-landscape', scene: 'loss', tick: 120, viewport: landscape },
   { name: 'campaign-complete', scene: 'complete', stage: 2, tick: 120 },
   {
     name: 'reduced-motion',
@@ -43,6 +47,33 @@ const frames = [
     reduced: true,
   },
 ];
+
+test('standalone replay report keeps renderer metadata without visible diagnostics', async ({
+  page,
+}) => {
+  await page.addInitScript(installCaptureClock);
+  for (const { route, tier, diagnostic } of [
+    { route: '', tier: 'balanced', diagnostic: false },
+    { route: '&benchmark=1', tier: 'low', diagnostic: true },
+  ]) {
+    await page.goto(`/?capture=1&quality=${tier}${route}`);
+    await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+    const report = await page.evaluate(() => window.__captureTick(2));
+    expect(report.tick).toBe(2);
+    expect(report.effectiveTier).toBe(tier);
+    expect(report.rendererDrawCalls).toBeGreaterThan(0);
+    expect(report.glDrawCalls).toBeGreaterThan(0);
+    expect(report.hud).toBe(`${tier.toUpperCase()} · ${report.rendererDrawCalls} DC`);
+    const stats = page.locator('#stats');
+    if (diagnostic) {
+      await expect(stats).toBeVisible();
+      await expect(stats).toHaveText(report.hud);
+    } else {
+      await expect(stats).toBeHidden();
+      await expect(stats).toHaveText('—');
+    }
+  }
+});
 
 for (const shot of frames) {
   test(`T4.5 golden frame: ${shot.name}`, async ({ browser, baseURL }, info) => {
@@ -68,6 +99,7 @@ for (const shot of frames) {
       if (shot.screen && shot.screen !== 'pause') params.set('screen', 'home');
       await page.goto(`${baseURL}/?${params}`);
       await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+      await expect(page.locator('#stats')).toBeHidden();
       if (shot.screen === 'guide') await page.locator('#show-stages').click();
       if (shot.screen === 'settings') {
         await page.locator('#home-settings').click();

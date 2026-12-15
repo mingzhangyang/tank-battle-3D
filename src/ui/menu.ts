@@ -55,7 +55,7 @@ const descriptions = [
   'Dusty stone paths and layered clay defenses.',
 ];
 
-/** Native dialogs provide focus containment, Escape handling and background inertness. */
+/** Full-page title and native settings retain focus containment and background inertness. */
 export class Menu {
   private front = node('front-menu') as HTMLDialogElement;
   private settings = node('settings-dialog') as HTMLDialogElement;
@@ -108,13 +108,15 @@ export class Menu {
     this.guide.hidden = true;
     this.front.setAttribute('aria-labelledby', 'front-title');
     if (!this.front.open) this.front.showModal();
+    this.front.scrollTop = 0;
     node('start-campaign').focus();
   }
   private showGuide() {
     this.home.hidden = true;
     this.guide.hidden = false;
     this.front.setAttribute('aria-labelledby', 'guide-title');
-    node('guide-title').focus();
+    this.front.scrollTop = 0;
+    node('guide-title').focus({ preventScroll: true });
   }
   close() {
     if (this.settings.open) this.settings.close();

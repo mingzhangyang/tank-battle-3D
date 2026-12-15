@@ -56,12 +56,11 @@ try {
       await page.addInitScript(installCaptureClock);
       await page.goto(base + s.url + '&capture=1');
       await page.waitForSelector('#battle[data-ready=true]');
-      const gl = await page.evaluate((tick) => window.__captureTick(tick), targetTick);
-      const hud = await page.evaluate(() => document.getElementById('stats')?.textContent);
+      const frame = await page.evaluate((tick) => window.__captureTick(tick), targetTick);
       const png = await page.screenshot({ fullPage: !!s.full });
       await page.evaluate((tick) => window.__assertCaptureTick(tick), targetTick);
       images.set(s.name, png);
-      report[s.name] = { ...gl, hud };
+      report[s.name] = frame;
     } finally {
       await context.close();
     }

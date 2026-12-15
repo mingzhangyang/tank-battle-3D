@@ -375,7 +375,8 @@ export class Game {
           if (!this.benchmark?.active) this.audio.frame();
         }
         this.syncHud(now);
-      } else if (!document.hidden) {
+      } else if (!document.hidden && (!this.menu?.open || this.capture)) {
+        // The opaque title needs no live field render; capture stills retain their GL evidence.
         // Let the final defeat settle under the result overlay without advancing gameplay.
         const terminal = this.world.campaign && this.world.campaign.status !== 'playing';
         scene.render(this.world, 1, terminal ? Math.min(elapsed / 1000, 0.08) : 0);

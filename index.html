@@ -35,11 +35,38 @@
           <div class="loading" id="loading" role="status">Preparing the miniature battlefield…</div>
           <div class="overlay" id="overlay" role="region" aria-labelledby="overlay-title" hidden>
             <div>
+              <div class="result-seal" id="result-seal" aria-hidden="true" hidden>
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path
+                    class="seal-win"
+                    d="m24 6 5.4 11 12.2 1.8-8.8 8.6 2.1 12.1L24 33.8l-10.9 5.7 2.1-12.1-8.8-8.6 12.2-1.8Z"
+                    fill="currentColor"
+                    stroke="var(--ink)"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    class="seal-loss"
+                    d="M14 39V9m0 3c8-7 15 7 24 0v17c-9 7-16-7-24 0"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
               <p class="result-kicker" id="overlay-kicker">FIELD NOTES</p>
               <h2 id="overlay-title">Paused</h2>
               <p id="overlay-text">The battlefield is resting.</p>
+              <p id="overlay-summary" class="result-summary" hidden></p>
               <div class="result-actions">
-                <button id="resume" type="button">Resume</button>
+                <button
+                  id="resume"
+                  type="button"
+                  aria-describedby="overlay-title overlay-text overlay-summary"
+                >
+                  Resume
+                </button>
                 <button id="return-menu" class="text-button" type="button">
                   End run / main menu
                 </button>
@@ -93,7 +120,10 @@
               </button>
             </div>
           </div>
-          <div class="home-art" id="home-art" aria-hidden="true"></div>
+          <figure class="home-plate">
+            <div class="home-art" id="home-art" aria-hidden="true"></div>
+            <figcaption><span>FIELD 01 / MEADOW DEPOT</span><span>13 × 13 FIELD</span></figcaption>
+          </figure>
         </div>
         <section id="stage-screen" aria-labelledby="guide-title" hidden>
           <p class="menu-kicker">FIELD COLLECTION / THREE MISSIONS</p>
