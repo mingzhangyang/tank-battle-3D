@@ -1,6 +1,9 @@
 # T3 — Single-player campaign
 
-**Implementation candidate; acceptance pending.** T2 merged in PR #5. T1's physical mobile
+**Accepted with follow-ups, 2026-12-15** ([acceptance review](ACCEPTANCE_T2_T4.md)): the
+automated suite and seeded soak passed; a human playthrough and difficulty review are still
+required. At most four enemies are active in practice, because each group of four waits for
+the previous group; the cap of six is never reached. T2 merged in PR #5. T1's physical mobile
 and visual gates are still outstanding; no device performance claim is made.
 
 ## Implemented scope

@@ -23,12 +23,13 @@ TypeScript + Vite + Three.js; WebGL 2 first. A deterministic 2D simulation drive
 
 ## Status
 
-**T4.3 combat-feedback implementation candidate.** Three playable campaign boards, enemy AI, tank damage,
-three lives, respawn protection, waves, scoring, pickups and stage progression. The T1 fixed
-laboratory remains separate. The three stages now have distinct environment palettes and
-render-only damage cues, layered combat effects and bounded reduced-motion-aware feedback.
-T1 physical-device and visual gates are still pending.
-See [T3 validation](docs/T3_VALIDATION.md) and [T4 validation](docs/T4_VALIDATION.md).
+**T4.5 merged; T2 accepted, T3 accepted with follow-ups, T4 manual acceptance pending.**
+Three playable campaign boards, enemy AI, tank damage, three lives, respawn protection, waves,
+scoring, pickups and stage progression, with stage palettes, combat effects, original audio and
+a unified field-kit interface. The T1 fixed laboratory remains separate. Listening, art sign-off
+and the T1 physical-device gate are still pending.
+See the [T2–T4 acceptance review](docs/ACCEPTANCE_T2_T4.md), [T3 validation](docs/T3_VALIDATION.md)
+and [T4 validation](docs/T4_VALIDATION.md).
 
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 

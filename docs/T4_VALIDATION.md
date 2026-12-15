@@ -1,6 +1,7 @@
 # T4 — Art production and feel
 
-**T4.5 implementation candidate; CI, listening, visual and physical-device acceptance pending.**
+**T4.5 merged. Automated suite passed on 2026-12-15** (see [acceptance review](ACCEPTANCE_T2_T4.md));
+listening, art sign-off and physical-device acceptance pending.
 The baseline is T3 main (`f02c679`). The previous art review identified a residual
 enemy-versus-brick contrast risk, especially Bastion under deuteranopia. This first
 slice refines the vehicle kit without changing campaign rules or tuning.
@@ -193,8 +194,8 @@ the T4.4 and T4.5 production previews, with fixed tick 150 and identical browser
 | T4.2 three maps, tray, rubble and depot health | T4.4 baseline CI passed; texture candidate changed | Inspect all three maps, damage and repair; measured resource cost |
 | T4.3 combat effects, recoil, shake and reduced motion | T4.4 baseline CI passed; rules unchanged | Inspect combat, defeat, brick, shield, depot; check audio/visual timing |
 | T4.4 original SFX and five-track music | T4.4 baseline CI passed; audio graph diagnostic added | Headphone/speaker listening, full loops, actual mobile audio |
-| T4.5 homepage, guide, HUD, settings, recovery and results | Implemented; T4.5 CI pending | Browser results and independent visual review |
-| Deterministic rules, original golden digests | Source scope preserved | T4.5 full locked suite must pass |
+| T4.5 homepage, guide, HUD, settings, recovery and results | 39 browser tests and 27 golden frames passed (2026-12-15) | Independent visual review |
+| Deterministic rules, original golden digests | Full locked suite passed at `fa3113a` (2026-12-15) | None |
 | Silent performance lab / matched baseline | Existing lab retained | Same-device T4.4/T4.5 reports, all tiers |
 | Audio-on gameplay / repeated reset resource use | Diagnostic implemented | Actual measurements, repeated stage/reset/quality changes |
 | Keyboard, contrast, touch, safe areas, reduced motion | Browser coverage added; no pass claimed | Review actual captures, screen reader and real device checks |
