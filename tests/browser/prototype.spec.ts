@@ -187,5 +187,6 @@ test('campaign HUD starts with three lives and resets progress', async ({ page }
   await expect(page.locator('#score')).toHaveText('0000');
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(page.locator('#stage-name')).toHaveText('Meadow Depot');
+  await expect(page.locator('#stage-number')).toHaveText('· 01');
   await expect(page.locator('#base-health')).toHaveText('3/3');
 });

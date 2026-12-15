@@ -67,8 +67,8 @@ These scripts drive `World` directly with seeded commands, so each probe is repr
 Inspected meadow-high, meadow-balanced-portrait, citadel-low, vehicles-front and combat.
 All four archetypes are distinguishable, Bastion remains readable against clay brick,
 the cream player ring and depot star are visible, and HUD and controls are unclipped in
-portrait. Minor: the header eyebrow reads `POCKET BATTLEFIELD · 01` on every stage
-(static in `index.html`), while the stage chip reads e.g. `STAGE 3 / 3`.
+portrait. The header eyebrow was static (`· 01` on every stage); it now follows the campaign
+stage (`· 01`–`· 03`, `· LAB` in the laboratory) and is asserted in the browser suite.
 
 ## Still required
 
