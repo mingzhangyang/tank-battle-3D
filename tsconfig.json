@@ -17,6 +17,7 @@
     "src/**/*.ts",
     "tests/world.test.ts",
     "tests/campaign-regression.test.ts",
+    "tests/acceptance-probes.test.ts",
     "tests/benchmark.test.ts",
     "tests/golden.test.ts",
     "tests/maps.test.ts",

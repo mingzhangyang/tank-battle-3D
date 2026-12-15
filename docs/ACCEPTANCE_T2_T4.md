@@ -9,13 +9,13 @@ generated frames. Not a physical-device, listening or human playtest review.
 | Milestone | Decision | Open items |
 | --- | --- | --- |
 | T2 destructible battlefield | **Accepted (automated scope)** | T1 physical-device gate still pending; repeat with current renderer |
-| T3 single-player campaign | **Accepted with follow-ups** | Human three-stage playthrough and difficulty review (see probes 3–4) |
+| T3 single-player campaign | **Accepted with follow-ups** | Re-run versioned probes; human three-stage playthrough and difficulty review |
 | T4 art, feel, audio, interface | **Automated scope passed; manual acceptance pending** | Listening, art sign-off, physical iOS/Android timing and audio |
 
 T4 exit / T5 entry remains pending until the manual items are recorded or the owner
 documents a decision to proceed.
 
-## Executed checks (all passed)
+## Historical executed checks (all passed at `fa3113a`)
 
 Environment: Node 22.23.5, Playwright 1.56.1 with the container's Chromium (build 1243),
 software WebGL (SwiftShader) as configured in `playwright.config.ts`.
@@ -35,9 +35,12 @@ preinstalled in the container. The browser run therefore used a temporary config
 that only set `launchOptions.executablePath`. This is an environment difference,
 not a product failure.
 
-## Simulation probes (not committed)
+## Historical simulation observations (not independently reproducible)
 
-These scripts drive `World` directly with seeded commands, so each probe is reproducible.
+The original scripts were not committed, and exact seed lists and command sequences were
+not specified. The numbers below are author-reported observations only, not reproducible
+acceptance evidence. T3's conditional automated acceptance rests on the locked suite
+above; the versioned probes below must be run before their results can be used as evidence.
 
 1. **Invariant soak.** 3 stages × 20 seeds × {idle player, random move-and-fire player}.
    The probe checked every tick and found no tank-to-tank overlap, no tank inside
@@ -46,8 +49,9 @@ These scripts drive `World` directly with seeded commands, so each probe is repr
    15.1 s. No enemy deadlock was observed.
 2. **Respawn safety.** With an idle player, 60 of 160 deaths came at most 2.2 s
    after respawn, right after protection ended. With a player that stays put but
-   keeps firing, no death came within 3.4 s (median 9.85 s). So the short survival
-   only happens when the player does nothing.
+   keeps firing, no death came within 3.4 s (median 9.85 s). Short survival was observed
+   in the idle strategy but not in the stationary firing strategy; other strategies were
+   not established by this comparison.
 
    A trial change made respawn prefer spots outside every enemy's open lane. It
    only moved idle deaths to about 2.6 s and did not change the firing-player
@@ -58,9 +62,32 @@ These scripts drive `World` directly with seeded commands, so each probe is repr
    Depot and River Crossing in 0/30. The bot is not representative, but this suggests
    checking whether stage 3 is easier than stages 1–2 during the human playtest.
 4. **Active enemy cap.** A new group of four only spawns once the previous group is
-   defeated, so at most 4 enemies were ever active, never the configured cap of 6.
+   defeated; the historical probe observed at most 4 enemies active, below the configured cap of 6.
    The behaviour is consistent; either the design text (6) or the cap should be
    aligned deliberately.
+
+## Versioned simulation probes (execution pending)
+
+Run from the repository root after `npm ci`:
+
+```sh
+npx vitest run tests/acceptance-probes.test.ts
+```
+
+The opt-in runner exercises all three stages with world seeds 1–20 for idle, random
+move-and-fire and stationary fire, and 1–30 for the charge bot. It caps each run at
+54,000 ticks (15 simulation minutes), uses an independent seeded input RNG, defines
+movement, firing and tie-breaking in source, and checks terrain clearance, tank overlap,
+enemy accounting and spawn/active caps every tick. The idle/random soak also requires
+termination within the cap. The JSON output lists each stage, strategy (per output group),
+seed, result (including timeout), ticks, kills, lives, depot HP, peak active enemies,
+longest progress gap and post-respawn death intervals in ticks. Initial-life deaths are
+excluded from respawn intervals; divide ticks by the reported Hz for seconds. Keep the
+output with its exact revision and runtime when rerunning.
+
+These are newly specified probes, not a reconstruction of the missing historical scripts.
+Their results may differ; no new numeric result or pass is claimed until they are executed.
+The charge bot is a diagnostic, not a substitute for a human difficulty review.
 
 ## Frame inspection
 
@@ -68,7 +95,11 @@ Inspected meadow-high, meadow-balanced-portrait, citadel-low, vehicles-front and
 All four archetypes are distinguishable, Bastion remains readable against clay brick,
 the cream player ring and depot star are visible, and HUD and controls are unclipped in
 portrait. The header eyebrow was static (`· 01` on every stage); it now follows the campaign
-stage (`· 01`–`· 03`, `· LAB` in the laboratory) and is asserted in the browser suite.
+stage (`· 01`–`· 03`, `· LAB` in the laboratory). After `fa3113a`, the browser suite
+added assertions for all three campaign numbers and for the stage 1 → LAB → stage 1
+transition on benchmark completion and invalidation. A stage 2 art-capture fixture also
+checks restoration of `· 02` on invalidation, using the existing lab controls. These
+additions are not included in the historical browser results above.
 
 ## Still required
 
