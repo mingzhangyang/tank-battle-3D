@@ -102,19 +102,15 @@ function probe(stage: number, seed: number, strategy: Strategy) {
 }
 
 for (const strategy of strategies) {
-  it(
-    `acceptance probe: ${strategy}`,
-    () => {
-      const seeds = strategy === 'charge' ? 30 : 20;
-      const runs = STAGES.flatMap((_, stage) =>
-        Array.from({ length: seeds }, (_, i) => probe(stage, i + 1, strategy)),
-      );
-      // Tick counts are exact and machine-readable; divide by HZ for seconds.
-      console.log(JSON.stringify({ strategy, hz: HZ, maxTicks: MAX_TICKS, runs }));
-      // Termination is an explicit soak requirement, not a balance claim about bots.
-      if (strategy === 'idle' || strategy === 'random')
-        expect(runs.filter((run) => run.status === 'timeout')).toEqual([]);
-    },
-    300_000,
-  );
+  it(`acceptance probe: ${strategy}`, () => {
+    const seeds = strategy === 'charge' ? 30 : 20;
+    const runs = STAGES.flatMap((_, stage) =>
+      Array.from({ length: seeds }, (_, i) => probe(stage, i + 1, strategy)),
+    );
+    // Tick counts are exact and machine-readable; divide by HZ for seconds.
+    console.log(JSON.stringify({ strategy, hz: HZ, maxTicks: MAX_TICKS, runs }));
+    // Termination is an explicit soak requirement, not a balance claim about bots.
+    if (strategy === 'idle' || strategy === 'random')
+      expect(runs.filter((run) => run.status === 'timeout')).toEqual([]);
+  }, 300_000);
 }

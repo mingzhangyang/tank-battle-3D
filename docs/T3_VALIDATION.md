@@ -2,7 +2,8 @@
 
 **Accepted with follow-ups, 2026-12-15** ([acceptance review](ACCEPTANCE_T2_T4.md)): the
 historical locked automated suite passed; the original soak is not independently reproducible.
-Run the versioned probes and perform a human playthrough and difficulty review. Groups of four
+The versioned probes passed at `75775f6`; no scripted strategy cleared a stage, and the World
+seed does not affect campaign outcomes. A human playthrough and difficulty review remain. Groups of four
 wait for the previous group, so the configured cap of six is not reached by scheduled spawns.
 T2 merged in PR #5. T1's physical mobile and visual gates are still outstanding; no device
 performance claim is made.

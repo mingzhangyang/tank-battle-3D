@@ -9,7 +9,7 @@ generated frames. Not a physical-device, listening or human playtest review.
 | Milestone | Decision | Open items |
 | --- | --- | --- |
 | T2 destructible battlefield | **Accepted (automated scope)** | T1 physical-device gate still pending; repeat with current renderer |
-| T3 single-player campaign | **Accepted with follow-ups** | Re-run versioned probes; human three-stage playthrough and difficulty review |
+| T3 single-player campaign | **Accepted with follow-ups** | Human three-stage playthrough and difficulty review |
 | T4 art, feel, audio, interface | **Automated scope passed; manual acceptance pending** | Listening, art sign-off, physical iOS/Android timing and audio |
 
 T4 exit / T5 entry remains pending until the manual items are recorded or the owner
@@ -58,15 +58,16 @@ above; the versioned probes below must be run before their results can be used a
    result, so it was reverted. Protection length (currently 2 s) remains a tuning
    question for the human playtest, not a confirmed defect.
 3. **Difficulty order signal.** A deliberately crude scripted player (charge the
-   nearest enemy, fire when aligned) cleared Clay Citadel in 30/30 seeds and Meadow
-   Depot and River Crossing in 0/30. The bot is not representative, but this suggests
-   checking whether stage 3 is easier than stages 1–2 during the human playtest.
+   nearest enemy, fire when aligned) cleared Clay Citadel and lost Meadow Depot and River
+   Crossing. This was reported as 30/30 versus 0/30 seeds, but the campaign outcome does not
+   depend on the World seed (see below), so it was **one run per stage**, not thirty.
+   Treat it as a single observation only.
 4. **Active enemy cap.** A new group of four only spawns once the previous group is
    defeated; the historical probe observed at most 4 enemies active, below the configured cap of 6.
    The behaviour is consistent; either the design text (6) or the cap should be
    aligned deliberately.
 
-## Versioned simulation probes (execution pending)
+## Versioned simulation probes
 
 Run from the repository root after `npm ci`:
 
@@ -86,8 +87,37 @@ excluded from respawn intervals; divide ticks by the reported Hz for seconds. Ke
 output with its exact revision and runtime when rerunning.
 
 These are newly specified probes, not a reconstruction of the missing historical scripts.
-Their results may differ; no new numeric result or pass is claimed until they are executed.
 The charge bot is a diagnostic, not a substitute for a human difficulty review.
+
+### Results at `75775f6` (formatting-only change to the probe file)
+
+Executed 2026-12-15 in the same container (Node 22.23.5): 4 tests passed, so no invariant,
+cap or termination assertion failed. Ticks are at 60 Hz.
+
+| Strategy | Stage | Result | Distinct runs | Kills (min/median/max) | Peak active | Post-respawn death, min ticks |
+| --- | --- | --- | --- | --- | --- | --- |
+| idle | 1 / 2 / 3 | lost in all runs | 1 / 1 / 1 | 0 / 0 / 0 | 4 | 132 / 156 / 127 |
+| random | 1 / 2 / 3 | lost in all runs | 20 / 20 / 20 | 0–3 / 0–3 / 0–2 (median 1) | 4 | 127 / 121 / 120 |
+| stationary fire | 1 / 2 / 3 | lost in all runs | 1 / 1 / 1 | 3 / 4 / 11 | 3 | 443 / 209 / 599 |
+| charge | 1 / 2 / 3 | lost in all runs | 1 / 1 / 1 | 1 / 1 / 1 | 3–4 | — / 176 / 137 |
+
+**Seed independence.** In campaign rules the World seed does not change the outcome:
+enemy AI, spawn order and lanes are deterministic. Every strategy without its own random
+input (idle, stationary fire, charge) produced exactly one distinct run per stage,
+however many seeds were listed. Only the random strategy actually samples 20 different
+games per stage. Per-seed counts for the deterministic strategies are not independent
+samples and must not be reported as such.
+
+Observations, all single-run except random:
+
+- No scripted strategy cleared any stage, so winnability rests on the human playthrough.
+- Stationary fire defeated 11 of 12 enemies on Clay Citadel, against 3 on Meadow Depot
+  and 4 on River Crossing. This agrees with the historical signal that stage 3 may be
+  easier than stages 1–2; check it in the playtest.
+- Peak active enemies never exceeded 4, which confirms observation 4.
+- The earliest post-respawn death was 120 ticks (2.0 s), right when protection ends.
+  This happened only under the idle and random strategies; protection length is still a
+  playtest question.
 
 ## Frame inspection
 
