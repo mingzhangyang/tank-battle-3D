@@ -291,7 +291,7 @@ describe('T5.2 material finish', () => {
     expect(counts(scene)).toEqual([169, 116, 6, 8]);
   });
 
-  it('keeps every nominal upper clay tint separated from enemy hull tokens', () => {
+  it('keeps nominal ground, roads, clay and enemy hulls readable', () => {
     // Machado full-severity protan/deutan/tritan matrices, applied in linear sRGB.
     // This is an albedo guard, not a simulation of lit/shadowed screenshot pixels.
     const matrices = [
@@ -329,12 +329,29 @@ describe('T5.2 material finish', () => {
       ].map((v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116));
       return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
     };
+    const delta = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
     for (const matrix of matrices)
       for (const tint of BRICK_TINTS)
         for (const enemy of [p.scout, p.gunner, p.heavy]) {
           const a = lab(p.brickLight, tint, matrix);
           const b = lab(enemy, 1, matrix);
-          expect(Math.hypot(...a.map((v, i) => v - b[i]))).toBeGreaterThanOrEqual(28);
+          expect(delta(a, b)).toBeGreaterThanOrEqual(28);
         }
+    for (const stage of STAGES) {
+      const theme = themeFor(stage.id);
+      const checker = delta(
+        lab(theme.ground, 1, matrices[0]),
+        lab(theme.groundLight, 1, matrices[0]),
+      );
+      expect(checker).toBeGreaterThanOrEqual(1);
+      expect(checker).toBeLessThanOrEqual(3);
+      for (const matrix of matrices) {
+        const road = lab(theme.path, 1, matrix);
+        for (const ground of [theme.ground, theme.groundLight])
+          expect(delta(road, lab(ground, 1, matrix))).toBeGreaterThanOrEqual(10);
+        for (const tint of BRICK_TINTS)
+          expect(delta(road, lab(p.brickLight, tint, matrix))).toBeGreaterThanOrEqual(12);
+      }
+    }
   });
 });

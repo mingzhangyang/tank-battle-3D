@@ -1,5 +1,6 @@
 // Isolated art fixtures, reachable only with the explicit audio-disabled capture route.
 // These staged snapshots are not campaign replays or simulation acceptance tests.
+import { ENEMIES_PER_STAGE } from '../core/campaign';
 import type { World } from '../core/world';
 import { STAGES } from '../maps/campaign';
 
@@ -15,6 +16,10 @@ export function prepareCapture(world: World, scenario: string, before: () => voi
     campaign.score = 1200;
     campaign.status = scenario === 'loss' ? 'lost' : 'cleared';
     if (scenario === 'loss') campaign.lives = 0;
+    else {
+      campaign.spawned = ENEMIES_PER_STAGE;
+      campaign.defeated = ENEMIES_PER_STAGE;
+    }
     before();
     return 'result';
   }
