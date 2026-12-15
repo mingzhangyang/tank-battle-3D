@@ -11,6 +11,7 @@ A browser-first 3D cartoon arcade tank game: defend the base, break through mini
 - [Game design and development roadmap](docs/DEVELOPMENT.md)
 - [Art direction and asset production specification](docs/ART_DIRECTION.md)
 - [Pre-T2 art direction review](docs/ART_REVIEW.md), with before/after captures of the shipped render
+- [T4 visual review](docs/T4_VISUAL_REVIEW.md) of the interface and battlefield, with recommendations
 - [Design tokens](art/design-tokens.json)
 - [Tank and terrain concept sheet](art/concepts/asset-sheet.svg)
 - [HUD and mobile interaction concept](art/concepts/interface.svg)

@@ -1,0 +1,158 @@
+{
+  "captureRevision": "6fdde05c4f0eecf68f8fbc83f0145832b10f69fe",
+  "sourceRun": "https://github.com/mingzhangyang/tank-battle-3D/actions/runs/49442841668",
+  "sourceArtifactId": 16835101854,
+  "provenance": "Actual per-frame JSON from the cited CI run; not a recovered local capture log or proof of pixel identity with the existing review PNGs.",
+  "frames": [
+    {
+      "image": "t4-combat.png",
+      "sourceManifest": "test-results/t45-frames-T4-5-golden-frame-combat/combat.json",
+      "manifest": {
+        "tick": 120,
+        "glDrawCalls": 34,
+        "glTriangles": 53294,
+        "seed": 20261214,
+        "stage": 0,
+        "scenario": "combat",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "deviceScaleFactor": 2,
+        "quality": "high",
+        "reducedMotion": "no-preference",
+        "audio": "disabled",
+        "evidence": "staged still (not a gameplay replay)"
+      }
+    },
+    {
+      "image": "t4-guide.png",
+      "sourceManifest": "test-results/t45-frames-T4-5-golden-frame-guide/guide.json",
+      "manifest": {
+        "tick": 0,
+        "glDrawCalls": 17,
+        "glTriangles": 41470,
+        "seed": 20261214,
+        "stage": 0,
+        "scenario": "guide",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "deviceScaleFactor": 2,
+        "quality": "high",
+        "reducedMotion": "no-preference",
+        "audio": "disabled",
+        "evidence": "staged still (not a gameplay replay)"
+      }
+    },
+    {
+      "image": "t4-home.png",
+      "sourceManifest": "test-results/t45-frames-T4-5-golden-frame-home/home.json",
+      "manifest": {
+        "tick": 0,
+        "glDrawCalls": 17,
+        "glTriangles": 41470,
+        "seed": 20261214,
+        "stage": 0,
+        "scenario": "home",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "deviceScaleFactor": 2,
+        "quality": "high",
+        "reducedMotion": "no-preference",
+        "audio": "disabled",
+        "evidence": "staged still (not a gameplay replay)"
+      }
+    },
+    {
+      "image": "t4-meadow-high.png",
+      "sourceManifest": "test-results/t45-frames-T4-5-golden-frame-meadow-high/meadow-high.json",
+      "manifest": {
+        "tick": 150,
+        "completedFrames": 151,
+        "glDrawCalls": 20,
+        "glTriangles": 44314,
+        "seed": 20261214,
+        "stage": 0,
+        "scenario": "replay",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "deviceScaleFactor": 2,
+        "quality": "high",
+        "reducedMotion": "no-preference",
+        "audio": "disabled",
+        "evidence": "fixed-tick gameplay"
+      }
+    },
+    {
+      "image": "t4-meadow-portrait.png",
+      "sourceManifest": "test-results/t45-frames-T4-5-golden-frame-meadow-balanced-portrait/meadow-balanced-portrait.json",
+      "manifest": {
+        "tick": 150,
+        "completedFrames": 151,
+        "glDrawCalls": 20,
+        "glTriangles": 44314,
+        "seed": 20261214,
+        "stage": 0,
+        "scenario": "replay",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "deviceScaleFactor": 2,
+        "quality": "balanced",
+        "reducedMotion": "no-preference",
+        "audio": "disabled",
+        "evidence": "fixed-tick gameplay"
+      }
+    },
+    {
+      "image": "t4-river-landscape.png",
+      "sourceManifest": "test-results/t45-frames-T4-5-golden-frame-river-balanced-landscape/river-balanced-landscape.json",
+      "manifest": {
+        "tick": 150,
+        "completedFrames": 151,
+        "glDrawCalls": 20,
+        "glTriangles": 36402,
+        "seed": 20261215,
+        "stage": 1,
+        "scenario": "replay",
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "deviceScaleFactor": 2,
+        "quality": "balanced",
+        "reducedMotion": "no-preference",
+        "audio": "disabled",
+        "evidence": "fixed-tick gameplay"
+      }
+    },
+    {
+      "image": "t4-victory.png",
+      "sourceManifest": "test-results/t45-frames-T4-5-golden-frame-victory/victory.json",
+      "manifest": {
+        "tick": 120,
+        "glDrawCalls": 16,
+        "glTriangles": 41406,
+        "seed": 20261214,
+        "stage": 0,
+        "scenario": "win",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "deviceScaleFactor": 2,
+        "quality": "high",
+        "reducedMotion": "no-preference",
+        "audio": "disabled",
+        "evidence": "staged still (not a gameplay replay)"
+      }
+    }
+  ]
+}
