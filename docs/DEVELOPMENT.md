@@ -22,7 +22,7 @@ Core loop: choose stage → defend base → defeat incoming waves → earn score
 | Decision | Baseline |
 |---|---|
 | Runtime | TypeScript strict, Vite, Three.js; choose pinned supported versions in T1 |
-| Graphics | WebGL 2 baseline; orthographic fixed camera, low-poly meshes with bevels, PBR-lite materials; WebGPU only a later measured experiment |
+| Graphics | WebGL 2 baseline; fixed mild-perspective camera, low-poly meshes with bevels, PBR-lite materials; WebGPU only a later measured experiment |
 | Simulation | fixed 60 Hz ticks, bounded catch-up (max 5 steps/frame), integer tick counters, seeded RNG, deterministic stable entity IDs; simulation isolated from browser/render objects |
 | Rendering | requestAnimationFrame with interpolated transforms; spatial batching for tiles, pooled projectiles/particles, cached materials/geometries, disposal on scene change |
 | Input | unified action state; pointer capture and multi-touch; clear on blur/visibilitychange; prevent default only in game controls; pause on hidden tabs |

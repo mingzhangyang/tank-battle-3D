@@ -71,6 +71,32 @@ describe('combat effects', () => {
     expect(fx.onTick(new World(2, 0, { rules: 'campaign' }), 'balanced')).toBe(0);
   });
 
+  it('cools and lifts defeat puffs without spawning a third batch', () => {
+    const scene = new T.Scene(),
+      fx = new Effects(scene);
+    const world = new World(1, 0, { rules: 'campaign' });
+    fx.beforeTick(world);
+    world.baseHp = 0;
+    fx.onTick(world, 'low');
+    const puffs = scene.getObjectByName('fx-puffs') as T.InstancedMesh;
+    const initial = new T.Color(),
+      late = new T.Color();
+    const matrix = new T.Matrix4();
+    fx.render(0, 'low', false);
+    puffs.getColorAt(0, initial);
+    puffs.getMatrixAt(0, matrix);
+    const start = matrix.elements[13];
+    fx.render(0.38, 'low', false);
+    expect(scene.children).toHaveLength(2);
+    expect(puffs.count).toBe(5);
+    puffs.getColorAt(0, late);
+    puffs.getMatrixAt(0, matrix);
+    expect(late.r).toBeLessThan(initial.r);
+    expect(matrix.elements[13]).toBeGreaterThan(start);
+    fx.render(0.22, 'low', false);
+    expect(fx.count).toBe(0);
+  });
+
   it('suppresses turret recoil immediately in reduced-motion mode', () => {
     const scene = new T.Scene();
     const layer = new TankLayer(scene);
@@ -121,6 +147,7 @@ describe('bounded cosmetic motion', () => {
     motion.update(0.8, true);
     expect(positions.getX(0)).toBe(initial[0]);
     expect(positions.getX(1)).not.toBe(initial[3]);
+    expect(positions.getZ(1)).not.toBe(initial[5]);
     const version = positions.version;
     motion.update(0.8, true);
     expect(positions.version).toBe(version);

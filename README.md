@@ -37,6 +37,11 @@ a two-thumb landscape console with a full-height field, safe-area-aware portrait
 that is cleared on cancel, blur, tab switch and rotation. Keyboard play is unchanged. See the
 [T5.5 validation](docs/T5_5_VALIDATION.md); checks on physical iOS/Android devices are pending.
 
+**T5.6 (candidate)** adds soft contact shadows, painted road details, shoreline highlights,
+grass and satin toy finishes. A mild perspective camera keeps the board axes aligned at the
+centre. A cool rim light picks out bevels without another shadow pass. Physical-device checks
+for far-row readability and frame time are pending.
+
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 
 No external asset dependency, game engine installation, or CI workflow is needed to view the concept gallery.

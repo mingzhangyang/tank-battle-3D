@@ -27,7 +27,7 @@ export function prepareCapture(world: World, scenario: string, before: () => voi
   world.player.x = 2.5;
   world.player.z = 7.5;
   world.player.protectedUntil = 0;
-  // The orthographic camera looks from +Z, so south faces the camera.
+  // The camera looks from +Z, so south faces the camera.
   const direction = scenario === 'side' ? 1 : scenario === 'front' ? 2 : 0;
   world.player.dir = direction;
   for (let kind = 1; kind <= 3; kind++) {

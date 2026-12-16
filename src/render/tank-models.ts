@@ -51,6 +51,8 @@ export function createHull(kind: number) {
     }
     // Painted fender separates the rubber tread from the upper hull.
     parts.push(part(0.11, 0.05, d * 0.78, side * (w / 2 - 0.075), 0.255, 0, dark, 0.02));
+    if (kind === 0)
+      parts.push(inset(0.054, 0.012, 0.48, side * (w / 2 - 0.075), 0.282, 0, p.cream));
   }
   parts.push(
     part(w * 0.79, h, d * 0.84, 0, 0.2 + h / 2, 0, c, 0.065),
@@ -116,6 +118,10 @@ export function createTurret(kind: number) {
   );
   // Ink enemy caps are a common hostile-team cue; cream badges identify archetypes.
   const badgeY = y + [0.203, 0.207, 0.218, 0.23][kind];
+  if (kind === 0) {
+    // Raised gold bezel on the player toy.
+    parts.push(cylinder(0.132, 0.145, 0.015, 0, badgeY - 0.007, 0.025, p.gold, 16));
+  }
   const sides = kind === 1 ? 3 : kind === 3 ? 6 : 16;
   parts.push(cylinder(0.095, 0.095, 0.018, 0, badgeY, 0.025, p.cream, sides));
   if (kind === 2) {

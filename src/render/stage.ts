@@ -6,10 +6,12 @@ import { TRAY_RIM_X, TRAY_RIM_Z } from './framing';
 import { C, p } from './kit';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 
-/** Table quad edge length in world units; larger than any supported viewport aspect needs. */
-const SIZE = 56;
-/** Texture resolution (px); the shadow is a low-frequency signal so 256 is plenty. */
-const RES = 256;
+/** Table quad edge length in world units. The perspective camera sees about 37 tiles behind the
+ * board centre on tall portrait screens, so the quad must reach well past that. */
+export const TABLE_SIZE = 96;
+/** Texture resolution (px); the shadow is a low-frequency signal, so a quarter tile per texel is
+ * plenty. */
+const RES = 384;
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -28,8 +30,8 @@ export function tableTexture(boardW: number, boardH: number, offsetX = 0.45, off
     for (let i = 0; i < RES; i++) {
       // World offset from the board centre. Texture row 0 (v = 0) lands at +z (the near,
       // south edge) once the plane is rotated flat.
-      const x = ((i + 0.5) / RES - 0.5) * SIZE,
-        z = (0.5 - (j + 0.5) / RES) * SIZE;
+      const x = ((i + 0.5) / RES - 0.5) * TABLE_SIZE,
+        z = (0.5 - (j + 0.5) / RES) * TABLE_SIZE;
       const v = smooth(9, 26, Math.hypot(x, z * 1.15));
       // Signed distance to a rounded rectangle slightly larger than the board, offset away
       // from the key light (north-west), blurred by a wide smoothstep.
@@ -66,7 +68,7 @@ export class Stage {
     boardH: number,
     mapId = 'meadow',
   ) {
-    const g = new T.PlaneGeometry(SIZE, SIZE);
+    const g = new T.PlaneGeometry(TABLE_SIZE, TABLE_SIZE);
     g.rotateX(-Math.PI / 2);
     this.mesh = new T.Mesh(
       g,

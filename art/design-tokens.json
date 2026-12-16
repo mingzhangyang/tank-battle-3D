@@ -81,7 +81,8 @@
     "upAxis": "Y",
     "forwardAxis": "-Z",
     "camera": {
-      "type": "orthographic",
+      "type": "perspective",
+      "distance": 55,
       "azimuthDeg": 0,
       "elevationDeg": 47
     },
@@ -94,17 +95,18 @@
       "exposure": 1.0,
       "sun": {
         "color": "#FFEBD0",
-        "intensity": 3.1,
+        "intensity": 2.95,
         "offset": [
           -8,
           11,
           -7
         ]
       },
+      "rim": { "color": "#D4EFFF", "intensity": 0.56 },
       "sky": {
-        "color": "#FFF4E2",
+        "color": "#DBEDFF",
         "ground": "#8C9A82",
-        "intensity": 1.05
+        "intensity": 1.2
       },
       "shadowRadiusTiles": 10
     }

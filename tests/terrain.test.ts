@@ -11,7 +11,8 @@ import { themeFor } from '../src/render/terrain-theme';
 
 const instanced = (scene: T.Scene) =>
   scene.children.filter(
-    (o): o is T.InstancedMesh => o instanceof T.InstancedMesh && o.name !== 'brick-rubble',
+    (o): o is T.InstancedMesh =>
+      o instanceof T.InstancedMesh && o.name !== 'brick-rubble' && o.name !== 'wall-contacts',
   );
 const counts = (scene: T.Scene) => instanced(scene).map((o) => o.count);
 // Upload versions of every instanced buffer, plus the depot (last child) geometry identity.
@@ -52,15 +53,19 @@ describe('terrain follows per-tile grid edits', () => {
       map = loadMap(MEADOW),
       terrain = new Terrain(scene, map);
     const before = uploads(scene);
+    const contacts = scene.getObjectByName('wall-contacts') as T.InstancedMesh;
+    expect(contacts.count).toBe(122);
     map.breakQuarter(2, 1, 0);
     terrain.sync(map);
     expect(counts(scene)).toEqual([169, 115, 6, 8]);
+    expect(contacts.count).toBe(121);
     const after = uploads(scene);
     expect(after[0]).toBe(before[0]);
     expect(after[2]).toBeGreaterThan(before[2]);
     expect(after[3]).toBeGreaterThan(before[3]);
     expect(after.slice(4)).toEqual(before.slice(4));
     terrain.sync(loadMap(MEADOW));
+    expect(contacts.count).toBe(122);
     expect(counts(scene)).toEqual([169, 116, 6, 8]);
   });
   it('does no GPU work when a reset swaps in an identical map', () => {
@@ -86,13 +91,17 @@ describe('terrain follows per-tile grid edits', () => {
 
 describe('tabletop stage texture', () => {
   it('darkens under the board drop shadow and stays opaque', async () => {
-    const { tableTexture } = await import('../src/render/stage');
+    const { tableTexture, TABLE_SIZE } = await import('../src/render/stage');
     const tex = tableTexture(13, 13);
     const { data, width } = tex.image as { data: Uint8Array; width: number };
-    const at = (u: number, v: number) =>
-      data[(Math.floor(v * width) * width + Math.floor(u * width)) * 4];
+    // Sample by world offset (tiles) from the board centre; +z is the near, south edge.
+    const at = (x: number, z: number) => {
+      const u = 0.5 + x / TABLE_SIZE,
+        v = 0.5 - z / TABLE_SIZE;
+      return data[(Math.floor(v * width) * width + Math.floor(u * width)) * 4];
+    };
     // Just outside the board's south-east corner (in shadow) vs. the open table to the west.
-    expect(at(0.62, 0.37)).toBeLessThan(at(0.3, 0.5));
+    expect(at(6.72, 7.28)).toBeLessThan(at(-11.2, 0));
     for (let i = 3; i < data.length; i += 4) expect(data[i]).toBe(255);
   });
 });
@@ -355,6 +364,39 @@ describe('T5.2 material finish', () => {
         for (const steel of [p.steelDark, p.steel, p.steelLight, p.steelHighlight])
           expect(delta(road, lab(steel, 1, matrix))).toBeGreaterThanOrEqual(12);
       }
+    }
+  });
+});
+
+describe('T5.6 surface details', () => {
+  it('reuses the finish through wall changes and restores identical banks after water edits', () => {
+    const scene = new T.Scene(),
+      map = loadMap(MEADOW),
+      terrain = new Terrain(scene, map);
+    const details = scene.getObjectByName('surface-details') as T.Mesh;
+    const original = details.geometry;
+    const banks = () => {
+      const pos = details.geometry.getAttribute('position');
+      let count = 0;
+      // Shore highlights lie fully underwater. Reed tips rise above the surface.
+      for (let i = 0; i < pos.count; i += 3)
+        if (pos.getY(i) < 0 && pos.getY(i + 1) < 0 && pos.getY(i + 2) < 0) count++;
+      return count;
+    };
+    const edges = banks();
+    expect(edges).toBeGreaterThan(0);
+    map.set(2, 1, '.');
+    terrain.sync(map);
+    expect(details.geometry).toBe(original);
+    map.set(0, 0, 'w');
+    terrain.sync(map);
+    expect(banks()).toBe(edges + 4);
+    map.set(1, 0, 'w');
+    terrain.sync(map);
+    expect(banks()).toBe(edges + 6);
+    terrain.sync(loadMap(MEADOW));
+    for (const name of ['position', 'color']) {
+      expect(details.geometry.getAttribute(name).array).toEqual(original.getAttribute(name).array);
     }
   });
 });
