@@ -230,24 +230,26 @@ test.describe('touch controls', () => {
     await page.clock.install();
     const canvas = await startCampaign(page);
     const reset = page.locator('#restart');
-    await page.locator('#fire').tap();
-    await expect.poll(() => num(canvas, 'data-player-shots')).toBeGreaterThan(0);
+    // A reset writes tick 0 to the HUD immediately; with time frozen the field cannot advance,
+    // so "tick still above zero" means no reset happened. No gameplay or HUD throttle involved.
+    const tick = () => num(canvas, 'data-tick');
     const click = (id: string) => page.evaluate((i) => document.getElementById(i)!.click(), id);
     const freeze = async () => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
     // Arm, cross a transition and tap again with time stopped: a leaked deadline would reset.
     const acrossTransition = async (transition: () => Promise<void>) => {
       await expect(reset).toHaveText('Reset');
       await freeze();
+      expect(await tick()).toBeGreaterThan(0);
       await reset.tap();
       expect(await reset.getAttribute('data-armed')).toBe('true');
       await transition();
       const label = await reset.textContent();
       const armed = await reset.getAttribute('data-armed');
       await reset.tap();
-      const shots = await num(canvas, 'data-player-shots');
+      const after = await tick();
       expect(label).toBe('Reset');
       expect(armed).toBeNull();
-      expect(shots).toBeGreaterThan(0);
+      expect(after).toBeGreaterThan(0);
       expect(await reset.textContent()).toBe('Tap again');
       // Expire this fresh arm deterministically (one jump fires the due timer), then let time flow.
       await page.clock.fastForward(3000);
@@ -277,7 +279,7 @@ test.describe('touch controls', () => {
     await page.keyboard.press('Enter');
     expect(await reset.textContent()).toBe('Reset');
     expect(await reset.getAttribute('data-armed')).toBeNull();
-    expect(await num(canvas, 'data-player-shots')).toBe(0);
+    expect(await tick()).toBe(0);
     await page.clock.resume();
   });
 
