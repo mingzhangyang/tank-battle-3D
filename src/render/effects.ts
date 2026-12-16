@@ -3,7 +3,7 @@ import * as T from 'three';
 import { DIRS, MUZZLE_OFFSET } from '../core/rules';
 import type { Tank } from '../core/types';
 import type { World } from '../core/world';
-import { C, instance, p, setAt } from './kit';
+import { C, instance, p, O } from './kit';
 import { TIERS, type Tier } from './quality';
 import { muzzlePose } from './tank-models';
 
@@ -21,6 +21,7 @@ type Particle = {
   color: T.Color;
   puff: boolean;
   priority: number;
+  smoke?: boolean;
 };
 type Burst = {
   x: number;
@@ -34,9 +35,12 @@ type Burst = {
   gravity: number;
   puff: boolean;
   priority: number;
+  smoke?: boolean;
 };
 const POOL_SIZE = TIERS.high.particles;
 const SEED = 149;
+const smokeColor = C(p.steelDark);
+const tint = new T.Color();
 
 export class Effects {
   private chips: T.InstancedMesh;
@@ -48,7 +52,16 @@ export class Effects {
   constructor(scene: T.Scene) {
     const material = new T.MeshBasicMaterial({ color: 0xffffff });
     this.chips = instance(scene, new T.BoxGeometry(1, 1, 1), material, POOL_SIZE);
-    this.puffs = instance(scene, new T.IcosahedronGeometry(1, 0), material, POOL_SIZE);
+    // Baked sky shading separates overlapping smoke lobes even on Low.
+    const puff = new T.IcosahedronGeometry(1, 0);
+    const positions = puff.getAttribute('position');
+    const shades = new T.BufferAttribute(new Float32Array(positions.count * 3), 3);
+    for (let i = 0; i < positions.count; i++) {
+      const value = 0.84 + 0.64 * positions.getY(i);
+      shades.setXYZ(i, value, value, value);
+    }
+    puff.setAttribute('color', shades);
+    this.puffs = instance(scene, puff, new T.MeshBasicMaterial({ vertexColors: true }), POOL_SIZE);
     this.chips.name = 'fx-chips';
     this.puffs.name = 'fx-puffs';
     this.chips.receiveShadow = this.puffs.receiveShadow = false;
@@ -96,7 +109,8 @@ export class Effects {
         y: b.y,
         z: b.z,
         vx: Math.cos(a) * speed,
-        vy: b.gravity ? 0.35 + this.rand() * 1.35 : 0.16,
+        smoke: b.smoke,
+        vy: b.smoke ? 0.7 + this.rand() * 0.44 : b.gravity ? 0.35 + this.rand() * 1.35 : 0.16,
         vz: Math.sin(a) * speed,
         life,
         max: life,
@@ -238,7 +252,8 @@ export class Effects {
         z,
         colors: [p.cream, p.gold, p.enemy, p.brickLight],
         count: 5,
-        life: 0.38,
+        smoke: true,
+        life: 0.58,
         size: 0.23,
         speed: 0.65,
         gravity: 0,
@@ -284,16 +299,25 @@ export class Effects {
       if (a.life <= 0) continue;
       a.x += a.vx * dt;
       a.z += a.vz * dt;
-      a.y = Math.max(0.055, a.y + a.vy * dt);
+      a.y = Math.max(0.055, a.y + a.vy * dt - 0.5 * a.gravity * dt * dt);
       a.vy -= a.gravity * dt;
       const remaining = a.life / a.max;
-      // Puffs swell softly, then shrink; chips tumble and disappear.
-      const scale =
-        a.size * (a.puff ? (1.45 - remaining * 0.45) * Math.sqrt(remaining) : remaining);
+      const age = 1 - remaining;
+      const scale = a.size * (a.puff ? (0.72 + 1.45 * age) * Math.sqrt(remaining) : remaining);
       const mesh = a.puff ? this.puffs : this.chips;
       const slot = a.puff ? puffs++ : chips++;
-      setAt(mesh, slot, a.x, a.y, a.z, a.life * 7, scale);
-      mesh.setColorAt(slot, a.color);
+      O.position.set(a.x, a.y, a.z);
+      O.rotation.set(a.puff ? 0 : age * 6, a.life * 7, a.puff ? 0 : age * 9);
+      O.scale.set(scale, scale, scale * (a.puff ? 1 : 0.58));
+      O.updateMatrix();
+      mesh.setMatrixAt(slot, O.matrix);
+      // Cool the bright core into smoke within the same five pooled particles.
+      mesh.setColorAt(
+        slot,
+        a.smoke
+          ? tint.copy(a.color).lerp(smokeColor, T.MathUtils.smoothstep(age, 0.14, 0.64))
+          : a.color,
+      );
       this.particles[write++] = a;
     }
     this.particles.length = write;

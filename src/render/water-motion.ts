@@ -4,8 +4,8 @@ import * as T from 'three';
 
 export class WaterMotion {
   private position: T.BufferAttribute;
-  private ripples: { index: number; x: number; sign: number }[] = [];
-  private offset = 0;
+  private ripples: { index: number; x: number; z: number }[] = [];
+  private time: number | null = null;
   constructor(geometry: T.BufferGeometry) {
     // bake() returns ordinary, non-interleaved vertex buffers.
     this.position = geometry.getAttribute('position') as T.BufferAttribute;
@@ -15,15 +15,28 @@ export class WaterMotion {
         this.ripples.push({
           index: i,
           x: this.position.getX(i),
-          sign: this.position.getZ(i) < 0 ? 1 : -1,
+          z: this.position.getZ(i),
         });
     }
   }
   update(seconds: number, enabled: boolean) {
-    const offset = enabled ? Math.sin(seconds * 1.8) * 0.035 : 0;
-    if (offset === this.offset) return;
-    this.offset = offset;
-    for (const { index, x, sign } of this.ripples) this.position.setX(index, x + offset * sign);
+    const time = enabled ? seconds : null;
+    if (time === this.time) return;
+    this.time = time;
+    // Deform from the authored coordinates so pause and tier switches never accumulate drift.
+    for (const { index, x, z } of this.ripples) {
+      if (time === null) {
+        this.position.setX(index, x);
+        this.position.setZ(index, z);
+        continue;
+      }
+      const phase = time * 2.1 + z * 8;
+      const drift = Math.sin(phase) * 0.045;
+      const width = 0.86 + 0.14 * Math.cos(phase * 1.5);
+      const swell = Math.sin(phase + x * 5) * 0.023;
+      this.position.setX(index, x * width + drift);
+      this.position.setZ(index, z + swell);
+    }
     this.position.needsUpdate = true;
   }
 }

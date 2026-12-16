@@ -314,6 +314,8 @@ export class Terrain {
       ripple(0.7, 0.07, -0.02, -0.13, p.waterDark),
       ripple(0.55, 0.045, -0.06, -0.23, p.waterLight),
       ripple(0.42, 0.045, 0.08, 0.18, p.waterLight),
+      ripple(0.16, 0.032, 0.28, -0.32, p.cream),
+      ripple(0.21, 0.035, -0.22, 0.29, p.waterLight),
     ]);
     this.waterMotion = new WaterMotion(water);
     const waterMaterial = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32 });

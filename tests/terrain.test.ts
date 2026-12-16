@@ -374,8 +374,10 @@ describe('T5.6 surface details', () => {
     const banks = () => {
       const pos = details.geometry.getAttribute('position');
       let count = 0;
-      for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0) count++;
-      return count / 3;
+      // Shore highlights lie fully underwater. Reed tips rise above the surface.
+      for (let i = 0; i < pos.count; i += 3)
+        if (pos.getY(i) < 0 && pos.getY(i + 1) < 0 && pos.getY(i + 2) < 0) count++;
+      return count;
     };
     const edges = banks();
     expect(edges).toBeGreaterThan(0);
