@@ -17,7 +17,7 @@ import {
   setAt,
   type Part,
 } from './kit';
-import { TRAY_RIM_X, TRAY_RIM_Z } from './framing';
+import { trayGeometry } from './tray';
 import { brickFinish } from './terrain-finish';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 import { surfaceDetails } from './surface-details';
@@ -163,24 +163,6 @@ function rubbleGeometry() {
   ]);
 }
 
-/** Low-profile planted trim on the wooden rim, never on playable cells. */
-function rimPlants(width: number, depth: number): Part[] {
-  const parts: Part[] = [];
-  for (const side of [-1, 1])
-    for (const end of [-1, 1])
-      for (let i = 0; i < 3; i++) {
-        const g = new T.SphereGeometry(1, 8, 4).scale(0.095, i === 1 ? 0.045 : 0.035, 0.065);
-        parts.push({
-          g,
-          x: end * (width / 2 - 0.75) + (i - 1) * 0.11,
-          y: -0.025,
-          z: side * (depth / 2 + 0.21 + (i === 1 ? 0.02 : 0)),
-          c: i === 1 ? p.meadow : p.meadowDark,
-        });
-      }
-  return parts;
-}
-
 /** A tapered, painted water inlay; all vertices stay above the stationary water plane. */
 function ripple(length: number, width: number, x: number, z: number, c: string): Part {
   const s = new T.Shape();
@@ -205,7 +187,7 @@ export class Terrain {
   private readonly waterMotion: WaterMotion;
   private rubbleKeys: number[] = [];
   private theme: TerrainTheme;
-  private readonly trayMaterial = colorMat.clone();
+  private readonly tray: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
   private map: TileGrid;
   private version: number;
   /** Tile kinds currently drawn, row-major; diffed against the grid on sync. */
@@ -215,32 +197,12 @@ export class Terrain {
     this.map = map;
     this.version = map.version;
     this.theme = themeFor(map.id);
-    this.trayMaterial.color.set(this.theme.trayTint);
-    // Painted wooden tray: a thick bevelled slab, lighter at the top edge, so the board reads as
-    // one handmade object sitting on the table (see Stage for the table itself).
-    const slab = new T.Mesh(
-      bake([
-        {
-          ...part(
-            map.width + TRAY_RIM_X * 2,
-            0.56,
-            map.height + TRAY_RIM_Z * 2,
-            0,
-            -0.34,
-            0,
-            p.wood,
-            0.12,
-          ),
-          ao: 0.42,
-        },
-        ...rimPlants(map.width, map.height),
-      ]),
-      this.trayMaterial,
-    );
-    slab.name = 'tray';
-    slab.position.set(map.width / 2, 0, map.height / 2);
-    slab.receiveShadow = true;
-    scene.add(slab);
+    this.tray = new T.Mesh(trayGeometry(map.width, map.height, this.theme), colorMat.clone());
+    this.tray.material.color.set(this.theme.trayTint);
+    this.tray.name = 'tray';
+    this.tray.position.set(map.width / 2, 0, map.height / 2);
+    this.tray.receiveShadow = true;
+    scene.add(this.tray);
     this.ground = instance(
       scene,
       // Abutting tiles keep the soft checker rhythm without a dark spreadsheet-like grid.
@@ -361,7 +323,9 @@ export class Terrain {
     const repaintAll = themeChanged || !samePaths(map.paths, this.map.paths);
     if (themeChanged) {
       this.theme = nextTheme;
-      this.trayMaterial.color.set(nextTheme.trayTint);
+      this.tray.material.color.set(nextTheme.trayTint);
+      this.tray.geometry.dispose();
+      this.tray.geometry = trayGeometry(map.width, map.height, nextTheme);
     }
     this.map = map;
     this.version = map.version;

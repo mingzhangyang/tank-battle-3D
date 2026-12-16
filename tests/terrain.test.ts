@@ -400,3 +400,40 @@ describe('T5.6 surface details', () => {
     }
   });
 });
+
+describe('T5.7 stage finishes', () => {
+  it('replaces trim on theme changes and restores the meadow on custom maps', () => {
+    const scene = new T.Scene();
+    const terrain = new Terrain(scene, loadMap(MEADOW));
+    const tray = scene.getObjectByName('tray') as T.Mesh;
+    const details = scene.getObjectByName('surface-details') as T.Mesh;
+    const original = [tray, details].map((mesh) => mesh.geometry.getAttribute('position').array);
+    const children = scene.children.length;
+    const finishes = new Set<string>();
+    for (const stage of STAGES) {
+      const map = loadMap(stage);
+      terrain.sync(map);
+      finishes.add(themeFor(stage.id).finish);
+      expect(scene.children).toHaveLength(children);
+      const trim = tray.geometry.getAttribute('position');
+      for (let i = 0; i < trim.count; i++) {
+        if (trim.getY(i) > -0.055) expect(Math.abs(trim.getZ(i))).toBeGreaterThan(stage.height / 2);
+      }
+      const surface = details.geometry.getAttribute('position');
+      for (let i = 0; i < surface.count; i++) {
+        const x = surface.getX(i),
+          z = surface.getZ(i);
+        if (!(x >= 0 && x <= stage.width && z >= 0 && z <= stage.height && surface.getY(i) < 0.3))
+          throw new Error('Out-of-bounds surface detail on ' + stage.id);
+      }
+      const before = tray.geometry;
+      terrain.sync(loadMap(stage));
+      expect(tray.geometry).toBe(before);
+    }
+    expect(finishes.size).toBe(3);
+    terrain.sync(loadMap({ ...MEADOW, id: 'custom' }));
+    [tray, details].forEach((mesh, i) =>
+      expect(mesh.geometry.getAttribute('position').array).toEqual(original[i]),
+    );
+  });
+});

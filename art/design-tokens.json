@@ -40,31 +40,34 @@
   },
   "terrainThemes": {
     "meadow": {
-      "ground": "#ABC293",
-      "groundLight": "#AFC696",
-      "path": "#C7A46E",
+      "ground": "#9FC582",
+      "groundLight": "#A5CA87",
+      "path": "#BE9B5F",
       "waterBed": "#387F80",
       "waterTint": "#FFFFFF",
       "trayTint": "#FFFFFF",
-      "tableTint": "#FFFFFF"
+      "tableTint": "#FFFFFF",
+      "finish": "pasture"
     },
     "river": {
-      "ground": "#A1BDAF",
-      "groundLight": "#A7C3B4",
-      "path": "#A4E8FC",
+      "ground": "#86B7A6",
+      "groundLight": "#8BBCAA",
+      "path": "#F0C891",
       "waterBed": "#397986",
-      "waterTint": "#EAF7FF",
+      "waterTint": "#C2EBFF",
       "trayTint": "#E2EFEB",
-      "tableTint": "#EBF5F2"
+      "tableTint": "#C4E5EB",
+      "finish": "marsh"
     },
     "citadel": {
-      "ground": "#BEB29E",
-      "groundLight": "#C3B7A4",
-      "path": "#989484",
+      "ground": "#C29A81",
+      "groundLight": "#C79F87",
+      "path": "#918C7D",
       "waterBed": "#557F77",
       "waterTint": "#FFF2E4",
-      "trayTint": "#FFF0D9",
-      "tableTint": "#FFF0D9"
+      "trayTint": "#E0E4FF",
+      "tableTint": "#E5D5CE",
+      "finish": "foundry"
     }
   },
   "ui": {
@@ -102,7 +105,10 @@
           -7
         ]
       },
-      "rim": { "color": "#D4EFFF", "intensity": 0.56 },
+      "rim": {
+        "color": "#D4EFFF",
+        "intensity": 0.56
+      },
       "sky": {
         "color": "#DBEDFF",
         "ground": "#8C9A82",
