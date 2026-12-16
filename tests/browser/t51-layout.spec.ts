@@ -22,7 +22,7 @@ test('field and controls remain separate on desktop, portrait and landscape', as
       await expect(page.locator(`[data-dir="${dir}"]`)).toBeInViewport({ ratio: 1 });
     }
     const field = (await canvas.boundingBox())!;
-    const dpad = (await page.locator('.dpad').boundingBox())!;
+    const dpad = (await page.locator('#stick').boundingBox())!;
     const fireBox = (await fire.boundingBox())!;
     for (const control of [dpad, fireBox]) {
       expect(

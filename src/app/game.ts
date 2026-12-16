@@ -18,6 +18,8 @@ import { downloadReport, parseFixture } from './lab';
 
 /** Enemy proxies in the normal-load fixture (matches the campaign enemy cap). */
 const NORMAL_PROXIES = 6;
+/** Window in which a second touch on Reset confirms it. */
+const RESET_CONFIRM_MS = 2600;
 
 export class Game {
   private readonly params = new URLSearchParams(location.search);
@@ -43,6 +45,8 @@ export class Game {
   private disposed = false;
   private raf = 0;
   private last = 0;
+  private resetArmedUntil = 0;
+  private resetTimer = 0;
   constructor(
     private hud: Hud,
     initialTier: Tier,
@@ -87,6 +91,16 @@ export class Game {
       }
       this.audio.setActive(!this.paused);
       window.addEventListener('resize', this.resize, { signal });
+      // Rotating a phone moves both thumbs off the controls: hold the run until they return.
+      matchMedia('(orientation: portrait)').addEventListener(
+        'change',
+        () => {
+          if (!matchMedia('(pointer: coarse)').matches || this.benchmark?.active) return;
+          if (!this.paused && !this.lost && this.world.campaign?.status === 'playing')
+            this.setPaused(true);
+        },
+        { signal },
+      );
       window.addEventListener(
         'blur',
         () => {
@@ -164,7 +178,8 @@ export class Game {
       );
       hud.restart.addEventListener(
         'click',
-        () => {
+        (event) => {
+          if (this.armReset(event)) return;
           this.resetCampaign();
           this.setPaused(false);
           this.audio.ui();
@@ -277,6 +292,29 @@ export class Game {
     if (this.menu?.open) return;
     if (terminal) this.hud.showResult(this.world.campaign!);
     else this.hud.showPaused(this.paused);
+  }
+  /**
+   * A stray tap on Reset must not wipe a live run: touch and pen ask for a second tap within
+   * a short window. Mouse clicks and keyboard activation keep the immediate desktop behaviour.
+   */
+  private armReset(event: Event) {
+    const type = event instanceof PointerEvent ? event.pointerType : '';
+    if ((type !== 'touch' && type !== 'pen') || this.world.campaign?.status !== 'playing')
+      return false;
+    if (performance.now() < this.resetArmedUntil) {
+      this.disarmReset();
+      return false;
+    }
+    this.resetArmedUntil = performance.now() + RESET_CONFIRM_MS;
+    this.hud.armReset(true);
+    clearTimeout(this.resetTimer);
+    this.resetTimer = window.setTimeout(() => this.disarmReset(), RESET_CONFIRM_MS);
+    return true;
+  }
+  private disarmReset() {
+    this.resetArmedUntil = 0;
+    clearTimeout(this.resetTimer);
+    this.hud.armReset(false);
   }
   private startLab() {
     const hud = this.hud;

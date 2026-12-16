@@ -32,6 +32,11 @@ and the T1 physical-device gate are still pending.
 See the [T2–T4 acceptance review](docs/ACCEPTANCE_T2_T4.md), [T3 validation](docs/T3_VALIDATION.md)
 and [T4 validation](docs/T4_VALIDATION.md).
 
+**T5.5 (candidate): mobile touch.** A four-way thumb stick and a multi-touch Fire button,
+a two-thumb landscape console with a full-height field, safe-area-aware portrait, and input
+that is cleared on cancel, blur, tab switch and rotation. Keyboard play is unchanged. See the
+[T5.5 validation](docs/T5_5_VALIDATION.md); checks on physical iOS/Android devices are pending.
+
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 
 No external asset dependency, game engine installation, or CI workflow is needed to view the concept gallery.
