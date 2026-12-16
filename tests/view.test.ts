@@ -40,13 +40,17 @@ describe('T5.1 screen-aligned field framing', () => {
               expect(Math.abs(p.y)).toBeLessThan(1);
               expect(Math.abs(p.z)).toBeLessThan(1);
             }
-        expect((camera.right - camera.left) / (camera.top - camera.bottom)).toBeCloseTo(
-          width / height,
-        );
+        expect(
+          camera.projectionMatrix.elements[5] / camera.projectionMatrix.elements[0],
+        ).toBeCloseTo(width / height);
         const north = new T.Vector3(6.5, 0, 0).project(camera);
         const south = new T.Vector3(6.5, 0, 13).project(camera);
         const east = new T.Vector3(13, 0, 6.5).project(camera);
         const west = new T.Vector3(0, 0, 6.5).project(camera);
+        const span = (z: number) =>
+          new T.Vector3(13, 0, z).project(camera).x - new T.Vector3(0, 0, z).project(camera).x;
+        expect(span(13) / span(0)).toBeGreaterThan(1.1);
+        expect(span(13) / span(0)).toBeLessThan(1.2);
         expect(north.y).toBeGreaterThan(south.y);
         expect(east.x).toBeGreaterThan(west.x);
         expect(north.x).toBeCloseTo(south.x);

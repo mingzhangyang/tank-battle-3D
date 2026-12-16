@@ -6,11 +6,11 @@ import { TIERS, shadowMapSize, shadowsEnabled, type Tier } from './quality';
 
 const light = tokens.world.lighting;
 const ELEVATION = (tokens.world.camera.elevationDeg * Math.PI) / 180;
-const DISTANCE = 24;
+const DISTANCE = tokens.world.camera.distance;
 
 /** Camera, lights and tier-dependent renderer settings for a board centred at (cx, cz). */
 export class View {
-  readonly camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
+  readonly camera = new T.PerspectiveCamera(15, 1, 5, 120);
   readonly sun = new T.DirectionalLight(light.sun.color, light.sun.intensity);
   private tier: Tier = 'balanced';
   private width = 1;
@@ -30,6 +30,11 @@ export class View {
     renderer.toneMapping = T.NeutralToneMapping;
     renderer.toneMappingExposure = light.exposure;
     scene.add(new T.HemisphereLight(light.sky.color, light.sky.ground, light.sky.intensity));
+    // Grazing fill picks out the right-hand bevels without a second shadow pass.
+    const rim = new T.DirectionalLight(light.rim.color, light.rim.intensity);
+    rim.position.set(cx + 9, 3, cz - 5);
+    rim.target = this.sun.target;
+    scene.add(rim);
     const [ox, oy, oz] = light.sun.offset;
     this.sun.position.set(cx + ox, oy, cz + oz);
     this.sun.target.position.set(cx, 0, cz);
@@ -80,17 +85,23 @@ export class View {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     const aspect = this.width / this.height;
-    const { halfW, halfH, centerY } = frameField(
+    const { halfH, centerY } = frameField(
       this.boardWidth,
       this.boardDepth,
       aspect,
       ELEVATION,
+      DISTANCE,
     );
-    this.camera.left = -halfW;
-    this.camera.right = halfW;
-    this.camera.top = centerY + halfH;
-    this.camera.bottom = centerY - halfH;
-    this.camera.updateProjectionMatrix();
+    this.camera.fov = T.MathUtils.radToDeg(2 * Math.atan(halfH / DISTANCE));
+    // Shift the crop without tilting the lens or changing the input axes.
+    this.camera.setViewOffset(
+      this.width,
+      this.height,
+      0,
+      (-centerY * this.height) / (2 * halfH),
+      this.width,
+      this.height,
+    );
     this.renderer.setPixelRatio(
       Math.min(window.devicePixelRatio || 1, TIERS[this.tier].pixelRatioCap),
     );

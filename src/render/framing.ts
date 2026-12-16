@@ -1,4 +1,4 @@
-// Screen-space bounds for the screen-aligned orthographic field. World units are tiles.
+// Screen-space bounds for the screen-aligned perspective field. World units are tiles.
 import { MAX_SHAKE } from './camera-impulse';
 
 export const TRAY_RIM_X = 0.15;
@@ -10,14 +10,31 @@ export const FIELD_TOP = 1.1;
 const GUTTER = 0.12;
 
 /** Tight, aspect-preserving fit of the projected field, including lateral camera feedback. */
-export function frameField(width: number, depth: number, aspect: number, elevation: number) {
+export function frameField(
+  width: number,
+  depth: number,
+  aspect: number,
+  elevation: number,
+  distance: number,
+) {
   const halfX = width / 2 + Math.max(TRAY_RIM_X, FIELD_OVERHANG) + MAX_SHAKE + GUTTER;
   const halfZ = depth / 2 + Math.max(TRAY_RIM_Z, FIELD_OVERHANG);
   const sin = Math.sin(elevation),
     cos = Math.cos(elevation);
-  // Camera-up is (0, cos(elevation), -sin(elevation)).
-  const top = halfZ * sin + FIELD_TOP * cos;
-  const bottom = -halfZ * sin + TRAY_BOTTOM * cos;
-  const halfH = Math.max((top - bottom) / 2 + GUTTER, halfX / aspect);
-  return { halfW: halfH * aspect, halfH, centerY: (top + bottom) / 2 };
+  // Project all four height/depth corners onto the plane through the board
+  // centre. The nearest corner sets the horizontal limit, including shake.
+  let top = -Infinity,
+    bottom = Infinity,
+    widest = 0;
+  for (const y of [TRAY_BOTTOM, FIELD_TOP]) {
+    for (const z of [-halfZ, halfZ]) {
+      const scale = distance / (distance - y * sin - z * cos);
+      const projected = (y * cos - z * sin) * scale;
+      top = Math.max(top, projected);
+      bottom = Math.min(bottom, projected);
+      widest = Math.max(widest, halfX * scale);
+    }
+  }
+  const halfH = Math.max((top - bottom) / 2 + GUTTER, widest / aspect);
+  return { halfH, centerY: (top + bottom) / 2 };
 }
