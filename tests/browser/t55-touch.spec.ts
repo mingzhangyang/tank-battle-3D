@@ -116,7 +116,8 @@ test.describe('touch controls', () => {
     expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
-  test('cancel, blur, tab switch and rotation leave no residual input', async ({ page }) => {
+  // Split in two so an idle tank is not exposed to live enemies for the whole sequence.
+  test('touch cancel and tab switch leave no residual input', async ({ page }) => {
     const canvas = await startCampaign(page);
     const cdp = await page.context().newCDPSession(page);
     const stick = await centre(page.locator('#stick'));
@@ -143,6 +144,15 @@ test.describe('touch controls', () => {
     await expect(page.locator('#stick')).toHaveAttribute('data-direction', 'idle');
     await expectStill(canvas);
     await touch(cdp, 'touchEnd', []);
+  });
+
+  test('app switch and rotation leave no residual input', async ({ page }) => {
+    const canvas = await startCampaign(page);
+    const cdp = await page.context().newCDPSession(page);
+    const stick = await centre(page.locator('#stick'));
+    const fire = await centre(page.locator('#fire'));
+    const up = { id: 0, x: stick.x, y: stick.y - stick.r * 0.8 };
+    const trigger = { id: 1, x: fire.x, y: fire.y };
 
     // 3. App switch (window blur) pauses; resuming with no finger down stays still.
     await touch(cdp, 'touchStart', [up]);
@@ -211,6 +221,57 @@ test.describe('touch controls', () => {
     await reset.tap();
     await expect(reset).toHaveText('Reset', { timeout: 5000 });
     expect(await num(canvas, 'data-player-shots')).toBeGreaterThan(0);
+  });
+
+  test('an armed Reset never carries across pause, rotation or a new run', async ({ page }) => {
+    const canvas = await startCampaign(page);
+    const reset = page.locator('#restart');
+    await page.locator('#fire').tap();
+    await expect.poll(() => num(canvas, 'data-player-shots')).toBeGreaterThan(0);
+    const click = (id: string) => page.evaluate((i) => document.getElementById(i)!.click(), id);
+    // Arm, cross a transition and tap again back to back, all inside the 2.6 s window, so a
+    // leaked deadline would reset the run. The elapsed-time guard keeps the check meaningful.
+    const acrossTransition = async (transition: () => Promise<void>) => {
+      await expect(reset).toHaveText('Reset');
+      const start = Date.now();
+      await reset.tap();
+      await transition();
+      const label = await reset.textContent();
+      await reset.tap();
+      const shots = await num(canvas, 'data-player-shots');
+      expect(Date.now() - start, 'steps must fit the confirmation window').toBeLessThan(2400);
+      expect(label).toBe('Reset');
+      expect(shots).toBeGreaterThan(0);
+      await expect(reset).toHaveText('Tap again');
+      // Let this fresh arm expire before the next case.
+      await expect(reset).toHaveText('Reset', { timeout: 5000 });
+    };
+    // 1. Pause and resume.
+    await acrossTransition(async () => {
+      await click('pause');
+      await click('resume');
+    });
+    // 2. App switch (blur pauses), then resume.
+    await acrossTransition(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await click('resume');
+    });
+    // 3. Rotation (pauses on touch), then resume.
+    await acrossTransition(async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await click('resume');
+    });
+    // 4. A keyboard reset starts a new run and must not leave the next run armed.
+    const start = Date.now();
+    await reset.tap();
+    await reset.focus();
+    await page.keyboard.press('Enter');
+    const label = await reset.textContent();
+    const armed = await reset.getAttribute('data-armed');
+    expect(Date.now() - start, 'steps must fit the confirmation window').toBeLessThan(2400);
+    expect(label).toBe('Reset');
+    expect(armed).toBeNull();
+    await expect(canvas).toHaveAttribute('data-player-shots', '0');
   });
 
   test('touch gestures on the field never scroll or zoom the page', async ({ page }) => {

@@ -210,6 +210,7 @@ export class Game {
             return;
           }
           this.disposed = true;
+          this.disarmReset();
           cancelAnimationFrame(this.raf);
           observer.disconnect();
           lifecycle.abort();
@@ -263,6 +264,8 @@ export class Game {
     );
   }
   private replaceWorld(world: World) {
+    // A pending Reset confirmation belongs to the run it was armed in.
+    this.disarmReset();
     this.world = world;
     this.profile?.reset();
     this.audio.setStage(world.campaign?.stage ?? 0);
@@ -289,6 +292,8 @@ export class Game {
     this.clock.reset();
     this.last = 0;
     this.input?.clear();
+    // Pause, resume, rotation, app switch and results all end the confirmation window.
+    this.disarmReset();
     if (this.menu?.open) return;
     if (terminal) this.hud.showResult(this.world.campaign!);
     else this.hud.showPaused(this.paused);
@@ -312,6 +317,7 @@ export class Game {
     return true;
   }
   private disarmReset() {
+    if (!this.resetArmedUntil) return;
     this.resetArmedUntil = 0;
     clearTimeout(this.resetTimer);
     this.hud.armReset(false);
@@ -362,6 +368,7 @@ export class Game {
   }
   private fail(title: string, message: string) {
     this.lost = true;
+    this.disarmReset();
     this.audio.park();
     cancelAnimationFrame(this.raf);
     this.benchmark?.abort(message);
