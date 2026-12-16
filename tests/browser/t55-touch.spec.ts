@@ -18,8 +18,8 @@ async function centre(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, r: box.width / 2 };
 }
 
-async function startCampaign(page: Page) {
-  await page.goto('/');
+async function startCampaign(page: Page, route = '/') {
+  await page.goto(route);
   await page.locator('#start-campaign').click();
   const canvas = page.locator('#battle');
   await expect(canvas).toHaveAttribute('data-ready', 'true');
@@ -35,7 +35,8 @@ async function expectStill(canvas: Locator, ms = 400, attempts = 3): Promise<voi
   const page = canvas.page();
   // HUD attributes are throttled (~180 ms): let the field advance past a fresh write first.
   const tick = await num(canvas, 'data-tick');
-  await expect.poll(() => num(canvas, 'data-tick')).toBeGreaterThan(tick + 20);
+  // Generous: CI's software GPU can render far below 60 fps.
+  await expect.poll(() => num(canvas, 'data-tick'), { timeout: 20_000 }).toBeGreaterThan(tick + 20);
   const lives = await page.locator('#lives').textContent();
   const z = await num(canvas, 'data-player-z');
   const x = await num(canvas, 'data-player-x');
@@ -224,27 +225,34 @@ test.describe('touch controls', () => {
   });
 
   test('an armed Reset never carries across pause, rotation or a new run', async ({ page }) => {
+    // Controllable page clock: time flows normally, and is frozen around each check so the
+    // 2.6 s confirmation window cannot expire on its own, however slow the runner is.
+    await page.clock.install();
     const canvas = await startCampaign(page);
     const reset = page.locator('#restart');
     await page.locator('#fire').tap();
     await expect.poll(() => num(canvas, 'data-player-shots')).toBeGreaterThan(0);
     const click = (id: string) => page.evaluate((i) => document.getElementById(i)!.click(), id);
-    // Arm, cross a transition and tap again back to back, all inside the 2.6 s window, so a
-    // leaked deadline would reset the run. The elapsed-time guard keeps the check meaningful.
+    const freeze = async () => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+    // Arm, cross a transition and tap again with time stopped: a leaked deadline would reset.
     const acrossTransition = async (transition: () => Promise<void>) => {
       await expect(reset).toHaveText('Reset');
-      const start = Date.now();
+      await freeze();
       await reset.tap();
+      expect(await reset.getAttribute('data-armed')).toBe('true');
       await transition();
       const label = await reset.textContent();
+      const armed = await reset.getAttribute('data-armed');
       await reset.tap();
       const shots = await num(canvas, 'data-player-shots');
-      expect(Date.now() - start, 'steps must fit the confirmation window').toBeLessThan(2400);
       expect(label).toBe('Reset');
+      expect(armed).toBeNull();
       expect(shots).toBeGreaterThan(0);
-      await expect(reset).toHaveText('Tap again');
-      // Let this fresh arm expire before the next case.
-      await expect(reset).toHaveText('Reset', { timeout: 5000 });
+      expect(await reset.textContent()).toBe('Tap again');
+      // Expire this fresh arm deterministically (one jump fires the due timer), then let time flow.
+      await page.clock.fastForward(3000);
+      await expect(reset).toHaveText('Reset');
+      await page.clock.resume();
     };
     // 1. Pause and resume.
     await acrossTransition(async () => {
@@ -262,16 +270,15 @@ test.describe('touch controls', () => {
       await click('resume');
     });
     // 4. A keyboard reset starts a new run and must not leave the next run armed.
-    const start = Date.now();
+    await freeze();
     await reset.tap();
+    expect(await reset.getAttribute('data-armed')).toBe('true');
     await reset.focus();
     await page.keyboard.press('Enter');
-    const label = await reset.textContent();
-    const armed = await reset.getAttribute('data-armed');
-    expect(Date.now() - start, 'steps must fit the confirmation window').toBeLessThan(2400);
-    expect(label).toBe('Reset');
-    expect(armed).toBeNull();
-    await expect(canvas).toHaveAttribute('data-player-shots', '0');
+    expect(await reset.textContent()).toBe('Reset');
+    expect(await reset.getAttribute('data-armed')).toBeNull();
+    expect(await num(canvas, 'data-player-shots')).toBe(0);
+    await page.clock.resume();
   });
 
   test('touch gestures on the field never scroll or zoom the page', async ({ page }) => {
@@ -391,7 +398,8 @@ for (const { notched, ...size } of layouts) {
 
 test('desktop mouse can drive the stick and keyboard still plays', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const canvas = await startCampaign(page);
+  // Low tier keeps CI's software GPU responsive; input paths do not depend on the tier.
+  const canvas = await startCampaign(page, '/?quality=low');
   const stick = await centre(page.locator('#stick'));
   const z = await num(canvas, 'data-player-z');
   await page.mouse.move(stick.x, stick.y);
