@@ -1,20 +1,32 @@
+// Input aggregation: keyboard, the pointer stick/fire controls and focused-button keys all
+// feed one Command. The simulation only ever sees read(); nothing here knows about Three.js.
 import type { Command } from '../core/types';
+import { FireButton, TouchStick } from './touch';
+
+const DIRECTIONS: Record<string, number> = {
+  ArrowUp: 0,
+  KeyW: 0,
+  ArrowRight: 1,
+  KeyD: 1,
+  ArrowDown: 2,
+  KeyS: 2,
+  ArrowLeft: 3,
+  KeyA: 3,
+};
+const STICK = 'touch:stick';
+const TRIGGER = 'touch:fire';
+
 export class Input {
+  /** Insertion-ordered: the most recently pressed direction wins. */
   private held = new Map<string, number>();
   private firing = new Set<string>();
+  /** A trigger press survives until the simulation has read it once, so quick taps count. */
+  private firePending = false;
   private listeners = new AbortController();
+  private stick: TouchStick | undefined;
+  private fire: FireButton | undefined;
   constructor() {
     const signal = this.listeners.signal;
-    const directions: Record<string, number> = {
-      ArrowUp: 0,
-      KeyW: 0,
-      ArrowRight: 1,
-      KeyD: 1,
-      ArrowDown: 2,
-      KeyS: 2,
-      ArrowLeft: 3,
-      KeyA: 3,
-    };
     window.addEventListener(
       'keydown',
       (e) => {
@@ -25,11 +37,11 @@ export class Input {
           e.target.closest('input,select,button,textarea,a,[contenteditable]')
         )
           return;
-        if (e.code in directions || e.code === 'Space') {
+        if (e.code in DIRECTIONS || e.code === 'Space') {
           e.preventDefault();
           if (e.repeat) return;
-          if (e.code === 'Space') this.firing.add(e.code);
-          else this.held.set(e.code, directions[e.code]);
+          if (e.code === 'Space') this.press(e.code);
+          else this.held.set(e.code, DIRECTIONS[e.code]);
           this.sync();
         }
       },
@@ -44,38 +56,40 @@ export class Input {
       },
       { signal },
     );
+    const stick = document.getElementById('stick');
+    if (stick)
+      this.stick = new TouchStick(stick, signal, () => {
+        this.held.delete(STICK);
+        if (this.stick?.direction != null) this.held.set(STICK, this.stick.direction);
+        this.sync();
+      });
+    const fire = document.getElementById('fire');
+    if (fire)
+      this.fire = new FireButton(fire, signal, () => {
+        if (this.fire?.held) this.press(TRIGGER);
+        else this.firing.delete(TRIGGER);
+        this.sync();
+      });
+    // Field controls are game surfaces: no long-press menus, callouts or text selection.
+    const controls = document.querySelector('.controls');
+    for (const type of ['contextmenu', 'selectstart', 'dragstart'] as const)
+      controls?.addEventListener(type, (e) => e.preventDefault(), { signal });
+    // Keyboard activation remains usable when a stick arrow or fire receives focus.
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-dir],#fire')) {
       const direction = button.dataset.dir === undefined ? null : Number(button.dataset.dir);
-      const release = (e: PointerEvent) => {
-        const key = 'p' + e.pointerId;
+      const key = 'button:' + button.id + ':' + direction;
+      const up = () => {
         this.held.delete(key);
         this.firing.delete(key);
         this.sync();
       };
-      button.addEventListener(
-        'pointerdown',
-        (e) => {
-          if (e.button !== 0) return;
-          e.preventDefault();
-          button.setPointerCapture(e.pointerId);
-          const key = 'p' + e.pointerId;
-          if (direction === null) this.firing.add(key);
-          else this.held.set(key, direction);
-          this.sync();
-        },
-        { signal },
-      );
-      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
-        button.addEventListener(name, release, { signal });
-      // Keyboard activation remains usable when a control receives focus.
       button.addEventListener(
         'keydown',
         (e) => {
           if (e.code !== 'Space' && e.code !== 'Enter') return;
           e.preventDefault();
           if (e.repeat) return;
-          const key = 'button:' + button.id + ':' + direction;
-          if (direction === null) this.firing.add(key);
+          if (direction === null) this.press(key);
           else this.held.set(key, direction);
           this.sync();
         },
@@ -86,47 +100,59 @@ export class Input {
         (e) => {
           if (e.code !== 'Space' && e.code !== 'Enter') return;
           e.preventDefault();
-          const key = 'button:' + button.id + ':' + direction;
-          this.held.delete(key);
-          this.firing.delete(key);
-          this.sync();
+          up();
         },
         { signal },
       );
-      button.addEventListener(
-        'blur',
-        () => {
-          const key = 'button:' + button.id + ':' + direction;
-          this.held.delete(key);
-          this.firing.delete(key);
-          this.sync();
-        },
-        { signal },
-      );
+      button.addEventListener('blur', up, { signal });
     }
-    window.addEventListener('blur', () => this.clear(), { signal });
-    document.addEventListener('visibilitychange', () => this.clear(), { signal });
+    // Interruptions: app switch, tab hide, bfcache and rotation all drop every held input.
+    const clear = () => this.clear();
+    window.addEventListener('blur', clear, { signal });
+    window.addEventListener('pagehide', clear, { signal });
+    document.addEventListener('visibilitychange', clear, { signal });
+    matchMedia('(orientation: portrait)').addEventListener('change', clear, { signal });
   }
   read(): Command {
     let direction: number | null = null;
     for (const d of this.held.values()) direction = d;
-    return { direction, fire: this.firing.size > 0 };
+    const fire = this.firing.size > 0 || this.firePending;
+    this.firePending = false;
+    return { direction, fire };
+  }
+  /** True while any source is holding a direction or the trigger. */
+  get engaged() {
+    return this.held.size > 0 || this.firing.size > 0;
   }
   clear() {
+    // Forget captured pointers too: a finger that stays down must lift before it steers again.
+    this.stick?.reset();
+    this.fire?.reset();
     this.held.clear();
     this.firing.clear();
+    this.firePending = false;
     this.sync();
   }
   dispose() {
     this.clear();
     this.listeners.abort();
   }
+  private press(key: string) {
+    if (!this.firing.has(key)) this.firePending = true;
+    this.firing.add(key);
+  }
   private sync() {
     const values = [...this.held.values()];
+    const current = values.length ? values[values.length - 1] : null;
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-dir],#fire'))
       button.classList.toggle(
         'held',
-        button.id === 'fire' ? this.firing.size > 0 : values.includes(Number(button.dataset.dir)),
+        button.id === 'fire' ? this.firing.size > 0 : current === Number(button.dataset.dir),
       );
+    const stick = document.getElementById('stick');
+    if (stick) {
+      const label = current === null ? 'idle' : String(current);
+      if (stick.dataset.direction !== label) stick.dataset.direction = label;
+    }
   }
 }

@@ -181,6 +181,19 @@ export class Hud {
       ...document.querySelectorAll<HTMLButtonElement>('[data-dir],#fire'),
     ])
       c.disabled = value;
+    // The stick surface itself is not a form control; inert removes its pointer input too.
+    const stick = document.getElementById('stick');
+    if (stick) {
+      stick.inert = value;
+      stick.classList.toggle('disabled', value);
+    }
+  }
+  armReset(armed: boolean) {
+    this.restart.textContent = armed ? 'Tap again' : 'Reset';
+    if (armed) this.restart.dataset.armed = 'true';
+    else delete this.restart.dataset.armed;
+    if (armed) this.restart.setAttribute('aria-label', 'Tap again to reset the run');
+    else this.restart.removeAttribute('aria-label');
   }
   setLabStatus(message: string) {
     if (message !== this.statusCache) {
