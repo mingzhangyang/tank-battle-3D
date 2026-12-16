@@ -91,13 +91,17 @@ describe('terrain follows per-tile grid edits', () => {
 
 describe('tabletop stage texture', () => {
   it('darkens under the board drop shadow and stays opaque', async () => {
-    const { tableTexture } = await import('../src/render/stage');
+    const { tableTexture, TABLE_SIZE } = await import('../src/render/stage');
     const tex = tableTexture(13, 13);
     const { data, width } = tex.image as { data: Uint8Array; width: number };
-    const at = (u: number, v: number) =>
-      data[(Math.floor(v * width) * width + Math.floor(u * width)) * 4];
+    // Sample by world offset (tiles) from the board centre; +z is the near, south edge.
+    const at = (x: number, z: number) => {
+      const u = 0.5 + x / TABLE_SIZE,
+        v = 0.5 - z / TABLE_SIZE;
+      return data[(Math.floor(v * width) * width + Math.floor(u * width)) * 4];
+    };
     // Just outside the board's south-east corner (in shadow) vs. the open table to the west.
-    expect(at(0.62, 0.37)).toBeLessThan(at(0.3, 0.5));
+    expect(at(6.72, 7.28)).toBeLessThan(at(-11.2, 0));
     for (let i = 3; i < data.length; i += 4) expect(data[i]).toBe(255);
   });
 });

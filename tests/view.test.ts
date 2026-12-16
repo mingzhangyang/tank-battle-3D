@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import tokens from '../art/design-tokens.json';
 import { MAX_SHAKE } from '../src/render/camera-impulse';
 import { FIELD_OVERHANG, FIELD_TOP, TRAY_BOTTOM, TRAY_RIM_Z } from '../src/render/framing';
+import { TABLE_SIZE } from '../src/render/stage';
 import { View } from '../src/render/view';
 
 afterEach(() => {
@@ -59,5 +60,43 @@ describe('T5.1 screen-aligned field framing', () => {
     }
     expect(tokens.world.camera.azimuthDeg).toBe(0);
     expect(tokens.world.camera.elevationDeg).toBe(47);
+  });
+
+  it.each([
+    [1280, 900],
+    [2560, 1080],
+    [390, 844],
+    [360, 800],
+    [300, 700],
+    [320, 640],
+    [844, 390],
+    [300, 120],
+  ])('keeps the table under every screen corner at %i × %i', (width, height) => {
+    vi.stubGlobal('window', { devicePixelRatio: 2 });
+    const renderer = {
+      shadowMap: {},
+      setPixelRatio: vi.fn(),
+      setSize: vi.fn(),
+    } as unknown as T.WebGLRenderer;
+    const view = new View(new T.Scene(), renderer, 13, 13);
+    view.resize(width, height);
+    view.setShake(MAX_SHAKE);
+    const camera = view.camera;
+    camera.updateMatrixWorld(true);
+    // The table quad sits at y = -0.63; past its edge only the flat backdrop would show.
+    const table = new T.Plane(new T.Vector3(0, 1, 0), 0.63);
+    for (const [x, y] of [
+      [-1, 1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+    ]) {
+      const target = new T.Vector3(x, y, 0.5).unproject(camera);
+      const ray = new T.Ray(camera.position, target.sub(camera.position).normalize());
+      const hit = ray.intersectPlane(table, new T.Vector3());
+      expect(hit).not.toBeNull();
+      expect(Math.abs(hit!.x - 6.5)).toBeLessThan(TABLE_SIZE / 2 - 2);
+      expect(Math.abs(hit!.z - 6.5)).toBeLessThan(TABLE_SIZE / 2 - 2);
+    }
   });
 });
