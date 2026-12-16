@@ -4,10 +4,23 @@ import * as T from 'three';
 import { BASE_MAX_HP } from '../core/world';
 import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
 import { QUARTERS, quarterX, quarterZ, type HitKind, type TileKind } from '../maps/schema';
-import { C, bake, colorMat, cylinder, instance, p, part, setAt, type Part } from './kit';
+import {
+  C,
+  contactPatch,
+  contactMaterial,
+  bake,
+  colorMat,
+  cylinder,
+  instance,
+  p,
+  part,
+  setAt,
+  type Part,
+} from './kit';
 import { TRAY_RIM_X, TRAY_RIM_Z } from './framing';
 import { brickFinish } from './terrain-finish';
 import { themeFor, type TerrainTheme } from './terrain-theme';
+import { surfaceDetails } from './surface-details';
 import { WaterMotion } from './water-motion';
 
 /** One instanced mesh holding every tile of a single kind. Grows when tiles are added. */
@@ -182,6 +195,8 @@ function ripple(length: number, width: number, x: number, z: number, c: string):
 }
 
 export class Terrain {
+  private details: T.Mesh;
+  private contacts: T.InstancedMesh;
   private ground: T.InstancedMesh;
   private layers: TileLayer[];
   private depot: T.Mesh;
@@ -234,6 +249,22 @@ export class Terrain {
       map.width * map.height,
     );
     const cells = map.cells();
+    this.details = new T.Mesh(
+      surfaceDetails(map),
+      new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 1 }),
+    );
+    this.details.name = 'surface-details';
+    this.details.receiveShadow = true;
+    scene.add(this.details);
+    this.contacts = instance(
+      scene,
+      contactPatch(0.41, 6, 0.31),
+      contactMaterial(),
+      cells.length * 4,
+    );
+    this.contacts.name = 'wall-contacts';
+    this.contacts.receiveShadow = false;
+    this.syncContacts(cells);
     this.drawn = cells.map((c) => c.kind);
     this.drawnMasks = cells.map((c) => c.brickMask);
     for (const c of cells) this.paintGround(c.x, c.z, c.kind);
@@ -350,6 +381,10 @@ export class Terrain {
       this.paintGround(c.x, c.z, c.kind);
       painted = true;
     }
+    if (repaintAll || touched.has('w')) {
+      this.details.geometry.dispose();
+      this.details.geometry = surfaceDetails(map);
+    }
     if (painted) {
       this.ground.instanceMatrix.needsUpdate = true;
       if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
@@ -358,11 +393,33 @@ export class Terrain {
       if (touched.has(layer.kind) || (themeChanged && layer.kind === 'w'))
         layer.sync(cells, layer.kind === 'w' ? this.theme.waterTint : undefined);
     }
+    if (touched.has('b') || touched.has('s')) this.syncContacts(cells);
     if (touched.size || !sameMap) this.syncRubble(cells);
     if (touched.has('A') || hpChanged) this.rebuildDepot(cells);
   }
   animateWater(seconds: number, enabled: boolean) {
     this.waterMotion.update(seconds, enabled);
+  }
+  private syncContacts(cells: readonly Cell[]) {
+    let count = 0;
+    for (const { x, z, kind, brickMask } of cells) {
+      if (kind === 's') setAt(this.contacts, count++, x + 0.5, 0.003, z + 0.5);
+      if (kind === 'b')
+        for (const q of QUARTERS) {
+          if (brickMask & (1 << q))
+            setAt(
+              this.contacts,
+              count++,
+              x + 0.26 + quarterX(q) * 0.96,
+              0.003,
+              z + 0.26 + quarterZ(q) * 0.96,
+              0,
+              0.52,
+            );
+        }
+    }
+    this.contacts.count = count;
+    this.contacts.instanceMatrix.needsUpdate = true;
   }
   private syncRubble(cells: readonly Cell[]) {
     const keys: number[] = [];

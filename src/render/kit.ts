@@ -123,3 +123,38 @@ export function instance(
   scene.add(mesh);
   return mesh;
 }
+
+/** Soft contact patch with a solid core and feathered perimeter. A higher
+ * exponent fits square feet. Vertex alpha keeps this texture-free on Low. */
+export function contactPatch(radius: number, exponent: number, opacity: number) {
+  const positions: number[] = [],
+    colors: number[] = [],
+    indices: number[] = [];
+  const segments = exponent > 2 ? 8 : 12;
+  const curve = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / exponent);
+  for (let i = 0; i < segments; i++) {
+    const angle = (i * 2 * Math.PI) / segments;
+    const x = radius * curve(Math.cos(angle)),
+      z = -radius * curve(Math.sin(angle));
+    positions.push(x, 0, z, x * 1.42, 0, z * 1.42);
+    colors.push(1, 1, 1, opacity, 1, 1, 1, 0);
+    const a = i * 2,
+      b = ((i + 1) % segments) * 2;
+    if (i > 0 && b !== 0) indices.push(0, a, b);
+    indices.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+export function contactMaterial() {
+  return new T.MeshBasicMaterial({
+    color: p.shadow,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+  });
+}

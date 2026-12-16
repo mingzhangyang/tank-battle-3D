@@ -3,7 +3,7 @@ import * as T from 'three';
 import { DIRS, MAX_PROXIES } from '../core/rules';
 import type { BattleEvent } from '../core/types';
 import type { World } from '../core/world';
-import { instance, p, setAt } from './kit';
+import { contactMaterial, contactPatch, instance, p, setAt } from './kit';
 import { createHull, createTurret } from './tank-models';
 
 export { createHull, createTurret } from './tank-models';
@@ -11,7 +11,7 @@ export { createHull, createTurret } from './tank-models';
 /** Same two instanced batches per archetype; satin paint is shared by all tank parts. */
 const tankPaint = new T.MeshStandardMaterial({
   vertexColors: true,
-  roughness: 0.64,
+  roughness: 0.43,
   metalness: 0,
 });
 /** Instance capacity per archetype: every tank in the largest stress fixture. */
@@ -37,19 +37,7 @@ export class TankLayer {
         turret: instance(scene, createTurret(i), tankPaint, CAPACITY, true),
       });
     }
-    const shadowGeom = new T.CircleGeometry(0.48, 20);
-    shadowGeom.rotateX(-Math.PI / 2);
-    this.shadows = instance(
-      scene,
-      shadowGeom,
-      new T.MeshBasicMaterial({
-        color: p.shadow,
-        transparent: true,
-        opacity: 0.26,
-        depthWrite: false,
-      }),
-      CAPACITY,
-    );
+    this.shadows = instance(scene, contactPatch(0.4, 2, 0.32), contactMaterial(), CAPACITY);
     this.shadows.receiveShadow = false;
     const ringGeom = new T.RingGeometry(0.5, 0.58, 32);
     ringGeom.rotateX(-Math.PI / 2);
