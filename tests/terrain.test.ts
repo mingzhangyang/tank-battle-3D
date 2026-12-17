@@ -5,6 +5,7 @@ import { loadMap } from '../src/maps/loader';
 import { MEADOW } from '../src/maps/meadow';
 import { C, p } from '../src/render/kit';
 import { Stage } from '../src/render/stage';
+import { SHELF_TOP, SHELF_DEPTH, TRAY_RIM_X, TRAY_RIM_Z, TRAY_BOTTOM } from '../src/render/framing';
 import { Terrain } from '../src/render/terrain';
 import { BRICK_TINTS } from '../src/render/terrain-finish';
 import { themeFor } from '../src/render/terrain-theme';
@@ -435,5 +436,34 @@ describe('T5.7 stage finishes', () => {
     [tray, details].forEach((mesh, i) =>
       expect(mesh.geometry.getAttribute('position').array).toEqual(original[i]),
     );
+  });
+});
+
+describe('T5.7 display shelf', () => {
+  it('keeps all landmarks behind the field and releases old geometry on stage changes', () => {
+    const scene = new T.Scene();
+    const terrain = new Terrain(scene, loadMap(MEADOW));
+    const shelf = scene.getObjectByName('scenery') as T.Mesh;
+    const bounds = new T.Box3(
+      new T.Vector3(-TRAY_RIM_X, TRAY_BOTTOM, -TRAY_RIM_Z - SHELF_DEPTH),
+      new T.Vector3(13 + TRAY_RIM_X, SHELF_TOP, 0),
+    ).expandByScalar(1e-5);
+    for (const stage of [...STAGES, MEADOW]) {
+      const previous = shelf.geometry;
+      let disposed = false;
+      previous.addEventListener('dispose', () => {
+        disposed = true;
+      });
+      const map = loadMap(stage);
+      terrain.sync(map);
+      expect(disposed).toBe(previous !== shelf.geometry);
+      expect(bounds.containsBox(new T.Box3().setFromObject(shelf))).toBe(true);
+      expect(shelf.geometry.getAttribute('position').count / 3).toBeLessThan(2400);
+      const geometry = shelf.geometry;
+      const brick = map.cells().find((c) => c.kind === 'b')!;
+      map.breakQuarter(brick.x, brick.z, 0);
+      terrain.sync(map);
+      expect(shelf.geometry).toBe(geometry);
+    }
   });
 });

@@ -17,6 +17,7 @@ import {
   setAt,
   type Part,
 } from './kit';
+import { sceneryGeometry } from './scenery';
 import { trayGeometry } from './tray';
 import { brickFinish } from './terrain-finish';
 import { themeFor, type TerrainTheme } from './terrain-theme';
@@ -187,6 +188,7 @@ export class Terrain {
   private readonly waterMotion: WaterMotion;
   private rubbleKeys: number[] = [];
   private theme: TerrainTheme;
+  private readonly scenery: T.Mesh;
   private readonly tray: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
   private map: TileGrid;
   private version: number;
@@ -203,6 +205,11 @@ export class Terrain {
     this.tray.position.set(map.width / 2, 0, map.height / 2);
     this.tray.receiveShadow = true;
     scene.add(this.tray);
+    this.scenery = new T.Mesh(sceneryGeometry(map.width, map.height, this.theme), colorMat);
+    this.scenery.name = 'scenery';
+    this.scenery.position.copy(this.tray.position);
+    this.scenery.castShadow = this.scenery.receiveShadow = true;
+    scene.add(this.scenery);
     this.ground = instance(
       scene,
       // Abutting tiles keep the soft checker rhythm without a dark spreadsheet-like grid.
@@ -324,6 +331,8 @@ export class Terrain {
     if (themeChanged) {
       this.theme = nextTheme;
       this.tray.material.color.set(nextTheme.trayTint);
+      this.scenery.geometry.dispose();
+      this.scenery.geometry = sceneryGeometry(map.width, map.height, nextTheme);
       this.tray.geometry.dispose();
       this.tray.geometry = trayGeometry(map.width, map.height, nextTheme);
     }
