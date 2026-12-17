@@ -4,7 +4,7 @@ import { DIRS, MUZZLE_OFFSET } from '../core/rules';
 import type { Tank } from '../core/types';
 import type { World } from '../core/world';
 import { C, instance, p, O } from './kit';
-import { TIERS, type Tier } from './quality';
+import { shadowsEnabled, TIERS, type Tier } from './quality';
 import { muzzlePose } from './tank-models';
 
 type Particle = {
@@ -43,6 +43,7 @@ const smokeColor = C(p.steelDark);
 const tint = new T.Color();
 
 export class Effects {
+  private lastShadows: boolean | undefined;
   private chips: T.InstancedMesh;
   private puffs: T.InstancedMesh;
   private particles: Particle[] = [];
@@ -62,6 +63,9 @@ export class Effects {
     }
     puff.setAttribute('color', shades);
     this.puffs = instance(scene, puff, new T.MeshBasicMaterial({ vertexColors: true }), POOL_SIZE);
+    // Include instance colors in the initial shader variant, even before a burst.
+    this.chips.setColorAt(0, tint);
+    this.puffs.setColorAt(0, tint);
     this.chips.name = 'fx-chips';
     this.puffs.name = 'fx-puffs';
     this.chips.receiveShadow = this.puffs.receiveShadow = false;
@@ -321,10 +325,14 @@ export class Effects {
       this.particles[write++] = a;
     }
     this.particles.length = write;
+    // Let Three prepare both programs on the first frame of a shadow mode.
+    // Zero instances submit no triangles. Keep idle batches hidden thereafter.
+    const warm = this.lastShadows !== shadowsEnabled(tier);
+    this.lastShadows = shadowsEnabled(tier);
     this.chips.count = chips;
     this.puffs.count = puffs;
     for (const mesh of [this.chips, this.puffs]) {
-      mesh.visible = mesh.count > 0;
+      mesh.visible = warm || mesh.count > 0;
       if (mesh.count) {
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

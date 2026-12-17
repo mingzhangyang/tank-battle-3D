@@ -29,7 +29,7 @@ The initial authoring environment had no DNS access to npm or GitHub via git; so
 - 13 × 13 Meadow Depot, brick/steel/water/base geometry on a wooden tray and tabletop, warm light with neutral tone mapping, tier-dependent real/contact shadows, fixed orthographic screen-aligned camera (azimuth 0 rather than 45° for unambiguous cardinal input; elevation ~57°). Compare to T0 art plates; final visual sign-off pending.
 - Move with WASD/arrow keys or touch buttons; fire with Space or touch FIRE. One player and six scripted moving/firing proxies. No enemy damage, destructible terrain, scoring, game-over or campaign yet; those are T2/T3.
 - Deterministic fixed-step core with cardinal hull collisions, tank separation, swept first-hit projectiles, capped catch-up, deterministic seed and separate renderer. Water blocks hulls and permits shots. Impact effects are decorative only.
-- Quality selector, adaptive auto tier, pause/reset, context-loss reload, reduced-motion particles/turning, safe-area-responsive layout and two-pointer controls.
+- Quality selector, adaptive auto tier, pause/reset, context-loss reload (T5.9 adds automatic restoration into pause), reduced-motion particles/turning, safe-area-responsive layout and two-pointer controls.
 - Performance lab at `/?benchmark=1&quality=balanced`. This does not require separate gameplay code or mocked renderer.
 
 ## Evidence at authoring

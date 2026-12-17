@@ -13,6 +13,7 @@ export class View {
   readonly camera = new T.PerspectiveCamera(15, 1, 5, 120);
   readonly sun = new T.DirectionalLight(light.sun.color, light.sun.intensity);
   private tier: Tier = 'balanced';
+  private ratio = 0;
   private width = 1;
   private height = 1;
   private readonly homeX: number;
@@ -72,7 +73,7 @@ export class View {
     this.renderer.shadowMap.enabled = shadowsEnabled(tier);
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     const size = shadowMapSize(tier);
-    if (this.sun.shadow.mapSize.x !== size) {
+    if (!shadowsEnabled(tier) || this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
       this.sun.shadow.mapSize.set(size, size);
@@ -82,6 +83,8 @@ export class View {
     this.resize(this.width, this.height);
   }
   resize(width: number, height: number) {
+    const ratio = Math.min(window.devicePixelRatio || 1, TIERS[this.tier].pixelRatioCap);
+    if (this.width === width && this.height === height && this.ratio === ratio) return;
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     const aspect = this.width / this.height;
@@ -102,9 +105,10 @@ export class View {
       this.width,
       this.height,
     );
-    this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, TIERS[this.tier].pixelRatioCap),
-    );
+    if (this.ratio !== ratio) {
+      this.renderer.setPixelRatio(ratio);
+      this.ratio = ratio;
+    }
     this.renderer.setSize(this.width, this.height, false);
   }
 }

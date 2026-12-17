@@ -17,9 +17,15 @@ export class AdaptiveQuality {
   }
   /** Feeds one frame time; returns the tier to switch to, or null to stay. */
   sample(ms: number, current: Tier): Tier | null {
+    // A single suspend/compile stall is not sustained pressure.
+    if (!Number.isFinite(ms) || ms <= 0) return null;
+    ms = Math.min(ms, 250);
     const target = frameTarget(current);
     this.slowTime = ms > target * 1.18 ? this.slowTime + ms : Math.max(0, this.slowTime - ms * 2);
-    this.fastTime = ms < target * 0.78 ? this.fastTime + ms : 0;
+    this.fastTime =
+      ms < (current === 'balanced' ? frameTarget('high') * 1.1 : target * 0.78)
+        ? this.fastTime + ms
+        : 0;
     const i = TIERS_ASCENDING.indexOf(current);
     if (this.slowTime > 2200 && current !== 'low') return TIERS_ASCENDING[i - 1];
     if (this.fastTime > 12000 && i < TIERS_ASCENDING.indexOf(this.initialTier))

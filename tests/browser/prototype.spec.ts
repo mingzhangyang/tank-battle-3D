@@ -176,7 +176,14 @@ test('completing a lab restores the actual pre-lab Auto tier', async ({ page }) 
   await expect
     .poll(async () => Number(await page.locator('#battle').getAttribute('data-tick')))
     .toBeGreaterThan(2);
-  await jump(2300);
+  // Distribute the 2.3 s pressure across consecutive frames. A single
+  // suspension now deliberately leaves Auto unchanged (adaptive-quality.test.ts).
+  await page.evaluate(async () => {
+    for (let i = 0; i < 10; i++) {
+      window.dispatchEvent(new CustomEvent('test:advance-raf', { detail: 230 }));
+      await new Promise(requestAnimationFrame);
+    }
+  });
   await expect(stats).toContainText('BALANCED');
   await expect(page.locator('#stage-number')).toHaveText('· 01');
   await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'campaign');
