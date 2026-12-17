@@ -31,6 +31,9 @@ export class ProjectileLayer {
       new T.MeshBasicMaterial({ color: 0xffffff }),
       MAX_BULLETS,
     );
+    // Allocate instance colors before the renderer chooses the trail shader.
+    this.trails.setColorAt(0, friendly);
+    this.bullets.count = this.trails.count = this.edges.count = 0;
   }
   reset() {
     this.previous.clear();
@@ -56,7 +59,8 @@ export class ProjectileLayer {
       O.updateMatrix();
       this.trails.setMatrixAt(i, O.matrix);
     });
-    if (this.trails.instanceColor) this.trails.instanceColor.needsUpdate = true;
+    if (this.trails.count && this.trails.instanceColor)
+      this.trails.instanceColor.needsUpdate = true;
     this.bullets.instanceMatrix.needsUpdate =
       this.trails.instanceMatrix.needsUpdate =
       this.edges.instanceMatrix.needsUpdate =

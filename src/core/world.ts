@@ -11,6 +11,7 @@ import { Campaign, ENEMY_HP, type Carry, type Position } from './campaign';
 import { FIXTURE_SEED } from './fixture';
 import { Rng } from './rng';
 import {
+  BASE_MAX_HP,
   COOLDOWN,
   DIRS,
   HZ,
@@ -25,7 +26,7 @@ import {
 import type { BattleEvent, Command, Hit, PresentationEvent, Projectile, Tank, Team } from './types';
 
 export type BattleRules = 'destructible' | 'training' | 'campaign';
-export const BASE_MAX_HP = 3;
+export { BASE_MAX_HP };
 
 export type WorldOptions = {
   /** Map to load; a fresh mutable grid is built for this World. Defaults to Meadow Depot. */

@@ -1,7 +1,7 @@
 // A single deterministic, reachable pickup at a time. All durations are simulation ticks.
 import { route } from '../ai/combat';
 import { blocked } from './collision';
-import { HZ, RADIUS } from './rules';
+import { BASE_MAX_HP, HZ, RADIUS } from './rules';
 import type { World } from './world';
 
 export const PICKUP_KINDS = ['repair', 'shield', 'rapid', 'reinforce'] as const;
@@ -62,7 +62,7 @@ export class Pickups {
     world.feedback?.push({ type: 'pickup' });
     switch (item.kind) {
       case 'repair':
-        if (world.baseHp < 3) world.baseHp++;
+        if (world.baseHp < BASE_MAX_HP) world.baseHp++;
         else this.baseShieldUntil = Math.max(this.baseShieldUntil, world.tick + 4 * HZ);
         break;
       case 'shield':
