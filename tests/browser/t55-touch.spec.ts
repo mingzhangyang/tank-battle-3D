@@ -205,22 +205,32 @@ test.describe('touch controls', () => {
   });
 
   test('a touch on Reset asks for a second tap', async ({ page }) => {
+    // Controllable page clock: freeze it while armed so a slow runner cannot expire the
+    // 2.6 s confirmation window between taps, then expire it with one deterministic jump.
+    await page.clock.install();
     const canvas = await startCampaign(page);
+    const freeze = async () => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
     await page.locator('#fire').tap();
     await expect.poll(() => num(canvas, 'data-player-shots')).toBeGreaterThan(0);
     const reset = page.locator('#restart');
+    await freeze();
     await reset.tap();
     await expect(reset).toHaveText('Tap again');
     await expect(reset).toHaveAttribute('data-armed', 'true');
     expect(await num(canvas, 'data-player-shots')).toBeGreaterThan(0);
     await reset.tap();
+    await page.clock.resume();
     await expect(canvas).toHaveAttribute('data-player-shots', '0');
     await expect(reset).toHaveText('Reset');
     // An unconfirmed tap expires.
     await page.locator('#fire').tap();
     await expect.poll(() => num(canvas, 'data-player-shots')).toBeGreaterThan(0);
+    await freeze();
     await reset.tap();
-    await expect(reset).toHaveText('Reset', { timeout: 5000 });
+    await expect(reset).toHaveText('Tap again');
+    await page.clock.fastForward(3000);
+    await expect(reset).toHaveText('Reset');
+    await page.clock.resume();
     expect(await num(canvas, 'data-player-shots')).toBeGreaterThan(0);
   });
 

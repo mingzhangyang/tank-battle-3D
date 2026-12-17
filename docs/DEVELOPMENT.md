@@ -95,7 +95,7 @@ golden digests; repeat physical measurements with the revised renderer.
 | T7 | PWA, offline mode and deployment | Install, offline relaunch, cache upgrade and rollback |
 | Later (optional) | Local co-op and online architecture exploration | Validate controls and replay before networking |
 
-Before scaling up T6.0, collect §4 mobile evidence and compare moving and stationary play across the three existing boards. Repeat the render cycle and deterministic route checks for new boards. Preserve the T6.1, T6.2 and T7 order. The original T1 physical gate remains open under the documented T2 exception.
+Before scaling up T6.0, collect §4 mobile evidence and compare moving and stationary play across the three existing boards. Repeat the render cycle and deterministic route checks for new boards. Preserve the T6.1, T6.2 and T7 order. The original T1 physical gate remains open under the documented T2 exception. Do not add multiplayer, full physics engine, ECS dependency, accounts or complex procedural generation before proven need.
 
 ## 6. Local-only regression checklist for each implementation PR
 

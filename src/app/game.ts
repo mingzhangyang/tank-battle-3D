@@ -42,6 +42,8 @@ export class Game {
   private preLabTier: Tier | undefined;
   private paused = false;
   private lost = false;
+  /** The current failure can recover (context loss), so a lab run still restores its battle. */
+  private recoverable = false;
   private disposed = false;
   private redraw = true;
   private raf = 0;
@@ -117,7 +119,20 @@ export class Game {
             this.audio.park();
             if (this.benchmark?.active) this.benchmark.abort('tab hidden');
             else if (!this.lost) this.setPaused(true);
-          } else this.last = 0;
+          } else {
+            this.last = 0;
+            // Mobile browsers may drop a hidden canvas backbuffer; repaint the paused field.
+            this.redraw = true;
+          }
+        },
+        { signal },
+      );
+      window.addEventListener(
+        'pageshow',
+        (e) => {
+          if (!e.persisted) return;
+          this.last = 0;
+          this.redraw = true;
         },
         { signal },
       );
@@ -133,6 +148,7 @@ export class Game {
           this.fail(
             'Graphics context lost',
             'Waiting for graphics to recover. Reload if this persists.',
+            true,
           );
         },
         { signal },
@@ -145,6 +161,7 @@ export class Game {
           const destination = recovery;
           recovery = null;
           this.lost = false;
+          this.recoverable = false;
           hud.setControlsDisabled(false);
           this.setTier(this.tier);
           this.resize();
@@ -384,13 +401,17 @@ export class Game {
     hud.setReport(
       this.benchmark?.results.length ? JSON.stringify(this.benchmark.report(), null, 2) : '',
     );
-    if (previous !== undefined) this.setTier(previous);
-    if (previousWorld) this.replaceWorld(previousWorld);
-    else this.resetCampaign();
-    this.setPaused(true);
+    // A fatal renderer failure must not touch the scene again; only a recoverable loss restores.
+    if (!this.lost || this.recoverable) {
+      if (previous !== undefined) this.setTier(previous);
+      if (previousWorld) this.replaceWorld(previousWorld);
+      else this.resetCampaign();
+      this.setPaused(true);
+    }
   }
-  private fail(title: string, message: string) {
+  private fail(title: string, message: string, recoverable = false) {
     this.lost = true;
+    this.recoverable = recoverable;
     this.disarmReset();
     this.audio.park();
     cancelAnimationFrame(this.raf);
