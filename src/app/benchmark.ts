@@ -15,6 +15,8 @@ type Result = {
   run: number;
   medianMs: number;
   p95Ms: number;
+  p99Ms: number;
+  averageFps: number;
   frameCount: number;
   sampleSeconds: number;
   simTicks: number;
@@ -152,6 +154,8 @@ export class Benchmark {
     this.results.push({
       run: this.run,
       medianMs: quantile(sorted, 0.5),
+      p99Ms: quantile(sorted, 0.99),
+      averageFps: (sorted.length * 1000) / sampleElapsed,
       p95Ms: p95,
       frameCount: sorted.length,
       sampleSeconds: sampleElapsed / 1000,
@@ -180,7 +184,7 @@ export class Benchmark {
   report() {
     return {
       fixtureRevision: FIXTURE_REVISION,
-      presentationRevision: 't5.4-palette',
+      presentationRevision: 't5.9-diorama',
       seed: FIXTURE_SEED,
       fixture: this.proxies === 6 ? 'normal' : 'stress',
       tankCount: 1 + this.proxies,

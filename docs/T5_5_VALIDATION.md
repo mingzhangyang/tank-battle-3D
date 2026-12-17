@@ -1,4 +1,4 @@
-# T5.5 — Mobile interaction & touch experience (candidate)
+# T5.5 — Mobile interaction & touch experience (merged #18, physical review pending)
 
 Base: main `7391ee7` (T5.4, PR #17). Scope: input, layout and interaction only. No new
 stages, no art rework, no PWA, no adaptive-quality changes. Simulation and rendering are

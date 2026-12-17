@@ -103,7 +103,8 @@ describe('tabletop stage texture', () => {
     };
     // Just outside the board's south-east corner (in shadow) vs. the open table to the west.
     expect(at(6.72, 7.28)).toBeLessThan(at(-11.2, 0));
-    for (let i = 3; i < data.length; i += 4) expect(data[i]).toBe(255);
+    // Check every alpha byte without constructing 147,456 assertion objects.
+    expect(data.findIndex((value, i) => i % 4 === 3 && value !== 255)).toBe(-1);
   });
 });
 

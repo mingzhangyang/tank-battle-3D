@@ -45,7 +45,7 @@ describe('benchmark sample timing', () => {
     const { bench } = setup();
     expect(bench.report()).toMatchObject({
       fixtureRevision: 't1-meadow-v5-combat-feel',
-      presentationRevision: 't5.4-palette',
+      presentationRevision: 't5.9-diorama',
     });
   });
   it('does not falsely pass when a long stall crosses warm-up', () => {
@@ -60,6 +60,8 @@ describe('benchmark sample timing', () => {
       frameCount: 3750,
       sampleSeconds: 60,
       p95Ms: 16,
+      p99Ms: 16,
+      averageFps: 62.5,
       withinFrameBudget: true,
       simTicks: 3750,
       shots: 3750,

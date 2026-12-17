@@ -96,9 +96,11 @@ export class Battlefield {
     const info = this.renderer.info,
       sun = this.view.sun;
     let bytes = 0;
+    const materials = new Set<T.Material>();
     const seen = new Set<T.BufferGeometry>();
     this.scene.traverse((o) => {
       if (o instanceof T.Mesh) {
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) materials.add(m);
         const g = o.geometry as T.BufferGeometry;
         if (!seen.has(g)) {
           seen.add(g);
@@ -115,6 +117,8 @@ export class Battlefield {
     return {
       drawCalls: info.render.calls,
       triangles: info.render.triangles,
+      materialCount: materials.size,
+      programCount: info.programs?.length,
       geometryCount: info.memory.geometries,
       textureCount: info.memory.textures,
       estimatedGeometryShadowBytes: bytes,

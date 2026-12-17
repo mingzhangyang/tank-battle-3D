@@ -112,3 +112,20 @@ describe('T5.1 screen-aligned field framing', () => {
     }
   });
 });
+
+it('caps DPR, avoids duplicate canvas resets and releases the shadow target on Low', () => {
+  vi.stubGlobal('window', { devicePixelRatio: 3 });
+  const renderer = { shadowMap: {}, setPixelRatio: vi.fn(), setSize: vi.fn() };
+  const view = new View(new T.Scene(), renderer as unknown as T.WebGLRenderer, 13, 13);
+  view.resize(390, 844);
+  view.resize(390, 844);
+  expect(renderer.setSize).toHaveBeenCalledTimes(1);
+  expect(renderer.setPixelRatio).toHaveBeenCalledWith(1.25);
+  const target = new T.WebGLRenderTarget();
+  const dispose = vi.spyOn(target, 'dispose');
+  view.sun.shadow.map = target;
+  view.setQuality('low');
+  expect(dispose).toHaveBeenCalledOnce();
+  expect(view.sun.shadow.map).toBeNull();
+  expect(renderer.setPixelRatio).toHaveBeenLastCalledWith(1);
+});

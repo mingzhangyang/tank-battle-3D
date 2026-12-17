@@ -18,3 +18,13 @@ describe('adaptive quality hysteresis', () => {
     for (let i = 0; i < 2000; i++) expect(q.sample(10, 'balanced')).toBeNull();
   });
 });
+
+it('does not downgrade on one suspension or promote to high at a sustained 45 fps', () => {
+  const q = new AdaptiveQuality('high');
+  expect(q.sample(3500, 'high')).toBeNull();
+  q.reset();
+  for (let i = 0; i < 800; i++) expect(q.sample(22, 'balanced')).toBeNull();
+  let next = null;
+  for (let i = 0; i < 800 && !next; i++) next = q.sample(16.7, 'balanced');
+  expect(next).toBe('high');
+});

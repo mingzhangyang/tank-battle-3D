@@ -60,6 +60,8 @@ export class GameplayProfile {
         graphReadyUnmutedFrames: this.audibleFrames,
         seconds: this.milliseconds / 1000,
         medianMs: quantile(sorted, 0.5),
+        p99Ms: quantile(sorted, 0.99),
+        averageFps: this.milliseconds ? (this.totalFrames * 1000) / this.milliseconds : 0,
         p95Ms: quantile(sorted, 0.95),
         peaks: this.peaks,
         geometryBudgetMet:

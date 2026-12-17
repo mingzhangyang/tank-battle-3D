@@ -43,6 +43,7 @@ export class Game {
   private paused = false;
   private lost = false;
   private disposed = false;
+  private redraw = true;
   private raf = 0;
   private last = 0;
   private resetArmedUntil = 0;
@@ -120,14 +121,36 @@ export class Game {
         },
         { signal },
       );
+      let recovery: 'home' | 'field' | null = null;
       canvas.addEventListener(
         'webglcontextlost',
         (e) => {
           e.preventDefault();
+          if (this.lost) return;
+          recovery = this.menu?.open ? 'home' : 'field';
+          this.profile?.invalidate('graphics context lost');
+          this.setPaused(true);
           this.fail(
             'Graphics context lost',
-            'Reload to recreate the battlefield and GPU resources.',
+            'Waiting for graphics to recover. Reload if this persists.',
           );
+        },
+        { signal },
+      );
+      // Three restores its renderer first. Keep the same World and require explicit resume.
+      canvas.addEventListener(
+        'webglcontextrestored',
+        () => {
+          if (!recovery) return;
+          const destination = recovery;
+          recovery = null;
+          this.lost = false;
+          hud.setControlsDisabled(false);
+          this.setTier(this.tier);
+          this.resize();
+          this.setPaused(true);
+          if (destination === 'home') this.menu?.showHome();
+          this.raf = requestAnimationFrame(this.frame);
         },
         { signal },
       );
@@ -281,11 +304,13 @@ export class Game {
     if (this.tier !== tier) this.profile?.invalidate('quality changed');
     this.tier = tier;
     this.adaptive.reset();
+    this.redraw = true;
     this.scene?.setQuality(tier);
   }
   private setPaused(value: boolean) {
     const terminal = this.world.campaign && this.world.campaign.status !== 'playing';
     const wasPlaying = !this.paused;
+    this.redraw = true;
     this.paused = terminal || this.menu?.open ? true : value;
     if (wasPlaying && this.paused && this.scene) this.profile?.finish(this.world, this.scene);
     this.audio.setActive(!this.paused && !document.hidden && !this.benchmark?.active);
@@ -359,12 +384,10 @@ export class Game {
     hud.setReport(
       this.benchmark?.results.length ? JSON.stringify(this.benchmark.report(), null, 2) : '',
     );
-    if (!this.lost) {
-      if (previous !== undefined) this.setTier(previous);
-      if (previousWorld) this.replaceWorld(previousWorld);
-      else this.resetCampaign();
-      this.setPaused(true);
-    }
+    if (previous !== undefined) this.setTier(previous);
+    if (previousWorld) this.replaceWorld(previousWorld);
+    else this.resetCampaign();
+    this.setPaused(true);
   }
   private fail(title: string, message: string) {
     this.lost = true;
@@ -379,6 +402,7 @@ export class Game {
   }
   private resize = () => {
     if (!this.scene || this.disposed || this.lost) return;
+    this.redraw = true;
     const b = this.hud.viewport.getBoundingClientRect();
     this.scene.resize(Math.round(b.width), Math.round(b.height));
   };
@@ -424,7 +448,11 @@ export class Game {
         // The opaque title needs no live field render; capture stills retain their GL evidence.
         // Let the final defeat settle under the result overlay without advancing gameplay.
         const terminal = this.world.campaign && this.world.campaign.status !== 'playing';
-        scene.render(this.world, 1, terminal ? Math.min(elapsed / 1000, 0.08) : 0);
+        // A static pause needs only one paint, plus resize/quality changes.
+        if (this.redraw || terminal || this.capture) {
+          this.redraw = false;
+          scene.render(this.world, 1, terminal ? Math.min(elapsed / 1000, 0.08) : 0);
+        }
       }
       this.raf = requestAnimationFrame(this.frame);
     } catch (error) {

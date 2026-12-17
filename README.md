@@ -44,7 +44,9 @@ for far-row readability and frame time are pending.
 
 **T5.7** adds stage-specific landscapes, perimeter scenery and atmosphere on all three boards.
 
-**[T5.8 candidate](docs/T5_8_VALIDATION.md)** improves narrow turns, late taps, route stability and wave spacing. Blue trails are yours. Wider orange trails are incoming fire. A repair at full health grants four seconds of depot protection.
+**[T5.8 · merged in #21](docs/T5_8_VALIDATION.md)** improves narrow turns, late taps, route stability and wave spacing. Blue trails are yours. Wider orange trails are incoming fire. A repair at full health grants four seconds of depot protection.
+
+**[T5.9](docs/T5_9_VALIDATION.md)** reduces paused rendering, restores a lost WebGL field into pause and reports average FPS, P99 and resource counts. Use `/?benchmark=1&quality=balanced` for the fixed fixture or `/?profile=1&quality=balanced` for a live report on pause. Physical iOS and Android acceptance is pending.
 
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 

@@ -1,6 +1,6 @@
 # Tank Battle 3D — Game Design & Development Roadmap
 
-Status: playable through T5.7 (PR #20). [T5.8 campaign tuning](T5_8_VALIDATION.md) is under review. Earlier design goals below remain targets where verification is pending, particularly §4 physical-device measurements. See [Art Direction](ART_DIRECTION.md).
+Status: playable through [T5.8](T5_8_VALIDATION.md) (merged #21). [T5.9](T5_9_VALIDATION.md) adds recovery and resource checks. Physical-device measurements in §4 remain pending. See [Art Direction](ART_DIRECTION.md).
 
 ## 1. Product definition
 
@@ -95,7 +95,7 @@ golden digests; repeat physical measurements with the revised renderer.
 | T7 | PWA, offline mode and deployment | Install, offline relaunch, cache upgrade and rollback |
 | Later (optional) | Local co-op and online architecture exploration | Validate controls and replay before networking |
 
-T1 priority is a vertical slice, not architecture scaffolding for its own sake. Stop and compare if the target scene is not visually appealing or cannot reach the mobile budget; the §4 exit gate governs progression to T2. Do not add multiplayer, full physics engine, ECS dependency, accounts or complex procedural generation before proven need.
+Before scaling up T6.0, collect §4 mobile evidence and compare moving and stationary play across the three existing boards. Repeat the render cycle and deterministic route checks for new boards. Preserve the T6.1, T6.2 and T7 order. The original T1 physical gate remains open under the documented T2 exception.
 
 ## 6. Local-only regression checklist for each implementation PR
 
