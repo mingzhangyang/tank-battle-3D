@@ -26,3 +26,5 @@ Seed 1, fresh campaign per stage, hold fire without moving until loss. Survival 
 Chromium SwiftShader on the candidate build, starting from the menu with Space held, [844×390](screenshots/t58-landscape.png) and [390×844](screenshots/t58-portrait.png). [Combat fixture](screenshots/t58-combat.png) uses the staged combat scene for a simultaneous projectile comparison. The PR workflow records the full browser matrix.
 
 Pending T5.9: physical iOS Safari and Android Chrome, low-end latency and p95, thumb reach, accessibility and reduced-motion review. Browser emulation cannot close these gates.
+
+The baseline Chromium layout check at 320×568 measured 570 px document height. Reducing the short portrait control padding from 7 to 4 px per edge restored the 568 px limit without shrinking targets. Original 320×568 and 375×667 checks, two-thumb movement/fire and cancellation passed on the candidate. Production gzip total increased from 177,131 to 177,643 bytes (+512 bytes). Format, type check, build, 122 Vitest cases and two gallery contrast checks passed locally.
