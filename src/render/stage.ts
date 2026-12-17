@@ -1,8 +1,8 @@
 // The tabletop the board sits on: one lit quad with a procedurally generated texture holding a
 // soft vignette and the board's blurred drop shadow. Gives the diorama figure-ground separation
-// on every tier (including Low, which has no shadow map) for one draw call and two triangles.
+// on every tier (including Low, which has no shadow map) for one draw call.
 import * as T from 'three';
-import { TRAY_RIM_X, TRAY_RIM_Z } from './framing';
+import { TRAY_RIM_X, TRAY_RIM_Z, SHELF_DEPTH } from './framing';
 import { C, p } from './kit';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 
@@ -68,12 +68,22 @@ export class Stage {
     boardH: number,
     mapId = 'meadow',
   ) {
-    const g = new T.PlaneGeometry(TABLE_SIZE, TABLE_SIZE);
+    const g = new T.PlaneGeometry(TABLE_SIZE, TABLE_SIZE, 12, 12);
+    g.setAttribute(
+      'color',
+      new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3),
+    );
     g.rotateX(-Math.PI / 2);
     this.mesh = new T.Mesh(
       g,
       new T.MeshStandardMaterial({
-        map: tableTexture(boardW + TRAY_RIM_X * 2, boardH + TRAY_RIM_Z * 2),
+        map: tableTexture(
+          boardW + TRAY_RIM_X * 2,
+          boardH + TRAY_RIM_Z * 2 + SHELF_DEPTH,
+          0.45,
+          0.7 - SHELF_DEPTH / 2,
+        ),
+        vertexColors: true,
         roughness: 1,
       }),
     );
@@ -89,6 +99,20 @@ export class Stage {
     if (theme === this.theme) return;
     this.theme = theme;
     this.mesh.material.color.set(theme.tableTint);
+    // A soft pool of coloured light behind the models, painted onto the table
+    // only. The battlefield and HUD keep their original gameplay colours.
+    const { position, color } = this.mesh.geometry.attributes;
+    const tint = C(theme.tableTint);
+    const glow = C(theme.horizon).multiplyScalar(1.36);
+    const light = new T.Color();
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i),
+        z = position.getZ(i);
+      const strength = Math.exp(-((x + 3) ** 2 / 175 + (z + 10) ** 2 / 61));
+      light.copy(tint).lerp(glow, strength);
+      color.setXYZ(i, light.r / tint.r, light.g / tint.g, light.b / tint.b);
+    }
+    color.needsUpdate = true;
     this.scene.background = C(p.tableEdge).multiply(C(theme.tableTint));
   }
 }

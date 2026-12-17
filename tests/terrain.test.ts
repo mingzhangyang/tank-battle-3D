@@ -5,6 +5,7 @@ import { loadMap } from '../src/maps/loader';
 import { MEADOW } from '../src/maps/meadow';
 import { C, p } from '../src/render/kit';
 import { Stage } from '../src/render/stage';
+import { SHELF_TOP, SHELF_DEPTH, TRAY_RIM_X, TRAY_RIM_Z, TRAY_BOTTOM } from '../src/render/framing';
 import { Terrain } from '../src/render/terrain';
 import { BRICK_TINTS } from '../src/render/terrain-finish';
 import { themeFor } from '../src/render/terrain-theme';
@@ -397,6 +398,72 @@ describe('T5.6 surface details', () => {
     terrain.sync(loadMap(MEADOW));
     for (const name of ['position', 'color']) {
       expect(details.geometry.getAttribute(name).array).toEqual(original.getAttribute(name).array);
+    }
+  });
+});
+
+describe('T5.7 stage finishes', () => {
+  it('replaces trim on theme changes and restores the meadow on custom maps', () => {
+    const scene = new T.Scene();
+    const terrain = new Terrain(scene, loadMap(MEADOW));
+    const tray = scene.getObjectByName('tray') as T.Mesh;
+    const details = scene.getObjectByName('surface-details') as T.Mesh;
+    const original = [tray, details].map((mesh) => mesh.geometry.getAttribute('position').array);
+    const children = scene.children.length;
+    const finishes = new Set<string>();
+    for (const stage of STAGES) {
+      const map = loadMap(stage);
+      terrain.sync(map);
+      finishes.add(themeFor(stage.id).finish);
+      expect(scene.children).toHaveLength(children);
+      const trim = tray.geometry.getAttribute('position');
+      for (let i = 0; i < trim.count; i++) {
+        if (trim.getY(i) > -0.055) expect(Math.abs(trim.getZ(i))).toBeGreaterThan(stage.height / 2);
+      }
+      const surface = details.geometry.getAttribute('position');
+      for (let i = 0; i < surface.count; i++) {
+        const x = surface.getX(i),
+          z = surface.getZ(i);
+        if (!(x >= 0 && x <= stage.width && z >= 0 && z <= stage.height && surface.getY(i) < 0.3))
+          throw new Error('Out-of-bounds surface detail on ' + stage.id);
+      }
+      const before = tray.geometry;
+      terrain.sync(loadMap(stage));
+      expect(tray.geometry).toBe(before);
+    }
+    expect(finishes.size).toBe(3);
+    terrain.sync(loadMap({ ...MEADOW, id: 'custom' }));
+    [tray, details].forEach((mesh, i) =>
+      expect(mesh.geometry.getAttribute('position').array).toEqual(original[i]),
+    );
+  });
+});
+
+describe('T5.7 display shelf', () => {
+  it('keeps all landmarks behind the field and releases old geometry on stage changes', () => {
+    const scene = new T.Scene();
+    const terrain = new Terrain(scene, loadMap(MEADOW));
+    const shelf = scene.getObjectByName('scenery') as T.Mesh;
+    const bounds = new T.Box3(
+      new T.Vector3(-TRAY_RIM_X, TRAY_BOTTOM, -TRAY_RIM_Z - SHELF_DEPTH),
+      new T.Vector3(13 + TRAY_RIM_X, SHELF_TOP, 0),
+    ).expandByScalar(1e-5);
+    for (const stage of [...STAGES, MEADOW]) {
+      const previous = shelf.geometry;
+      let disposed = false;
+      previous.addEventListener('dispose', () => {
+        disposed = true;
+      });
+      const map = loadMap(stage);
+      terrain.sync(map);
+      expect(disposed).toBe(previous !== shelf.geometry);
+      expect(bounds.containsBox(new T.Box3().setFromObject(shelf))).toBe(true);
+      expect(shelf.geometry.getAttribute('position').count / 3).toBeLessThan(2400);
+      const geometry = shelf.geometry;
+      const brick = map.cells().find((c) => c.kind === 'b')!;
+      map.breakQuarter(brick.x, brick.z, 0);
+      terrain.sync(map);
+      expect(shelf.geometry).toBe(geometry);
     }
   });
 });

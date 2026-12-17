@@ -23,15 +23,22 @@ function cover(stage: MapDefinition) {
   };
   const p = tokens.palette,
     theme = themeFor(stage.id);
-  rect(11, 19, 142, 119, p.woodDark, 7);
-  rect(9, 12, 142, 119, p.wood, 7);
+  const foundry = theme.finish === 'foundry';
+  rect(11, 19, 142, 119, foundry ? p.ink : p.woodDark, 7);
+  rect(9, 12, 142, 119, foundry ? p.steelDark : p.wood, 7);
   for (let z = 0; z < stage.height; z++) {
     for (let x = 0; x < stage.width; x++) {
       const left = 15 + x * 10,
         top = 17 + z * 8;
-      const path = stage.paths?.columns?.includes(x) || stage.paths?.rows?.includes(z);
+      const vertical = stage.paths?.columns?.includes(x);
+      const path = vertical || stage.paths?.rows?.includes(z);
       rect(left, top, 10, 8, path ? theme.path : (x + z) % 2 ? theme.ground : theme.groundLight);
       const kind = stage.rows[z][x];
+      if (path && kind === '.' && theme.finish !== 'pasture') {
+        const stripe = foundry ? p.gold : p.wood;
+        const alongX = foundry ? !vertical : vertical;
+        rect(left, top, alongX ? 10 : 0.7, alongX ? 0.7 : 8, stripe);
+      }
       if (kind === 'w') rect(left, top, 10, 8, p.water);
       if (kind === 'b' || kind === 's' || kind === 'A') {
         const dark = kind === 'b' ? p.brickDark : kind === 's' ? p.steelDark : p.friendlyDark;
@@ -50,9 +57,9 @@ function cover(stage: MapDefinition) {
 }
 
 const descriptions = [
-  'Sage felt, clay barricades and the little depot.',
-  'Sea-glass water and a broad central crossing.',
-  'Dusty stone paths and layered clay defenses.',
+  'Wildflowers and dirt tracks around the depot.',
+  'Timber walkways across a lily pond.',
+  'Copper pipes and striped foundry lanes.',
 ];
 
 /** Full-page title and native settings retain focus containment and background inertness. */

@@ -153,3 +153,25 @@ The T5.3 CI frames are reviewed in [T5.4 validation](T5_4_VALIDATION.md). The ca
 palette quiets the alternating ground tones and differentiates roads from clay across all
 three themes. The field guide and battlefield share these tokens. Final matched candidate
 frames and physical-device acceptance remain pending.
+
+## T5.7 stage finishes
+
+Meadow Depot pairs grass and wildflowers with dirt tracks and short fence rails.
+River Crossing uses timber decking, capped mooring posts and lily pads.
+Clay Citadel has a steel tray with copper pipes, vented clay slabs and striped intersections.
+The field guide shares the stage palettes and shows simplified lane markings.
+
+Keep the raised trim outside the playable rows. The low surface decorations share one
+mesh and the trim is baked into the existing tray. Both follow the stage theme and
+remain in place during brick damage. Unknown map IDs use the meadow finish.
+
+The rear shelf adds a windmill and farm, a lighthouse and working harbour, or a
+factory skyline. All landmarks share one static mesh per stage, behind the north rail.
+A vertex-colour gradient warms or cools the table without changing gameplay materials.
+The camera reserves the same headroom in all three stages.
+
+![Meadow, river and citadel at the same staged front view](screenshots/t57-scenery.webp)
+
+These are Chromium captures of the front fixture at tick 120. For each stage index
+from 0 to 2, open `/?capture=1&quality=high&stage=0&scene=front` with the corresponding
+stage value. Inspect the northern row and the frame edges in both orientations.

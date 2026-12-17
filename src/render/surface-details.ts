@@ -18,11 +18,66 @@ export function surfaceDetails(map: TileGrid) {
     positions.push(x, y, z);
     colors.push(color.r * value, color.g * value, color.b * value);
   }
+  const gold = C(p.gold),
+    cream = C(p.cream),
+    iron = C(p.steelDark),
+    leaf = C('#5A914D');
+  const { finish } = theme;
+  // Tiny folded facets share the terrain detail buffer, including their normals.
+  function fan(
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    color: T.Color,
+    sides: number,
+    rise: number,
+    gap = 0,
+  ) {
+    const rim = (i: number) => {
+      const a = (i * Math.PI * 2) / sides;
+      vertex(x + Math.cos(a) * r, y, z + Math.sin(a) * r, color, 0.86);
+    };
+    for (let i = gap; i < sides; i++) {
+      vertex(x, y + rise, z, color, 1.2);
+      rim(i + 1);
+      rim(i);
+    }
+  }
+  // Local u runs across a path and v runs along it. A skew gives diagonal paint marks.
+  function strip(
+    x: number,
+    z: number,
+    vertical: boolean,
+    u: number,
+    v: number,
+    w: number,
+    h: number,
+    color: T.Color,
+    value: number,
+    skew = 0,
+  ) {
+    const point = (a: number, b: number) =>
+      vertex(x + (vertical ? a : b), 0.002, z + (vertical ? b : a), color, value);
+    point(u, v);
+    point(u + w, v);
+    point(u + skew, v + h);
+    point(u + skew, v + h);
+    point(u + w, v);
+    point(u + w + skew, v + h);
+  }
   for (const { x, z, kind } of map.cells()) {
     // Cell-local seed keeps the finish stable across destruction and map resets.
     let seed = Math.imul(x + 1, 73856093) ^ Math.imul(z + 1, 19349663);
     const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     if (kind === 'w') {
+      if (finish === 'marsh' && (x + z) % 2 === 0) {
+        const u = x + 0.27 + random() * 0.46,
+          v = z + 0.51;
+        fan(u, -0.021, v, 0.16, leaf, 9, 0.014, 1);
+        fan(u + 0.14, -0.021, v - 0.18, 0.09, reed, 8, 0.012, 1);
+        if (x % 3 === 0) fan(u, 0.002, v, 0.065, cream, 6, 0.058);
+      }
       // Tapered highlights follow exposed edges only, below the recessed grass lip.
       for (const [dx, dz] of [
         [1, 0],
@@ -42,7 +97,7 @@ export function surfaceDetails(map: TileGrid) {
         edge(0.49, 0, bank);
         edge(random() * 0.3 - 0.15, 0.085, foam);
         // Keep each fan inside the water cell and below the height of a wall.
-        if (random() < 0.6) {
+        if (finish !== 'foundry' && random() < (finish === 'marsh' ? 0.86 : 0.6)) {
           const along = (random() - 0.5) * 0.56;
           const u = x + 0.5 + dx * 0.39 - dz * along,
             v = z + 0.5 + dz * 0.39 + dx * along;
@@ -64,6 +119,50 @@ export function surfaceDetails(map: TileGrid) {
     }
     const vertical = map.paths.columns.includes(x),
       horizontal = map.paths.rows.includes(z);
+    if (finish === 'foundry') {
+      if (vertical || horizontal) {
+        // Painted safety bands and expansion joints on the loading lanes.
+        if (vertical !== horizontal) {
+          for (const u of [0.055, 0.89]) {
+            strip(x, z, vertical, u, 0, 0.055, 1, gold, 0.96);
+          }
+          strip(x, z, vertical, 0.15, 0.01, 0.7, 0.022, iron, 0.8);
+        } else {
+          for (let i = 0; i < 4; i++)
+            strip(x, z, true, 0.07 + i * 0.19, 0.31, 0.1, 0.38, gold, 1, 0.18);
+        }
+      } else {
+        // Scored clay slabs and recessed cooling grilles replace vegetation.
+        strip(x, z, true, 0, 0, 0.98, 0.019, grass, 0.56);
+        strip(x, z, true, 0, 0.02, 0.019, 0.98, grass, 0.56);
+        if ((x * 3 + z * 5) % 7 === 0) {
+          for (let i = 0; i < 4; i++)
+            strip(x, z, true, 0.29, 0.32 + 0.1 * i, 0.42, 0.055, iron, 0.74);
+        } else {
+          for (const u of [0.11, 0.89]) fan(x + u, 0.002, z + u, 0.038, road, 5, 0.013);
+        }
+      }
+      continue;
+    }
+    if (finish === 'marsh' && (vertical || horizontal)) {
+      // Sun-bleached planks across the route, with a darker seam and paired nail heads.
+      for (let i = 0; i < 4; i++) {
+        const v = i * 0.25;
+        strip(x, z, vertical, 0, v, 1, 0.024, road, 0.47);
+        strip(x, z, vertical, 0, v + 0.024, 1, 0.226, road, 0.84 + random() * 0.28);
+        for (const u of [0.1, 0.9])
+          fan(
+            x + (vertical ? u : v + 0.13),
+            0.004,
+            z + (vertical ? v + 0.13 : u),
+            0.026,
+            iron,
+            4,
+            0.006,
+          );
+      }
+      continue;
+    }
     if (vertical || horizontal) {
       // Broken pairs of wheel marks, fading before intersections.
       if (vertical !== horizontal)
@@ -90,6 +189,11 @@ export function surfaceDetails(map: TileGrid) {
         if (random() < 0.28) continue;
         const u = x + 0.14 + random() * 0.72,
           v = z + 0.14 + random() * 0.72;
+        if (finish === 'pasture' && random() < 0.21) {
+          fan(u, 0.042, v, 0.072, cream, 6, 0.018);
+          fan(u, 0.06, v, 0.035, gold, 5, 0.027);
+          fan(u + 0.085, 0.025, v + 0.064, 0.045, gold, 5, 0.03);
+        }
         for (const side of [-1, 1]) {
           vertex(u, 0.002, v, grass, 0.52);
           vertex(u + side * 0.055, 0.002, v + 0.009, grass, 0.71);

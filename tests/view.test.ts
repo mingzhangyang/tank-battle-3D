@@ -2,7 +2,14 @@ import * as T from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import tokens from '../art/design-tokens.json';
 import { MAX_SHAKE } from '../src/render/camera-impulse';
-import { FIELD_OVERHANG, FIELD_TOP, TRAY_BOTTOM, TRAY_RIM_Z } from '../src/render/framing';
+import {
+  SHELF_TOP,
+  SHELF_DEPTH,
+  FIELD_OVERHANG,
+  FIELD_TOP,
+  TRAY_BOTTOM,
+  TRAY_RIM_Z,
+} from '../src/render/framing';
 import { TABLE_SIZE } from '../src/render/stage';
 import { View } from '../src/render/view';
 
@@ -44,6 +51,11 @@ describe('T5.1 screen-aligned field framing', () => {
         expect(
           camera.projectionMatrix.elements[5] / camera.projectionMatrix.elements[0],
         ).toBeCloseTo(width / height);
+        for (const x of [-FIELD_OVERHANG, 13 + FIELD_OVERHANG]) {
+          const skyline = new T.Vector3(x, SHELF_TOP, -TRAY_RIM_Z - SHELF_DEPTH).project(camera);
+          expect(Math.abs(skyline.y)).toBeLessThan(1);
+          expect(Math.abs(skyline.x)).toBeLessThan(1);
+        }
         const north = new T.Vector3(6.5, 0, 0).project(camera);
         const south = new T.Vector3(6.5, 0, 13).project(camera);
         const east = new T.Vector3(13, 0, 6.5).project(camera);
