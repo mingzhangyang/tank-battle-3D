@@ -32,15 +32,19 @@ and the T1 physical-device gate are still pending.
 See the [T2–T4 acceptance review](docs/ACCEPTANCE_T2_T4.md), [T3 validation](docs/T3_VALIDATION.md)
 and [T4 validation](docs/T4_VALIDATION.md).
 
-**T5.5 (candidate): mobile touch.** A four-way thumb stick and a multi-touch Fire button,
+**T5.5: mobile touch.** A four-way thumb stick and a multi-touch Fire button,
 a two-thumb landscape console with a full-height field, safe-area-aware portrait, and input
 that is cleared on cancel, blur, tab switch and rotation. Keyboard play is unchanged. See the
 [T5.5 validation](docs/T5_5_VALIDATION.md); checks on physical iOS/Android devices are pending.
 
-**T5.6 (candidate)** adds soft contact shadows, painted road details, shoreline highlights,
+**T5.6** adds soft contact shadows, painted road details, shoreline highlights,
 grass and satin toy finishes. A mild perspective camera keeps the board axes aligned at the
 centre. A cool rim light picks out bevels without another shadow pass. Physical-device checks
 for far-row readability and frame time are pending.
+
+**T5.7** adds stage-specific landscapes, perimeter scenery and atmosphere on all three boards.
+
+**[T5.8 candidate](docs/T5_8_VALIDATION.md)** improves narrow turns, late taps, route stability and wave spacing. Blue trails are yours. Wider orange trails are incoming fire. A repair at full health grants four seconds of depot protection.
 
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 

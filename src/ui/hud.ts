@@ -1,10 +1,29 @@
 // DOM/HUD bindings. The only module that writes game status into the page.
+import { firstHit } from '../core/collision';
+import { DIRS, SHOT_SPEED } from '../core/rules';
 import { BASE_MAX_HP, type World } from '../core/world';
 import type { Campaign } from '../core/campaign';
 import { PICKUP_LABELS } from '../core/pickups';
 import { STAGES } from '../maps/campaign';
 import type { Tier } from '../render/quality';
 
+export function depotThreatened(world: World) {
+  const campaign = world.campaign;
+  if (!campaign || campaign.pickups.baseShieldUntil > world.tick) return false;
+  return world.bullets.some((b) => {
+    if (b.team !== 'enemy') return false;
+    const [dx, dz] = DIRS[b.dir];
+    const x = campaign.base.x - b.x,
+      z = campaign.base.z - b.z;
+    const distance = x * dx + z * dz;
+    return (
+      distance > 0 &&
+      distance <= SHOT_SPEED &&
+      Math.abs(x * dz - z * dx) <= 0.5 &&
+      firstHit(world.map, b.x, b.z, b.x + distance * dx, b.z + distance * dz)?.kind === 'A'
+    );
+  });
+}
 function el<T extends HTMLElement>(id: string) {
   const node = document.getElementById(id);
   if (!node) throw new Error('Missing element ' + id);
@@ -80,7 +99,7 @@ export class Hud {
       this.score.textContent = String(campaign.score).padStart(4, '0');
       this.enemies.textContent = String(campaign.remaining);
       const active = campaign.pickups.active;
-      const notes = ['Wave ' + campaign.wave + '/3'];
+      const notes = [depotThreatened(world) ? 'Depot under fire!' : 'Wave ' + campaign.wave + '/3'];
       if (campaign.respawnAt !== null) notes.push('Respawning');
       else if (campaign.warning) notes.push('Enemy arriving');
       if (active) notes.push('Pickup: ' + PICKUP_LABELS[active.kind]);

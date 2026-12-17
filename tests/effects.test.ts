@@ -3,11 +3,33 @@ import { describe, expect, it } from 'vitest';
 import { World } from '../src/core/world';
 import { CameraImpulse, MAX_SHAKE } from '../src/render/camera-impulse';
 import { Effects } from '../src/render/effects';
+import { ProjectileLayer } from '../src/render/projectiles';
 import { TIERS } from '../src/render/quality';
 import { TankLayer } from '../src/render/tanks';
 import { WaterMotion } from '../src/render/water-motion';
 
 describe('combat effects', () => {
+  it('allocates trail colors before the first shot and reuses them for both teams', () => {
+    const scene = new T.Scene();
+    const layer = new ProjectileLayer(scene);
+    const world = new World(1, 0);
+    const trails = scene.children.find(
+      (mesh): mesh is T.InstancedMesh => mesh instanceof T.InstancedMesh && !!mesh.instanceColor,
+    )!;
+    expect(trails).toBeDefined();
+    const colors = trails.instanceColor!;
+    expect(trails.count).toBe(0);
+    layer.render(world, 1);
+    world.bullets.push(
+      { id: 1, team: 'enemy', x: 2, z: 2, dir: 2 },
+      { id: 2, team: 'player', x: 4, z: 4, dir: 0 },
+    );
+    layer.render(world, 1);
+    expect(trails.instanceColor).toBe(colors);
+    expect(colors.getX(0)).toBeGreaterThan(colors.getX(1));
+    expect(colors.getZ(0)).toBeLessThan(colors.getZ(1));
+  });
+
   it('starts empty, respects combined tier caps and resets every batch', () => {
     const scene = new T.Scene();
     const fx = new Effects(scene);

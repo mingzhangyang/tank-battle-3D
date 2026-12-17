@@ -974,7 +974,7 @@ input:focus-visible,
     max-height: max(180px, calc(100dvh - 343px - var(--safe-top) - var(--safe-bottom)));
   }
   .controls {
-    padding-block: 7px;
+    padding-block: 4px;
   }
   .stick {
     --stick: clamp(100px, 32vw, 120px);

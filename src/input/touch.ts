@@ -100,7 +100,7 @@ export class FireButton {
   constructor(
     private readonly button: HTMLElement,
     signal: AbortSignal,
-    private readonly changed: () => void,
+    private readonly changed: (cancelled?: boolean) => void,
   ) {
     button.addEventListener(
       'pointerdown',
@@ -114,7 +114,7 @@ export class FireButton {
       { signal },
     );
     const end = (e: PointerEvent) => {
-      if (this.pointers.delete(e.pointerId)) this.changed();
+      if (this.pointers.delete(e.pointerId)) this.changed(e.type !== 'pointerup');
     };
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
       button.addEventListener(type, end, { signal });

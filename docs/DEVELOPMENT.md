@@ -1,6 +1,6 @@
 # Tank Battle 3D — Game Design & Development Roadmap
 
-Status: T0 design baseline, 2026-12-14. This is a proposed specification, not implemented functionality. See [Art Direction](ART_DIRECTION.md) for visual rules.
+Status: playable through T5.7 (PR #20). [T5.8 campaign tuning](T5_8_VALIDATION.md) is under review. Earlier design goals below remain targets where verification is pending, particularly §4 physical-device measurements. See [Art Direction](ART_DIRECTION.md).
 
 ## 1. Product definition
 
@@ -86,9 +86,14 @@ golden digests; repeat physical measurements with the revised renderer.
 | T2 | Board schema, terrain, quarter-bricks, steel, water, base, projectiles | map validator rejects malformed maps; collision tests for walls, corners, fast shots, spawn and base damage; repeatable destruction/reset |
 | T3 | AI and complete single-player loop; 3 enemy archetypes, scoring, 3 stages, pickups | seeded runs, waves/spawn caps, no overlapping spawns, win/lose/retry, no unreachable required routes; initial balance playtest |
 | T4 | Art production and feel: final tank GLB/procedural meshes, scenery, debris, VFX, sound, music, camera feel | golden frames across tiers; silhouettes readable, no external assets; reduced-motion options, audio mute; performance holds |
-| T5 | Mobile polish, adaptive quality, accessibility, settings, PWA, deployment | real iOS/Android verification, portrait safe-area touch, two fingers, pause/resume, offline launch after install, responsive screens |
-| T6 | Campaign extension, custom level editor, import/export and sharing | versioned map schema, validate imported content, original maps, safe local persistence |
-| T7 (optional) | Local 2-player then online architecture experiment | validated controls and deterministic replay first; assess rollback/server authority separately |
+| T5–5.7 | Adaptive quality, settings, mobile controls, perspective and miniature landscapes | Shipped in source. Physical verification remains open |
+| T5.8 | Campaign handling, feedback, targeting and pacing | Replay guards, clearance, multi-touch, pressure checks and playtest evidence |
+| T5.9 | Performance, stability, accessibility and mobile acceptance | §4 device runs, safe areas, context recovery, keyboard, contrast and reduced motion |
+| T6.0 | Campaign maps and objectives | Original boards, route validation, replayable progression |
+| T6.1 | Enemy variants and special stages | Distinct warnings, counterplay and difficulty playtests |
+| T6.2 | Editor and import/export | Versioned schema, input validation, safe local persistence |
+| T7 | PWA, offline mode and deployment | Install, offline relaunch, cache upgrade and rollback |
+| Later (optional) | Local co-op and online architecture exploration | Validate controls and replay before networking |
 
 T1 priority is a vertical slice, not architecture scaffolding for its own sake. Stop and compare if the target scene is not visually appealing or cannot reach the mobile budget; the §4 exit gate governs progression to T2. Do not add multiplayer, full physics engine, ECS dependency, accounts or complex procedural generation before proven need.
 

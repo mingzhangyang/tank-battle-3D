@@ -1,4 +1,5 @@
 // Fixed simulation rules and tuning constants. Values are T1 starting hypotheses (T3 tunes).
+export const BASE_MAX_HP = 3;
 export const HZ = 60,
   RADIUS = 0.43,
   SPEED = 3,
