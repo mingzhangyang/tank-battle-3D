@@ -70,3 +70,76 @@ describe('T3 campaign regressions', () => {
     });
   }
 });
+
+import { depotThreatened } from '../src/ui/hud';
+
+describe('T5.8 campaign controls and pressure', () => {
+  const battle = () => new World(1, 0, { rules: 'campaign' });
+  it('enters the meadow gap from nine offsets at normal speed and stops immediately', () => {
+    for (let i = -4; i <= 4; i++) {
+      const w = battle(),
+        p = w.player;
+      Object.assign(p, { x: 6.5 + i * 0.05, z: 10.5 });
+      for (let tick = 0; tick < 40; tick++) {
+        const { x, z } = p;
+        w.step({ direction: 0, fire: false });
+        expect(Math.hypot(x - p.x, z - p.z)).toBeLessThanOrEqual(0.050001);
+        expect(blocked(w.map, p.x, p.z)).toBe(false);
+      }
+      expect(p.z).toBeLessThan(9);
+      const { x, z } = p;
+      w.step(idle);
+      expect(p).toMatchObject({ x, z });
+    }
+  });
+  it('buffers a late tap once, cancelling on turns and interruptions', () => {
+    for (const mode of ['tap', 'turn', 'cancel', 'hold']) {
+      const w = battle();
+      for (let i = 0; i < 40; i++)
+        w.step({
+          direction: mode === 'turn' && i === 20 ? 1 : null,
+          fire: i === 0 || i === 19 || (mode === 'hold' && i < 19),
+          cancelFire: mode === 'cancel' && i === 20,
+        });
+      expect(w.playerShots).toBe(mode === 'tap' ? 2 : 1);
+    }
+  });
+  it('warns only for inbound unblocked hostile shots and converts excess repair to protection', () => {
+    const w = battle(),
+      items = w.campaign!.pickups;
+    w.bullets.push({ id: 99, x: 6.5, z: 8, dir: 2, team: 'enemy' });
+    expect(depotThreatened(w)).toBe(true);
+    w.map.set(6, 10, 'b');
+    expect(depotThreatened(w)).toBe(false);
+    w.map.set(6, 10, '.');
+    w.bullets[0].dir = 0;
+    expect(depotThreatened(w)).toBe(false);
+    w.bullets[0].dir = 2;
+    items.active = { ...w.player, expires: 60, kind: 'repair' };
+    items.advance(w);
+    expect(items.baseShieldUntil).toBe(4 * HZ);
+    expect(depotThreatened(w)).toBe(false);
+  });
+  it('keeps advancing when a remote brick disappears mid-leg', () => {
+    const w = battle();
+    w.spawnCampaignTank('enemy', 1, { x: 0.5, z: 0.5 });
+    const t = w.tanks[1];
+    for (let i = 0; i < 15; i++) w.step(idle);
+    const { x, z } = t;
+    w.map.set(10, 1, '.');
+    w.step(idle);
+    expect(t.x + t.z).toBeGreaterThan(x + z);
+  });
+  it('spaces the first two arrivals by stage, including the warning', () => {
+    for (const [stage, map] of STAGES.entries()) {
+      const w = new World(1, 0, {
+        rules: 'campaign',
+        map,
+        stage,
+        controller: { spawn() {}, update() {} },
+      });
+      while (w.tick < 400 && w.campaign!.spawned < 2) w.step(idle);
+      expect(w.tick).toBe(120 + [210, 180, 165][stage]);
+    }
+  });
+});

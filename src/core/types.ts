@@ -30,7 +30,7 @@ export type PresentationEvent =
       outcome: 'hit' | 'break' | 'shield' | 'damage' | 'destroy';
     }
   | { type: 'pickup' | 'spawn' | 'wave' };
-export type Command = { direction: number | null; fire: boolean };
+export type Command = { direction: number | null; fire: boolean; cancelFire?: boolean };
 export type Hit = {
   t: number;
   kind: HitKind;

@@ -62,7 +62,8 @@ export class Pickups {
     world.feedback?.push({ type: 'pickup' });
     switch (item.kind) {
       case 'repair':
-        world.baseHp = Math.min(3, world.baseHp + 1);
+        if (world.baseHp < 3) world.baseHp++;
+        else this.baseShieldUntil = Math.max(this.baseShieldUntil, world.tick + 4 * HZ);
         break;
       case 'shield':
         player.protectedUntil = Math.max(player.protectedUntil ?? 0, world.tick + 5 * HZ);

@@ -10,7 +10,7 @@ export const ENEMIES_PER_STAGE = 12;
 export const PLAYER_LIVES = 3;
 const ACTIVE_CAP = 6;
 const SPAWN_WARNING = HZ;
-const SPAWN_INTERVAL = 2 * HZ;
+const SPAWN_INTERVAL = [2.5 * HZ, 2 * HZ, 1.75 * HZ];
 export const ENEMY_HP = [1, 1, 1, 3] as const;
 export const ENEMY_SCORE = [0, 100, 150, 300] as const;
 export type CampaignStatus = 'playing' | 'cleared' | 'lost';
@@ -115,7 +115,7 @@ export class Campaign {
       if (this.clear(world, warning, true)) {
         world.spawnCampaignTank('enemy', warning.kind, warning);
         this.spawned++;
-        this.nextSpawnAt = world.tick + SPAWN_INTERVAL;
+        this.nextSpawnAt = world.tick + (SPAWN_INTERVAL[this.stage] ?? 2 * HZ);
       } else this.nextSpawnAt = world.tick + HZ / 2;
       return;
     }

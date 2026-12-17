@@ -6,7 +6,7 @@ import type { TileGrid } from '../maps/grid';
 import type { ControlContext, TankController } from './controller';
 
 type Point = { x: number; z: number };
-type Brain = { waypoint: Point | null; replanAt: number; version: number; windup: number };
+type Brain = { waypoint: Point | null; replanAt: number; windup: number };
 const SPEEDS = [0, 2.05, 1.65, 1.15];
 const center = (n: number) => Math.floor(n) + 0.5;
 
@@ -116,7 +116,7 @@ function firingPoint(
 export class CombatAI implements TankController {
   private brains = new Map<number, Brain>();
   spawn(tank: Tank) {
-    this.brains.set(tank.id, { waypoint: null, replanAt: 0, version: -1, windup: 0 });
+    this.brains.set(tank.id, { waypoint: null, replanAt: 0, windup: 0 });
   }
   remove(tank: Tank) {
     this.brains.delete(tank.id);
@@ -153,7 +153,9 @@ export class CombatAI implements TankController {
       } else ctx.fire(tank);
       return;
     }
-    if (!brain.waypoint || (brain.version !== ctx.map.version && ctx.tick >= brain.replanAt)) {
+    // Destruction opens paths. Finish the current leg before reconsidering
+    // the route, or a distant impact can pull us back to the previous center.
+    if (!brain.waypoint) {
       const here = { x: center(tank.x), z: center(tank.z) };
       const offCenter = Math.hypot(tank.x - here.x, tank.z - here.z) > 1e-7;
       if (ctx.tick < brain.replanAt) return;
@@ -187,7 +189,6 @@ export class CombatAI implements TankController {
         brain.waypoint = path[0] ?? firing(here);
       }
       brain.replanAt = ctx.tick + 12 + (tank.id % 8);
-      brain.version = ctx.map.version;
       if (!brain.waypoint) {
         // A brick corridor may be the only route; aim at an adjacent destructible cell.
         for (let i = 0; i < 4; i++) {
@@ -218,7 +219,7 @@ export class CombatAI implements TankController {
     const delta = dir % 2 ? Math.abs(dx) : Math.abs(dz);
     if (!ctx.move(tank, dir, Math.min(SPEEDS[tank.kind], delta * HZ))) {
       brain.waypoint = null;
-      brain.replanAt = ctx.tick + 12 + (tank.id % 8);
+      brain.replanAt = ctx.tick + 4 + (tank.id % 5);
     }
   }
 }

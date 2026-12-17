@@ -21,6 +21,7 @@ export class Input {
   private held = new Map<string, number>();
   private firing = new Set<string>();
   /** A trigger press survives until the simulation has read it once, so quick taps count. */
+  private cancelFire = false;
   private firePending = false;
   private listeners = new AbortController();
   private stick: TouchStick | undefined;
@@ -65,7 +66,11 @@ export class Input {
       });
     const fire = document.getElementById('fire');
     if (fire)
-      this.fire = new FireButton(fire, signal, () => {
+      this.fire = new FireButton(fire, signal, (cancelled) => {
+        if (cancelled && !this.fire?.held) {
+          this.cancelFire = true;
+          this.firePending = false;
+        }
         if (this.fire?.held) this.press(TRIGGER);
         else this.firing.delete(TRIGGER);
         this.sync();
@@ -118,7 +123,9 @@ export class Input {
     for (const d of this.held.values()) direction = d;
     const fire = this.firing.size > 0 || this.firePending;
     this.firePending = false;
-    return { direction, fire };
+    const cancelFire = this.cancelFire;
+    this.cancelFire = false;
+    return { direction, fire, cancelFire };
   }
   /** True while any source is holding a direction or the trigger. */
   get engaged() {
@@ -126,6 +133,7 @@ export class Input {
   }
   clear() {
     // Forget captured pointers too: a finger that stays down must lift before it steers again.
+    this.cancelFire = true;
     this.stick?.reset();
     this.fire?.reset();
     this.held.clear();

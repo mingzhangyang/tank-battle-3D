@@ -142,13 +142,34 @@ export class World {
       this.feedback?.push({ type: 'spawn' });
     }
   }
+  private triggerHeld = false;
+  private queuedShot: { tank: Tank; dir: number } | null = null;
+
   move(tank: Tank, dir: number, speed: number) {
     tank.dir = dir;
     const [dx, dz] = DIRS[dir],
       x = tank.x + (dx * speed) / HZ,
       z = tank.z + (dz * speed) / HZ;
+    if (!blocked(this.map, x, z)) return this.placeTank(tank, x, z);
+    if (!this.campaign || tank !== this.player) return false;
+
+    // Only nudge toward a passable lane. Spend this tick moving sideways,
+    // never snap through the corner or add speed to the forward step.
+    const lateral = dx ? z : x;
+    const offset = Math.floor(lateral) + 0.5 - lateral;
     if (
-      blocked(this.map, x, z) ||
+      Math.abs(offset) > 0.21 ||
+      Math.abs(offset) < 1e-8 ||
+      blocked(this.map, x + Math.abs(dz) * offset, z + Math.abs(dx) * offset)
+    )
+      return false;
+    const step = Math.sign(offset) * Math.min(Math.abs(offset), speed / HZ);
+    const nx = tank.x + Math.abs(dz) * step,
+      nz = tank.z + Math.abs(dx) * step;
+    return !blocked(this.map, nx, nz) && this.placeTank(tank, nx, nz);
+  }
+  private placeTank(tank: Tank, x: number, z: number) {
+    if (
       this.tanks.some(
         (other) =>
           other !== tank && (x - other.x) ** 2 + (z - other.z) ** 2 < (RADIUS * 2) ** 2 - 1e-10,
@@ -265,7 +286,32 @@ export class World {
       command.direction < 4
     )
       this.move(player, command.direction, SPEED);
-    if (command.fire && this.tanks.includes(player)) this.fire(player);
+    // Buffer only fresh taps in the final 67 ms. Never carry a shot across lives.
+    if (this.campaign) {
+      if (command.cancelFire) this.triggerHeld = false;
+      if (
+        command.cancelFire ||
+        this.queuedShot?.tank !== player ||
+        this.queuedShot.dir !== player.dir ||
+        !this.tanks.includes(player)
+      )
+        this.queuedShot = null;
+      if (
+        command.fire &&
+        !this.triggerHeld &&
+        player.cooldown > 0 &&
+        player.cooldown <= 4 &&
+        this.tanks.includes(player)
+      )
+        this.queuedShot = { tank: player, dir: player.dir };
+      this.triggerHeld = command.fire;
+    }
+    if ((command.fire || this.queuedShot) && this.tanks.includes(player)) {
+      if (player.cooldown === 0) {
+        this.fire(player);
+        this.queuedShot = null;
+      }
+    }
     const actors = this.campaign ? this.tanks.slice() : this.tanks;
     for (const t of actors)
       if (t.team === 'enemy' && (!this.campaign || this.tanks.includes(t)))
