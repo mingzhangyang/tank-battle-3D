@@ -205,33 +205,29 @@ test.describe('touch controls', () => {
   });
 
   test('a touch on Reset asks for a second tap', async ({ page }) => {
-    // Controllable page clock: freeze it while armed so a slow runner cannot expire the
-    // 2.6 s confirmation window between taps, then expire it with one deterministic jump.
-    await page.clock.install();
     const canvas = await startCampaign(page);
-    const freeze = async () => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
     await page.locator('#fire').tap();
     await expect.poll(() => num(canvas, 'data-player-shots')).toBeGreaterThan(0);
+    // Stop page time only now: the 2.6 s confirmation window cannot expire between taps however
+    // slow the runner is, and a stopped clock never makes the render loop catch up on frames.
+    // A reset writes the HUD synchronously, so no frame needs to run while time is stopped.
+    await page.clock.install();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
     const reset = page.locator('#restart');
-    await freeze();
+    // An unconfirmed tap expires: one jump past the window fires the due timer.
     await reset.tap();
     await expect(reset).toHaveText('Tap again');
     await expect(reset).toHaveAttribute('data-armed', 'true');
-    expect(await num(canvas, 'data-player-shots')).toBeGreaterThan(0);
-    await reset.tap();
-    await page.clock.resume();
-    await expect(canvas).toHaveAttribute('data-player-shots', '0');
-    await expect(reset).toHaveText('Reset');
-    // An unconfirmed tap expires.
-    await page.locator('#fire').tap();
-    await expect.poll(() => num(canvas, 'data-player-shots')).toBeGreaterThan(0);
-    await freeze();
-    await reset.tap();
-    await expect(reset).toHaveText('Tap again');
     await page.clock.fastForward(3000);
     await expect(reset).toHaveText('Reset');
-    await page.clock.resume();
     expect(await num(canvas, 'data-player-shots')).toBeGreaterThan(0);
+    // A second tap inside the window resets.
+    await reset.tap();
+    await expect(reset).toHaveText('Tap again');
+    expect(await num(canvas, 'data-player-shots')).toBeGreaterThan(0);
+    await reset.tap();
+    await expect(canvas).toHaveAttribute('data-player-shots', '0');
+    await expect(reset).toHaveText('Reset');
   });
 
   test('an armed Reset never carries across pause, rotation or a new run', async ({ page }) => {
