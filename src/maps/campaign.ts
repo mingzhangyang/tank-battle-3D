@@ -29,6 +29,8 @@ export const STAGES: readonly MapDefinition[] = [
     ...MEADOW,
     id: 'citadel',
     name: 'Clay Citadel',
+    // Deploy east of the depot. The open back rank lets players intercept either flank.
+    playerSpawn: { x: 8.5, z: 11.5 },
     paths: { columns: [3, 9], rows: [7, 10] },
     rows: [
       '.............',
@@ -42,7 +44,7 @@ export const STAGES: readonly MapDefinition[] = [
       '..bb.....bb..',
       '...s.b.b.s...',
       '....b...b....',
-      '.....b.b.....',
+      '.............',
       '.....bAb.....',
     ],
   },

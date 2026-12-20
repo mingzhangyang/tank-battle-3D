@@ -180,34 +180,58 @@ describe('T6 mission deadlines', () => {
 });
 
 import { FIXTURE_SEED } from '../src/core/fixture';
-it('clears both timed fields in sequence with movement and fire alone', () => {
+it('keeps stationary north fire from clearing more than half of any field', () => {
+  for (const [stage, map] of STAGES.entries()) {
+    const w = new World(FIXTURE_SEED + stage, 0, { rules: 'campaign', stage, map });
+    const campaign = w.campaign!;
+    while (campaign.status === 'playing' && w.tick < 120 * HZ)
+      w.step({ direction: null, fire: true });
+    expect(campaign.status, map.name).toBe('lost');
+    expect(campaign.defeated, map.name).toBeLessThanOrEqual(6);
+  }
+});
+
+it('clears all five fields in sequence with movement and fire alone', () => {
   let carry: { lives: number; score: number } | undefined;
-  for (const stage of [3, 4]) {
-    const w = new World(FIXTURE_SEED + stage, 0, {
-      rules: 'campaign',
-      stage,
-      map: STAGES[stage],
-      carry,
-    });
+  // Each patrol chooses an initial depth, a firing tolerance and a sidestep distance.
+  const patrols = [
+    { depth: 7.5, tolerance: 0.35, dodge: 2 },
+    { depth: 11.5, tolerance: 0.4, dodge: 0 },
+    { depth: 8.5, tolerance: 0.4, dodge: 1.5 },
+    null, // Twin Locks uses the back rank instead.
+    { depth: 7.5, tolerance: 0.4, dodge: 0 },
+  ];
+  for (const [stage, map] of STAGES.entries()) {
+    const w = new World(FIXTURE_SEED + stage, 0, { rules: 'campaign', stage, map, carry });
     const c = w.campaign!;
+    const patrol = patrols[stage];
     while (c.status === 'playing' && w.tick <= 120 * HZ) {
       const p = w.player;
       let direction: number | null = null;
-      if (stage === 3) {
+      if (!patrol) {
         // Cross from the left bank to cover the depot, then face north.
         if (p.x < 6.47) direction = 1;
         else if (p.z > 11.45) direction = 0;
       } else {
-        // Patrol the open crossroad and aim up the lane of the nearest southern threat.
+        // Track the southernmost enemy and step aside for incoming shells.
         const target = w.tanks.filter((t) => t.team === 'enemy').sort((a, b) => b.z - a.z)[0];
-        const x = target?.x ?? 6.5;
-        if (p.z > 7.5) direction = 0;
-        else if (Math.abs(p.x - x) > 0.4) direction = p.x < x ? 1 : 3;
+        const x = target?.x ?? c.base.x;
+        const bullet = w.bullets.find(
+          (b) =>
+            b.team === 'enemy' &&
+            b.dir === 2 &&
+            b.z < p.z &&
+            p.z - b.z < patrol.dodge &&
+            Math.abs(b.x - p.x) < 0.6,
+        );
+        if (bullet) direction = p.x >= bullet.x ? 1 : 3;
+        else if (p.z > patrol.depth) direction = 0;
+        else if (Math.abs(p.x - x) > patrol.tolerance) direction = p.x < x ? 1 : 3;
         else if (p.dir !== 0) direction = 0;
       }
       w.step({ direction, fire: true });
     }
-    expect(c.status).toBe('cleared');
+    expect(c.status, map.name).toBe('cleared');
     carry = { lives: c.lives, score: c.score };
   }
 });

@@ -30,6 +30,16 @@ export function prepareCapture(world: World, scenario: string, before: () => voi
   // The camera looks from +Z, so south faces the camera.
   const direction = scenario === 'side' ? 1 : scenario === 'front' ? 2 : 0;
   world.player.dir = direction;
+  // Compare the variants with their original counterparts in the same open lane.
+  if (scenario === 'variants') {
+    world.player.dir = 2;
+    for (const [i, kind] of [1, 4, 3, 5].entries()) {
+      world.spawnCampaignTank('enemy', kind, { x: 4.5 + i * 2, z: 7.5 });
+      world.tanks.at(-1)!.dir = 2;
+    }
+    before();
+    return 'still';
+  }
   for (let kind = 1; kind <= 3; kind++) {
     world.spawnCampaignTank('enemy', kind, { x: 3 * kind + 2.5, z: 0.5 });
     const enemy = world.tanks.at(-1)!;

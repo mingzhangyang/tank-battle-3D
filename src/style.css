@@ -1449,7 +1449,9 @@ html {
   border-radius: 8px;
   margin: 14px auto;
   width: min(100%, 54vh);
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 #field-grid button {
   min-width: 0;
@@ -1462,38 +1464,110 @@ html {
   box-shadow: none;
   font-size: 12px;
 }
+.editor-fields,
 .editor-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
   margin-top: 10px;
 }
-#field-grid [data-tile='E'],
-#field-grid [data-tile='P'] {
+.editor-tools {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+#editor-screen label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+#editor-screen label :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.editor-tools button {
+  padding-inline: clamp(9px, 3vw, 16px);
+}
+:is(#field-grid, #field-preview) [data-tile='E'],
+:is(#field-grid, #field-preview) [data-tile='P'] {
   opacity: 1;
   color: #fff;
   background: #944b3d;
 }
-#field-grid [data-tile='P'] {
+:is(#field-grid, #field-preview) [data-tile='P'] {
   background: #276a59;
 }
-#field-grid [data-tile='b'] {
+:is(#field-grid, #field-preview) [data-tile='b'] {
   background: #d68861;
   box-shadow: inset 0 -4px #a4583a;
 }
-#field-grid [data-tile='s'] {
+:is(#field-grid, #field-preview) [data-tile='s'] {
   background: #788288;
   box-shadow: inset 0 -4px #485359;
 }
-#field-grid [data-tile='w'] {
+:is(#field-grid, #field-preview) [data-tile='w'] {
   background: #75c3d1;
 }
-#field-grid [data-tile='A'] {
+:is(#field-grid, #field-preview) [data-tile='A'] {
   background: #327968;
   color: white;
 }
 #field-grid button:enabled:hover {
   outline: 2px solid #fff;
   z-index: 1;
+}
+
+#field-grid button:active {
+  transform: none;
+}
+#field-grid [aria-invalid] {
+  outline: 3px solid #ffcc45;
+  outline-offset: -3px;
+}
+#editor-screen .editor-tip,
+#field-check,
+#field-summary,
+#editor-status {
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 8px 0;
+}
+#field-check {
+  font-weight: 700;
+  color: #276a59;
+}
+#field-check[data-valid='false'] {
+  color: #913c24;
+}
+.slot-panel {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #eae2cf;
+}
+#field-preview {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  grid-template-rows: repeat(13, 1fr);
+  aspect-ratio: 1;
+  border: 3px solid #806346;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #d6dfb6;
+}
+#field-preview:empty {
+  border-style: dashed;
+  background: transparent;
+}
+#field-preview span[data-tile] {
+  box-shadow: none;
+}
+#field-summary {
+  margin-bottom: 0;
 }

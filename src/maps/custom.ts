@@ -1,3 +1,4 @@
+import { SPAWN_CLEARANCE } from '../core/rules';
 import { route } from '../ai/combat';
 import { loadMap } from './loader';
 import { MEADOW } from './meadow';
@@ -21,6 +22,15 @@ export function toDraft(field: MapDefinition): Draft {
   mark(field.playerSpawn, 'P');
   field.enemySpawns?.forEach((p) => mark(p, 'E'));
   return { name: field.name, rows, mission: field.objective?.type ?? 'clear' };
+}
+
+export class SpawnError extends Error {
+  constructor(
+    readonly lane: MapDefinition['playerSpawn'],
+    reason: string,
+  ) {
+    super('Enemy at column ' + Math.ceil(lane.x) + ', row ' + Math.ceil(lane.z) + ' ' + reason);
+  }
 }
 
 export function parseField(raw: string): MapDefinition {
@@ -59,6 +69,12 @@ export function parseField(raw: string): MapDefinition {
     );
     if (players.length !== 1) throw Error('Place exactly one player (P).');
     if (!enemies.length || enemies.length > 6) throw Error('Place 1–6 enemy spawns (E).');
+    if (!field.rows.some((row) => row.includes('A')))
+      throw Error('Place the depot with Move depot (A).');
+    for (const lane of enemies) {
+      if (Math.hypot(lane.x - players[0].x, lane.z - players[0].z) <= SPAWN_CLEARANCE)
+        throw new SpawnError(lane, 'is too close to P. Move E or P farther apart.');
+    }
     field.playerSpawn = players[0];
     field.enemySpawns = enemies;
   }
@@ -66,7 +82,7 @@ export function parseField(raw: string): MapDefinition {
   for (const lane of field.enemySpawns ?? []) {
     const end = route(grid, lane, field.playerSpawn).at(-1);
     if (end?.x !== field.playerSpawn.x || end.z !== field.playerSpawn.z)
-      throw Error('Leave a clear route from each enemy to the player.');
+      throw new SpawnError(lane, 'is blocked. Paint a ground path to P.');
   }
   return field;
 }

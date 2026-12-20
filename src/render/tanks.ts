@@ -4,7 +4,7 @@ import { DIRS, MAX_PROXIES } from '../core/rules';
 import type { BattleEvent } from '../core/types';
 import type { World } from '../core/world';
 import { contactMaterial, contactPatch, instance, p, setAt } from './kit';
-import { createHull, createTurret } from './tank-models';
+import { createHull, createTurret, MODEL_COUNT } from './tank-models';
 
 export { createHull, createTurret } from './tank-models';
 
@@ -30,13 +30,16 @@ export class TankLayer {
   private poses = new Map<number, Pose>();
   private previous = new Map<number, { x: number; z: number }>();
   private recoil = new Map<number, number>();
-  constructor(scene: T.Scene) {
-    for (let i = 0; i < 4; i++) {
-      this.meshes.push({
-        hull: instance(scene, createHull(i), tankPaint, CAPACITY, true),
-        turret: instance(scene, createTurret(i), tankPaint, CAPACITY, true),
-      });
-    }
+  private readonly slots = new Uint16Array(MODEL_COUNT);
+  private batches(kind: number) {
+    return (this.meshes[kind] ??= {
+      hull: instance(this.scene, createHull(kind), tankPaint, CAPACITY, true),
+      turret: instance(this.scene, createTurret(kind), tankPaint, CAPACITY, true),
+    });
+  }
+  constructor(private readonly scene: T.Scene) {
+    // Keep the original training footprint and only bake rare variants on first use.
+    for (let kind = 0; kind < 4; kind++) this.batches(kind);
     this.shadows = instance(scene, contactPatch(0.4, 2, 0.32), contactMaterial(), CAPACITY);
     this.shadows.receiveShadow = false;
     const ringGeom = new T.RingGeometry(0.5, 0.58, 32);
@@ -67,7 +70,7 @@ export class TankLayer {
     for (const e of events) if (e.type === 'fire') this.recoil.set(e.tankId, RECOIL_DURATION);
   }
   render(world: World, alpha: number, dt: number, reducedMotion: boolean) {
-    const slots = [0, 0, 0, 0];
+    const slots = this.slots.fill(0);
     let rings = 0;
     if (reducedMotion) this.recoil.clear();
     const angleFactor = reducedMotion ? 1 : 1 - Math.exp(-dt * 24);
@@ -83,9 +86,9 @@ export class TankLayer {
       pose.x = x;
       pose.z = z;
       this.poses.set(tank.id, pose);
-      const k = tank.kind === 4 ? 1 : tank.kind === 5 ? 3 : tank.kind,
+      const k = tank.kind,
         slot = slots[k]++,
-        m = this.meshes[k],
+        m = this.batches(k),
         r = this.recoil.get(tank.id) ?? 0;
       const recoil = (r / RECOIL_DURATION) * RECOIL_DISTANCE;
       const [dx, dz] = DIRS[tank.dir];
@@ -93,11 +96,13 @@ export class TankLayer {
       setAt(m.turret, slot, x - dx * recoil, 0, z - dz * recoil, target);
       if (r > dt) this.recoil.set(tank.id, r - dt);
       else this.recoil.delete(tank.id);
-      setAt(this.shadows, i, x, 0.008, z, 0, k === 3 ? 1.1 : 0.96);
+      setAt(this.shadows, i, x, 0.008, z, 0, k === 3 || k === 5 ? 1.1 : 0.96);
       if (tank.team === 'player') setAt(this.rings, rings++, x, 0.012, z);
     }
     this.meshes.forEach((m, i) => {
       m.hull.count = m.turret.count = slots[i];
+      m.hull.visible = m.turret.visible = slots[i] > 0;
+      if (!slots[i]) return;
       m.hull.instanceMatrix.needsUpdate = m.turret.instanceMatrix.needsUpdate = true;
     });
     this.shadows.count = world.tanks.length;

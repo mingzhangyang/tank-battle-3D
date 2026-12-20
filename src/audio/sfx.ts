@@ -21,6 +21,13 @@ const recipes = {
   'fire-pip': [tone(560, 230, 0.09), tone(1350, 830, 0.035, 0.22, 0.15)],
   'fire-bolt': [tone(275, 108, 0.15), tone(650, 310, 0.055, 0.35, 0.3)],
   'fire-bastion': [tone(170, 75, 0.22), tone(410, 170, 0.09, 0.3, 0.4)],
+  // Dart chirps upwards on release. Siege follows its low thump with a breech clack.
+  'fire-dart': [tone(780, 285, 0.075), tone(930, 1490, 0.045, 0.33, 0.08, 0.025)],
+  'fire-siege': [
+    tone(135, 58, 0.28),
+    tone(325, 125, 0.13, 0.6, 0.4),
+    tone(520, 305, 0.06, 0.3, 0.58, 0.105),
+  ],
   brick: [tone(470, 220, 0.08, 1, 0.35)],
   'brick-break': [
     tone(380, 160, 0.1, 1, 0.4),

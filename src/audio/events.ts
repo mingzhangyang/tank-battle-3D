@@ -6,8 +6,8 @@ const shots: readonly Cue[] = [
   'fire-pip',
   'fire-bolt',
   'fire-bastion',
-  'fire-pip',
-  'fire-bastion',
+  'fire-dart',
+  'fire-siege',
 ];
 
 /** Exhaustive translation from semantic presentation events; no simulation writes. */

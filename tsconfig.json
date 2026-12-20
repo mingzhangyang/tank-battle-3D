@@ -16,6 +16,7 @@
   "include": [
     "src/**/*.ts",
     "tests/world.test.ts",
+    "tests/progress.test.ts",
     "tests/campaign-regression.test.ts",
     "tests/acceptance-probes.test.ts",
     "tests/benchmark.test.ts",

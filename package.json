@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "test": "vitest run tests/world.test.ts tests/campaign-regression.test.ts tests/benchmark.test.ts tests/golden.test.ts tests/maps.test.ts tests/adaptive-quality.test.ts tests/terrain.test.ts tests/view.test.ts tests/tank-models.test.ts tests/effects.test.ts tests/audio.test.ts tests/stick.test.ts",
+    "test": "vitest run tests/world.test.ts tests/campaign-regression.test.ts tests/benchmark.test.ts tests/golden.test.ts tests/maps.test.ts tests/adaptive-quality.test.ts tests/terrain.test.ts tests/view.test.ts tests/tank-models.test.ts tests/effects.test.ts tests/audio.test.ts tests/stick.test.ts tests/progress.test.ts",
     "test:browser": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
