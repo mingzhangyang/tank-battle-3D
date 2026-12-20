@@ -1,6 +1,6 @@
 # Tank Battle 3D — Game Design & Development Roadmap
 
-Status: playable through [T5.8](T5_8_VALIDATION.md) (merged #21). [T5.9](T5_9_VALIDATION.md) adds recovery and resource checks. Physical-device measurements in §4 remain pending. See [Art Direction](ART_DIRECTION.md).
+Status: [T5.9](T5_9_VALIDATION.md) merged. [T5 installation, offline support and release](T5_RELEASE.md) implemented with device measurements and production rollout pending. See [Art Direction](ART_DIRECTION.md).
 
 ## 1. Product definition
 
@@ -89,13 +89,16 @@ golden digests; repeat physical measurements with the revised renderer.
 | T5–5.7 | Adaptive quality, settings, mobile controls, perspective and miniature landscapes | Shipped in source. Physical verification remains open |
 | T5.8 | Campaign handling, feedback, targeting and pacing | Replay guards, clearance, multi-touch, pressure checks and playtest evidence |
 | T5.9 | Performance, stability, accessibility and mobile acceptance | §4 device runs, safe areas, context recovery, keyboard, contrast and reduced motion |
+| T5.10 | Installable standalone app | Manifest, icons, touch launch and install guidance |
+| T5.11 | Offline play and updates | Verified precache, offline restart and safe activation |
+| T5.12 | Mobile acceptance | Physical device matrix in §4 and installed app checks |
+| T5.13 | Cloudflare release | HTTPS smoke test, update and rollback |
 | T6.0 | Campaign maps and objectives | Original boards, route validation, replayable progression |
 | T6.1 | Enemy variants and special stages | Distinct warnings, counterplay and difficulty playtests |
 | T6.2 | Editor and import/export | Versioned schema, input validation, safe local persistence |
-| T7 | PWA, offline mode and deployment | Install, offline relaunch, cache upgrade and rollback |
 | Later (optional) | Local co-op and online architecture exploration | Validate controls and replay before networking |
 
-Before scaling up T6.0, collect §4 mobile evidence and compare moving and stationary play across the three existing boards. Repeat the render cycle and deterministic route checks for new boards. Preserve the T6.1, T6.2 and T7 order. The original T1 physical gate remains open under the documented T2 exception. Do not add multiplayer, full physics engine, ECS dependency, accounts or complex procedural generation before proven need.
+Before scaling up T6.0, collect §4 mobile evidence and compare moving and stationary play across the three existing boards. Repeat the render cycle and deterministic route checks for new boards. Keep the editor after campaign expansion. The original T1 physical gate remains open under the documented T2 exception. Do not add multiplayer, full physics engine, ECS dependency, accounts or complex procedural generation before proven need.
 
 ## 6. Local-only regression checklist for each implementation PR
 

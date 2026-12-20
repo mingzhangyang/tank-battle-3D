@@ -7,6 +7,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     ...devices['Desktop Chrome'],
     launchOptions: {
+      executablePath: process.env.CHROMIUM_PATH,
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     },
     trace: 'retain-on-failure',

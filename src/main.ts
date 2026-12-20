@@ -1,3 +1,4 @@
+import { setupPwa } from './pwa';
 import './style.css';
 import { Game } from './app/game';
 import { isTier, type Tier } from './render/quality';
@@ -15,3 +16,4 @@ if (params.has('benchmark')) hud.lab.hidden = false;
 const mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 760;
 const initialTier: Tier = mobile ? 'balanced' : 'high';
 new Game(hud, initialTier, requestedTier).start();
+if (import.meta.env.PROD) setupPwa();
