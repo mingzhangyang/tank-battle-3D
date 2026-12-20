@@ -27,6 +27,7 @@ export class TankLayer {
   private shadows: T.InstancedMesh;
   /** Cream ground ring under player tanks: a shape cue for "friendly" that needs no colour. */
   private rings: T.InstancedMesh;
+  private wrecks: { group: T.Group; material: T.MeshStandardMaterial; age: number }[] = [];
   private poses = new Map<number, Pose>();
   private previous = new Map<number, { x: number; z: number }>();
   private recoil = new Map<number, number>();
@@ -58,6 +59,7 @@ export class TankLayer {
     this.rings.receiveShadow = false;
   }
   reset() {
+    this.updateWrecks(Infinity);
     this.poses.clear();
     this.previous.clear();
     this.recoil.clear();
@@ -67,9 +69,47 @@ export class TankLayer {
     for (const t of world.tanks) this.previous.set(t.id, { x: t.x, z: t.z });
   }
   onEvents(events: readonly BattleEvent[]) {
-    for (const e of events) if (e.type === 'fire') this.recoil.set(e.tankId, RECOIL_DURATION);
+    for (const e of events) {
+      if (e.type === 'fire') this.recoil.set(e.tankId, RECOIL_DURATION);
+      if (e.type !== 'impact' || !e.wreck) continue;
+      const { kind, x, z, dir } = e.wreck;
+      // Reuse the live geometry but ignore its painted vertex colours.
+      const model = this.batches(kind);
+      const material = new T.MeshStandardMaterial({
+        color: 0x565654,
+        roughness: 1,
+        transparent: true,
+      });
+      const group = new T.Group();
+      group.position.set(x, 0, z);
+      group.rotation.y = (-dir * Math.PI) / 2;
+      const turret = new T.Mesh(model.turret.geometry, material);
+      turret.rotation.set(-0.16, 0.38, 0.13);
+      turret.position.set(0.06, -0.06, 0);
+      group.add(new T.Mesh(model.hull.geometry, material), turret);
+      this.scene.add(group);
+      this.wrecks.push({ group, material, age: 0 });
+    }
+  }
+  private updateWrecks(dt: number) {
+    for (let i = this.wrecks.length - 1; i >= 0; i--) {
+      const wreck = this.wrecks[i];
+      wreck.age += dt;
+      if (wreck.age >= 1.5) {
+        wreck.group.removeFromParent();
+        wreck.material.dispose();
+        this.wrecks.splice(i, 1);
+        continue;
+      }
+      const settle = T.MathUtils.smoothstep(wreck.age, 0, 0.25);
+      const fade = T.MathUtils.smoothstep(wreck.age, 0.85, 1.5);
+      wreck.group.scale.y = 1 - 0.22 * settle;
+      wreck.group.position.y = -0.25 * fade;
+      wreck.material.opacity = 1 - fade;
+    }
   }
   render(world: World, alpha: number, dt: number, reducedMotion: boolean) {
+    this.updateWrecks(reducedMotion ? Infinity : dt);
     const slots = this.slots.fill(0);
     let rings = 0;
     if (reducedMotion) this.recoil.clear();

@@ -7,7 +7,7 @@ import { loadMap } from '../maps/loader';
 import { MEADOW } from '../maps/meadow';
 import type { MapDefinition } from '../maps/schema';
 import { blocked, firstHit, segmentCircle } from './collision';
-import { Campaign, ENEMY_HP, type Carry, type Position } from './campaign';
+import { Campaign, ENEMY_HP, PLAYER_HP, type Carry, type Position } from './campaign';
 import { FIXTURE_SEED } from './fixture';
 import { Rng } from './rng';
 import {
@@ -85,7 +85,7 @@ export class World {
     };
     this.tanks.push(this.playerTank);
     if (this.rules === 'campaign') {
-      this.playerTank.hp = 1;
+      this.playerTank.hp = PLAYER_HP;
       this.playerTank.protectedUntil = 2 * HZ;
       this.campaign = new Campaign(def, options.stage ?? 0, options.carry, options.practice);
       return;
@@ -134,7 +134,7 @@ export class World {
       z: position.z,
       dir: team === 'player' ? 0 : 2,
       cooldown: team === 'player' ? 0 : HZ,
-      hp: ENEMY_HP[kind] ?? 1,
+      hp: team === 'player' ? PLAYER_HP : (ENEMY_HP[kind] ?? 1),
       protectedUntil: team === 'player' ? this.tick + 2 * HZ : 0,
     };
     this.tanks.push(tank);
@@ -226,15 +226,19 @@ export class World {
       }
     if (target && this.campaign) {
       this.impacts++;
-      this.events.push({
-        type: 'impact',
-        kind: 'tank',
-        x: x + (nx - x) * t,
-        z: z + (nz - z) * t,
-      });
       const shielded = (target.protectedUntil ?? 0) > this.tick;
       this.campaign.hit(this, target, team);
       const destroyed = !this.tanks.includes(target);
+      this.events.push({
+        type: 'impact',
+        kind: 'tank',
+        wreck:
+          destroyed && target.team === 'enemy'
+            ? { kind: target.kind, x: target.x, z: target.z, dir: target.dir }
+            : undefined,
+        x: x + (nx - x) * t,
+        z: z + (nz - z) * t,
+      });
       if (destroyed) this.controller.remove?.(target);
       this.feedback?.push({
         type: 'contact',

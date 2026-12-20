@@ -20,7 +20,13 @@ export type Tank = {
 export type Projectile = { id: number; x: number; z: number; dir: number; team: Team };
 export type BattleEvent =
   | { type: 'fire'; x: number; z: number; tankId: number; dir: number }
-  | { type: 'impact'; x: number; z: number; kind: HitKind | 'tank' };
+  | {
+      type: 'impact';
+      x: number;
+      z: number;
+      kind: HitKind | 'tank';
+      wreck?: Pick<Tank, 'kind' | 'x' | 'z' | 'dir'>;
+    };
 /** Optional semantic presentation stream; never part of simulation decisions or old events. */
 export type PresentationEvent =
   | { type: 'shot'; tankKind: number }

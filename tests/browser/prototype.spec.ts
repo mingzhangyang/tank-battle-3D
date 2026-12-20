@@ -219,6 +219,7 @@ test('campaign HUD starts with three lives and resets progress', async ({ page }
   await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'campaign');
   await expect(page.locator('#lives')).toHaveText('3');
+  await expect(page.locator('#tank-health')).toHaveText('3/3');
   await expect(page.locator('#enemies')).toHaveText('12');
   await expect(page.locator('#score')).toHaveText('0000');
   await page.getByRole('button', { name: 'Reset', exact: true }).click();

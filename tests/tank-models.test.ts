@@ -122,3 +122,27 @@ describe('T4.5 vehicle capture facing', () => {
     expect(world.tanks.map((tank) => tank.dir)).toEqual([0, 2, 2, 2]);
   });
 });
+
+it('leaves a fading wreck only on the lethal hit and clears it on reset', () => {
+  const scene = new T.Scene();
+  const layer = new TankLayer(scene);
+  const world = new World(FIXTURE_SEED, 0, { rules: 'campaign' });
+  world.spawnCampaignTank('enemy', 3, { x: 6.5, z: 10.5 });
+  const groups = () => scene.children.filter((o) => o instanceof T.Group);
+  for (let i = 0; i < 3; i++) {
+    world.events.length = 0;
+    Object.assign(world.player, { x: 6.5, z: 11.5, dir: 0, cooldown: 0 });
+    world.fire(world.player);
+    layer.onEvents(world.events);
+    expect(groups()).toHaveLength(i === 2 ? 1 : 0);
+  }
+  layer.render(world, 1, 1, false);
+  const hull = groups()[0].children[0] as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  expect(hull.material.opacity).toBeLessThan(1);
+  expect(hull.material.opacity).toBeGreaterThan(0);
+  layer.render(world, 1, 0.6, false);
+  expect(groups()).toHaveLength(0);
+  layer.onEvents(world.events);
+  layer.reset();
+  expect(groups()).toHaveLength(0);
+});
