@@ -7,7 +7,7 @@ import type { ControlContext, TankController } from './controller';
 
 type Point = { x: number; z: number };
 type Brain = { waypoint: Point | null; replanAt: number; windup: number };
-const SPEEDS = [0, 2.05, 1.65, 1.15];
+const SPEEDS = [0, 2.05, 1.65, 1.15, 2.85, 1.45];
 const center = (n: number) => Math.floor(n) + 0.5;
 
 /** Tank clearance along a cardinal segment, not just at its destination. */
@@ -128,7 +128,10 @@ export class CombatAI implements TankController {
     const base = ctx.campaignBase;
     const playerNear = player && Math.hypot(player.x - tank.x, player.z - tank.z) < 5;
     // Pip pursues, Bolt prioritizes nearby targets, Bastion advances on the depot.
-    const target = player && (tank.kind === 1 || (tank.kind === 2 && playerNear)) ? player : base;
+    const target =
+      player && (tank.kind === 1 || tank.kind === 4 || (tank.kind === 2 && playerNear))
+        ? player
+        : base;
     const shot = aim(tank, target, ctx.map, target === base);
     if (brain.windup > 0) {
       if (ctx.tick < brain.windup) return;
@@ -147,8 +150,8 @@ export class CombatAI implements TankController {
       // Hold a firing lane instead of driving into the target during cooldown.
       brain.waypoint = null;
       if (tank.cooldown > 0) return;
-      if (tank.kind === 3) {
-        brain.windup = ctx.tick + HZ / 2;
+      if (tank.kind === 3 || tank.kind === 5) {
+        brain.windup = ctx.tick + (tank.kind === 5 ? HZ : HZ / 2);
         tank.telegraphUntil = brain.windup;
       } else ctx.fire(tank);
       return;
@@ -196,8 +199,8 @@ export class CombatAI implements TankController {
           if (ctx.map.get(Math.floor(here.x + dx), Math.floor(here.z + dz)) === 'b') {
             tank.dir = i;
             if (tank.cooldown === 0) {
-              if (tank.kind === 3) {
-                brain.windup = ctx.tick + HZ / 2;
+              if (tank.kind === 3 || tank.kind === 5) {
+                brain.windup = ctx.tick + (tank.kind === 5 ? HZ : HZ / 2);
                 tank.telegraphUntil = brain.windup;
               } else ctx.fire(tank);
             }

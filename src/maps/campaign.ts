@@ -1,7 +1,7 @@
 import { MEADOW } from './meadow';
 import type { MapDefinition } from './schema';
 
-/** Three same-size boards; keep stage changes within the existing renderer's size contract. */
+/** Same-size boards; keep stage changes within the existing renderer's size contract. */
 export const STAGES: readonly MapDefinition[] = [
   MEADOW,
   {
@@ -42,6 +42,51 @@ export const STAGES: readonly MapDefinition[] = [
       '..bb.....bb..',
       '...s.b.b.s...',
       '....b...b....',
+      '.....b.b.....',
+      '.....bAb.....',
+    ],
+  },
+  {
+    ...MEADOW,
+    id: 'locks',
+    playerSpawn: { x: 3.5, z: 11.5 },
+    name: 'Twin Locks',
+    objective: { type: 'hold', seconds: 55 },
+    paths: { columns: [3, 9], rows: [7] },
+    rows: [
+      '.............',
+      '.b...bbb...b.',
+      '...s.....s...',
+      '.ww..b.b..ww.',
+      '.ww..s.s..ww.',
+      '.ww.......ww.',
+      '....bb.bb....',
+      '.............',
+      '..b.......b..',
+      '..b...b...b..',
+      '....b...b....',
+      '.............',
+      '.....bAb.....',
+    ],
+  },
+  {
+    ...MEADOW,
+    id: 'relay',
+    name: 'Iron Relay',
+    objective: { type: 'blitz', seconds: 120 },
+    paths: { columns: [2, 10], rows: [4, 7] },
+    rows: [
+      '.............',
+      '...sb...bs...',
+      '.b....b....b.',
+      '.b..s...s..b.',
+      '.............',
+      'ss.b..s..b.ss',
+      '...b.....b...',
+      '.............',
+      '.b..bb.bb..b.',
+      '.s.........s.',
+      '...bb...bb...',
       '.....b.b.....',
       '.....bAb.....',
     ],

@@ -83,7 +83,7 @@ export class TankLayer {
       pose.x = x;
       pose.z = z;
       this.poses.set(tank.id, pose);
-      const k = tank.kind,
+      const k = tank.kind === 4 ? 1 : tank.kind === 5 ? 3 : tank.kind,
         slot = slots[k]++,
         m = this.meshes[k],
         r = this.recoil.get(tank.id) ?? 0;

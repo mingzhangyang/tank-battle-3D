@@ -134,7 +134,7 @@ test('loss uses distinct treatment, retry resets the run, and finale can return 
   await page.locator('#resume').click();
   await expect(overlay).toBeHidden();
   await expect(page.locator('#score')).toHaveText('0000');
-  await page.goto('/?capture=1&quality=low&stage=2&scene=complete');
+  await page.goto('/?capture=1&quality=low&stage=4&scene=complete');
   await expect(overlay).toHaveAttribute('data-kind', 'win');
   await expect(overlay).toHaveAttribute('data-finale', 'true');
   await expect(page.locator('#overlay-title')).toHaveText('Campaign complete');

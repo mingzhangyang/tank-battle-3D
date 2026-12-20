@@ -231,11 +231,20 @@ test.describe('touch controls', () => {
   });
 
   test('an armed Reset never carries across pause, rotation or a new run', async ({ page }) => {
+    test.setTimeout(60000);
     // Controllable page clock: time flows normally, and is frozen around each check so the
     // 2.6 s confirmation window cannot expire on its own, however slow the runner is.
     await page.clock.install();
     const canvas = await startCampaign(page);
     const reset = page.locator('#restart');
+    // With the page clock frozen, locator.tap can wait forever for stable animation frames.
+    // Send a real touch at the current centre, remeasuring after each layout change.
+    const tapReset = async () => {
+      await expect(reset).toBeVisible();
+      await expect(reset).toBeEnabled();
+      const { x, y } = await centre(reset);
+      await page.touchscreen.tap(x, y);
+    };
     // A reset writes tick 0 to the HUD immediately; with time frozen the field cannot advance,
     // so "tick still above zero" means no reset happened. No gameplay or HUD throttle involved.
     const tick = () => num(canvas, 'data-tick');
@@ -246,12 +255,12 @@ test.describe('touch controls', () => {
       await expect(reset).toHaveText('Reset');
       await freeze();
       expect(await tick()).toBeGreaterThan(0);
-      await reset.tap();
+      await tapReset();
       expect(await reset.getAttribute('data-armed')).toBe('true');
       await transition();
       const label = await reset.textContent();
       const armed = await reset.getAttribute('data-armed');
-      await reset.tap();
+      await tapReset();
       const after = await tick();
       expect(label).toBe('Reset');
       expect(armed).toBeNull();
@@ -275,11 +284,12 @@ test.describe('touch controls', () => {
     // 3. Rotation (pauses on touch), then resume.
     await acrossTransition(async () => {
       await page.setViewportSize({ width: 390, height: 844 });
+      await expect(page.locator('#overlay')).toBeVisible();
       await click('resume');
     });
     // 4. A keyboard reset starts a new run and must not leave the next run armed.
     await freeze();
-    await reset.tap();
+    await tapReset();
     expect(await reset.getAttribute('data-armed')).toBe('true');
     await reset.focus();
     await page.keyboard.press('Enter');

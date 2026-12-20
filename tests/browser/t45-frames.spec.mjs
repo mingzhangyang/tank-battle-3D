@@ -38,7 +38,9 @@ const frames = [
   { name: 'victory-portrait', scene: 'win', tick: 120, viewport: portrait },
   { name: 'loss', scene: 'loss', tick: 120 },
   { name: 'loss-landscape', scene: 'loss', tick: 120, viewport: landscape },
-  { name: 'campaign-complete', scene: 'complete', stage: 2, tick: 120 },
+  { name: 'locks-portrait', stage: 3, tick: 150, viewport: portrait },
+  { name: 'relay-landscape', stage: 4, tick: 150, viewport: landscape },
+  { name: 'campaign-complete', scene: 'complete', stage: 4, tick: 120 },
   {
     name: 'reduced-motion',
     scene: 'combat',
@@ -119,7 +121,13 @@ for (const shot of frames) {
         await expect(page.locator('#stage-number')).toHaveText(`· 0${shot.stage + 1}`);
       if (shot.scene === 'win' || shot.scene === 'complete') {
         await expect(page.locator('#enemies')).toHaveText('0');
-        await expect(page.locator('#campaign-note')).toHaveText('Wave 3/3');
+        await expect(page.locator('#campaign-note')).toHaveText(
+          shot.scene === 'complete' ? 'Clear in 118s · Wave 3/3' : 'Wave 3/3',
+        );
+        await expect(page.locator('#overlay')).toHaveAttribute(
+          'data-finale',
+          String(shot.scene === 'complete'),
+        );
       }
       const image = info.outputPath(`${shot.name}.png`);
       await page.screenshot({ path: image });

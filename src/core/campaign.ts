@@ -11,8 +11,8 @@ export const PLAYER_LIVES = 3;
 const ACTIVE_CAP = 6;
 const SPAWN_WARNING = HZ;
 const SPAWN_INTERVAL = [2.5 * HZ, 2 * HZ, 1.75 * HZ];
-export const ENEMY_HP = [1, 1, 1, 3] as const;
-export const ENEMY_SCORE = [0, 100, 150, 300] as const;
+export const ENEMY_HP = [1, 1, 1, 3, 1, 2] as const;
+export const ENEMY_SCORE = [0, 100, 150, 300, 175, 250] as const;
 export type CampaignStatus = 'playing' | 'cleared' | 'lost';
 export type Position = { x: number; z: number };
 export type Warning = Position & { kind: number; due: number };
@@ -24,6 +24,7 @@ export class Campaign {
   score: number;
   spawned = 0;
   defeated = 0;
+  timedOut = false;
   warning: Warning | null = null;
   readonly pickups = new Pickups();
   respawnAt: number | null = null;
@@ -33,9 +34,10 @@ export class Campaign {
   readonly home: Position;
   readonly base: Position;
   constructor(
-    def: MapDefinition,
+    readonly def: MapDefinition,
     readonly stage: number,
     carry?: Carry,
+    readonly practice = false,
   ) {
     this.lives = carry?.lives ?? PLAYER_LIVES;
     this.score = carry?.score ?? 0;
@@ -44,6 +46,9 @@ export class Campaign {
     const z = def.rows.findIndex((row) => row.includes('A'));
     this.base = { x: def.rows[z].indexOf('A') + 0.5, z: z + 0.5 };
     if (!this.lanes.length) throw new Error('Campaign requires enemy spawn lanes');
+  }
+  secondsLeft(tick: number) {
+    return Math.max(0, Math.ceil((this.def.objective?.seconds ?? 0) - tick / HZ));
   }
   get wave() {
     return Math.min(3, Math.floor(this.defeated / 4) + 1);
@@ -85,8 +90,10 @@ export class Campaign {
       this.warning = null;
       return;
     }
-    if (this.defeated >= ENEMIES_PER_STAGE) {
-      this.status = 'cleared';
+    const expired = this.def.objective && this.secondsLeft(world.tick) === 0;
+    if (this.defeated >= ENEMIES_PER_STAGE || expired) {
+      this.timedOut = this.remaining > 0 && this.def.objective?.type === 'blitz';
+      this.status = this.timedOut ? 'lost' : 'cleared';
       this.warning = null;
       return;
     }
@@ -132,7 +139,13 @@ export class Campaign {
       const lane = this.lanes[index];
       if (!this.clear(world, lane, true)) continue;
       this.lane = (index + 1) % this.lanes.length;
-      const kind = 1 + ((this.spawned + this.stage) % 3);
+      const special = this.spawned % 4;
+      const kind =
+        this.def.id === 'locks' && special === 0
+          ? 4
+          : this.def.id === 'relay' && special === 1
+            ? 5
+            : 1 + ((this.spawned + this.stage) % 3);
       this.warning = { ...lane, kind, due: world.tick + SPAWN_WARNING };
       break;
     }

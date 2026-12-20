@@ -36,6 +36,7 @@ export type WorldOptions = {
   /** Training preserves the original T1 performance fixture. */
   rules?: BattleRules;
   stage?: number;
+  practice?: boolean;
   carry?: Carry;
   /** Opt-in presentation details; disabled for deterministic fixtures and the lab. */
   presentation?: boolean;
@@ -86,7 +87,7 @@ export class World {
     if (this.rules === 'campaign') {
       this.playerTank.hp = 1;
       this.playerTank.protectedUntil = 2 * HZ;
-      this.campaign = new Campaign(def, options.stage ?? 0, options.carry);
+      this.campaign = new Campaign(def, options.stage ?? 0, options.carry, options.practice);
       return;
     }
     let cells = this.map
@@ -257,7 +258,7 @@ export class World {
       return;
     tank.cooldown =
       this.campaign && tank.team === 'enemy'
-        ? [0, 48, 54, 84][tank.kind]
+        ? [0, 48, 54, 84, 75, 36][tank.kind]
         : this.campaign && this.campaign.pickups.rapidUntil > this.tick
           ? 11
           : fireCooldown(tank);

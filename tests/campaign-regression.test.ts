@@ -8,7 +8,7 @@ import { blocked } from '../src/core/collision';
 const idle = { direction: null, fire: false };
 
 describe('T3 campaign regressions', () => {
-  it('offers every pickup before stage clear via scheduled kills on all three boards', () => {
+  it('offers every pickup before stage clear via scheduled kills on all boards', () => {
     let carry: { lives: number; score: number } | undefined;
     for (const [stage, map] of STAGES.entries()) {
       const world = new World(1, 0, {
@@ -139,7 +139,75 @@ describe('T5.8 campaign controls and pressure', () => {
         controller: { spawn() {}, update() {} },
       });
       while (w.tick < 400 && w.campaign!.spawned < 2) w.step(idle);
-      expect(w.tick).toBe(120 + [210, 180, 165][stage]);
+      expect(w.tick).toBe(120 + [210, 180, 165, 180, 180][stage]);
     }
   });
+});
+
+describe('T6 mission deadlines', () => {
+  for (const stage of [3, 4]) {
+    const map = STAGES[stage];
+    it('resolves ' + map.name + ' on the exact tick with destruction taking priority', () => {
+      for (const outcome of ['deadline', 'kill', 'base', 'lives']) {
+        const w = new World(1, 0, { map, stage, rules: 'campaign' });
+        const c = w.campaign!;
+        w.tick = map.objective!.seconds * HZ - 1;
+        c.advance(w);
+        expect(c.status).toBe('playing');
+        expect(c.secondsLeft(w.tick)).toBe(1);
+        w.tick++;
+        if (outcome !== 'deadline') c.defeated = 12;
+        if (outcome === 'base') w.baseHp = 0;
+        if (outcome === 'lives') c.lives = 0;
+        c.advance(w);
+        expect(c.status).toBe(
+          outcome === 'kill' || (stage === 3 && outcome === 'deadline') ? 'cleared' : 'lost',
+        );
+        expect(c.warning).toBeNull();
+      }
+    });
+    it('announces its variant before spawn on ' + map.name, () => {
+      const w = new World(1, 0, { map, stage, rules: 'campaign' });
+      const kind = stage === 3 ? 4 : 5;
+      for (let i = 0; i < 400 && w.campaign!.warning?.kind !== kind; i++) w.step(idle);
+      const warning = w.campaign!.warning!;
+      expect(warning.kind).toBe(kind);
+      expect(warning.due - w.tick).toBe(HZ);
+      while (w.tick < warning.due) w.step(idle);
+      expect(w.tanks.find((t) => t.kind === kind)?.hp).toBe(stage === 3 ? 1 : 2);
+    });
+  }
+});
+
+import { FIXTURE_SEED } from '../src/core/fixture';
+it('clears both timed fields in sequence with movement and fire alone', () => {
+  let carry: { lives: number; score: number } | undefined;
+  for (const stage of [3, 4]) {
+    const w = new World(FIXTURE_SEED + stage, 0, {
+      rules: 'campaign',
+      stage,
+      map: STAGES[stage],
+      carry,
+    });
+    const c = w.campaign!;
+    while (c.status === 'playing' && w.tick <= 120 * HZ) {
+      const p = w.player;
+      let direction: number | null = null;
+      if (stage === 3) {
+        // Cross from the left bank to cover the depot, then face north.
+        if (p.x < 6.47) direction = 1;
+        else if (p.z > 11.45) direction = 0;
+      } else {
+        // Patrol the open crossroad and aim up the lane of the nearest southern threat.
+        const target = w.tanks.filter((t) => t.team === 'enemy').sort((a, b) => b.z - a.z)[0];
+        const x = target?.x ?? 6.5;
+        if (p.z > 7.5) direction = 0;
+        else if (Math.abs(p.x - x) > 0.4) direction = p.x < x ? 1 : 3;
+        else if (p.dir !== 0) direction = 0;
+      }
+      w.step({ direction, fire: true });
+    }
+    expect(c.status).toBe('cleared');
+    carry = { lives: c.lives, score: c.score };
+  }
 });

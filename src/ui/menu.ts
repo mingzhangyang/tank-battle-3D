@@ -1,4 +1,5 @@
 // Original field-guide art uses authored map rows and the same palette as the 3D world.
+import { bindEditor } from './editor';
 import tokens from '../../art/design-tokens.json';
 import { STAGES } from '../maps/campaign';
 import type { MapDefinition } from '../maps/schema';
@@ -60,6 +61,8 @@ const descriptions = [
   'Wildflowers and dirt tracks around the depot.',
   'Timber walkways across a lily pond.',
   'Copper pipes and striped foundry lanes.',
+  'Intercept cyan Darts before they close in.',
+  'Hit purple Siege tanks twice during their windup.',
 ];
 
 /** Full-page title and native settings retain focus containment and background inertness. */
@@ -67,8 +70,13 @@ export class Menu {
   private front = node('front-menu') as HTMLDialogElement;
   private settings = node('settings-dialog') as HTMLDialogElement;
   private home = node('home-screen');
+  private editor = node('editor-screen');
   private guide = node('stage-screen');
-  constructor(signal: AbortSignal, start: () => void, beforeSettings: () => void) {
+  constructor(
+    signal: AbortSignal,
+    start: (practice?: MapDefinition) => void,
+    beforeSettings: () => void,
+  ) {
     node('home-art').append(cover(STAGES[0]));
     for (const [i, stage] of STAGES.entries()) {
       const card = document.createElement('article');
@@ -80,10 +88,38 @@ export class Menu {
       const title = document.createElement('h3');
       title.textContent = stage.name;
       const description = document.createElement('p');
-      description.textContent = descriptions[i];
-      card.append(cover(stage), step, title, description);
+      const goal = stage.objective;
+      const order =
+        goal?.type === 'hold'
+          ? 'Hold for ' + goal.seconds + 's or clear all enemies.'
+          : 'Clear 12 enemies' + (goal ? ' in ' + goal.seconds + 's' : '') + '.';
+      description.textContent = order + ' ' + descriptions[i];
+      const practice = document.createElement('button');
+      practice.textContent = 'Practice';
+      practice.setAttribute('aria-label', 'Practice ' + stage.name);
+      practice.onclick = () => {
+        this.front.close();
+        start(stage);
+      };
+      card.append(cover(stage), step, title, description, practice);
       node('stage-cards').append(card);
     }
+    bindEditor(signal, (map) => {
+      this.front.close();
+      start(map);
+    });
+    node('show-editor').addEventListener(
+      'click',
+      () => {
+        this.home.hidden = true;
+        this.editor.hidden = false;
+        this.front.setAttribute('aria-labelledby', 'editor-title');
+        this.front.scrollTop = 0;
+        node('editor-title').focus({ preventScroll: true });
+      },
+      { signal },
+    );
+    node('editor-back').addEventListener('click', () => this.showHome(), { signal });
     const launch = () => {
       this.front.close();
       start();
@@ -96,7 +132,7 @@ export class Menu {
       'cancel',
       (event) => {
         event.preventDefault();
-        if (!this.guide.hidden) this.showHome();
+        if (!this.guide.hidden || !this.editor.hidden) this.showHome();
       },
       { signal },
     );
@@ -111,6 +147,7 @@ export class Menu {
     return this.front.open;
   }
   showHome() {
+    this.editor.hidden = true;
     this.home.hidden = false;
     this.guide.hidden = true;
     this.front.setAttribute('aria-labelledby', 'front-title');

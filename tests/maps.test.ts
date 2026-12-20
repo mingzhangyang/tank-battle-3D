@@ -134,3 +134,58 @@ describe('T3 campaign boards', () => {
     }
   });
 });
+
+import { parseField, toDraft } from '../src/maps/custom';
+it('checks version, tile shape, base, spawns and connectivity before playing a field', () => {
+  const field = { version: 1, name: 'Test', rows: MEADOW.rows };
+  expect(parseField(JSON.stringify({ ...field, id: 'relay' })).id).toBe('custom');
+  for (const invalid of [
+    '{',
+    ' '.repeat(4097),
+    JSON.stringify({ ...field, version: 2 }),
+    ...['x', 'A............', 'b............', 'sssssssssssss'].map((row, i) => {
+      const rows = [...field.rows];
+      rows[i === 3 ? 7 : 0] = row;
+      return JSON.stringify({ ...field, rows });
+    }),
+  ])
+    expect(() => parseField(invalid)).toThrow();
+});
+
+describe('custom field v2', () => {
+  const draft = { version: 2, ...toDraft(MEADOW) };
+  it('upgrades a v1 save without changing terrain or spawn order', () => {
+    const old = parseField(JSON.stringify({ version: 1, name: MEADOW.name, rows: MEADOW.rows }));
+    const upgraded = parseField(JSON.stringify({ version: 2, ...toDraft(old) }));
+    expect(upgraded).toEqual(old);
+  });
+  it.each(['hold', 'blitz', 'clear'])('round trips the %s mission and moved spawns', (mission) => {
+    const rows = draft.rows.map((row) => row.replace(/[PE]/g, '.'));
+    rows[7] = 'E.......P...E';
+    const input = { ...draft, mission, rows };
+    const field = parseField(JSON.stringify(input));
+    expect(field.playerSpawn).toEqual({ x: 8.5, z: 7.5 });
+    expect(field.enemySpawns).toEqual([
+      { x: 0.5, z: 7.5 },
+      { x: 12.5, z: 7.5 },
+    ]);
+    expect(field.objective?.seconds).toBe(
+      mission === 'hold' ? 55 : mission === 'blitz' ? 120 : undefined,
+    );
+    expect(toDraft(field)).toEqual({ name: draft.name, mission, rows });
+  });
+  it('rejects ambiguous or inaccessible spawn points and unsupported missions', () => {
+    const edit = (index: number, row: string) => draft.rows.map((r, i) => (i === index ? row : r));
+    for (const rows of [
+      edit(0, '.............'),
+      edit(0, 'EEEEEEE......'),
+      edit(7, 'P............'),
+      edit(11, '.....b.b.....'),
+      edit(7, 'sssssssssssss'),
+      edit(11, '.....EPb.....').map((r, i) => (i === 0 ? '.............' : r)),
+    ])
+      expect(() => parseField(JSON.stringify({ ...draft, rows }))).toThrow();
+    for (const mission of [null, 'constructor', {}, 'other'])
+      expect(() => parseField(JSON.stringify({ ...draft, mission }))).toThrow(/mission/);
+  });
+});
