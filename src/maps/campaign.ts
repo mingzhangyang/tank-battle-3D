@@ -7,6 +7,7 @@ export const STAGES: readonly MapDefinition[] = [
   {
     ...MEADOW,
     id: 'river',
+    playerSpawn: { x: 4.5, z: 9.5 },
     name: 'River Crossing',
     paths: { columns: [6], rows: [7, 8] },
     rows: [
@@ -74,6 +75,7 @@ export const STAGES: readonly MapDefinition[] = [
   {
     ...MEADOW,
     id: 'relay',
+    playerSpawn: { x: 5.5, z: 9.5 },
     name: 'Iron Relay',
     objective: { type: 'blitz', seconds: 120 },
     paths: { columns: [2, 10], rows: [4, 7] },

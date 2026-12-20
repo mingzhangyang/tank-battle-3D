@@ -2,7 +2,7 @@
 import { firstHit } from '../core/collision';
 import { DIRS, SHOT_SPEED } from '../core/rules';
 import { BASE_MAX_HP, type World } from '../core/world';
-import type { Campaign } from '../core/campaign';
+import { PLAYER_HP, type Campaign } from '../core/campaign';
 import { PICKUP_LABELS } from '../core/pickups';
 import { STAGES } from '../maps/campaign';
 import type { Tier } from '../render/quality';
@@ -57,6 +57,7 @@ export class Hud {
   private hits = el('hits');
   private base = el('base-health');
   private hud = el('hud');
+  private health = el('tank-health');
   private lives = el('lives');
   private score = el('score');
   private enemies = el('enemies');
@@ -102,6 +103,9 @@ export class Hud {
         : 'STAGE ' + (campaign.stage + 1) + ' / ' + STAGES.length
       : 'T1 FIXED FIXTURE';
     if (campaign) {
+      const hp = world.player.hp ?? 0;
+      this.health.textContent = hp + '/' + PLAYER_HP;
+      this.health.dataset.critical = String(hp <= 1);
       this.lives.textContent = String(campaign.lives);
       this.score.textContent = String(campaign.score).padStart(4, '0');
       this.enemies.textContent = String(campaign.remaining);

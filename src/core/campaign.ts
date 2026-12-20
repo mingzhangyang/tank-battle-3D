@@ -7,6 +7,7 @@ import type { World } from './world';
 import type { MapDefinition } from '../maps/schema';
 
 export const ENEMIES_PER_STAGE = 12;
+export const PLAYER_HP = 3;
 export const PLAYER_LIVES = 3;
 const ACTIVE_CAP = 6;
 const SPAWN_WARNING = HZ;

@@ -156,12 +156,21 @@ describe('T3 campaign simulation', () => {
   it('consumes a life, waits, and respawns with invulnerability', () => {
     const w = battle();
     w.player.protectedUntil = 0;
+    expect(w.player.hp).toBe(3);
+    for (const hp of [2, 1]) {
+      w.bullets.push({ id: 90 + hp, team: 'enemy', x: 6.5, z: 11, dir: 2 });
+      w.step({ direction: null, fire: false });
+      expect(w.player.hp).toBe(hp);
+      expect(w.campaign?.lives).toBe(3);
+      expect(w.tanks).toContain(w.player);
+    }
     w.bullets.push({ id: 99, team: 'enemy', x: 6.5, z: 11, dir: 2 });
     w.step({ direction: null, fire: false });
     expect(w.campaign?.lives).toBe(2);
     expect(w.tanks.some((t) => t.team === 'player')).toBe(false);
     for (let i = 0; i < 60; i++) w.step({ direction: null, fire: false });
     expect(w.tanks).toContain(w.player);
+    expect(w.player.hp).toBe(3);
     expect(w.player.protectedUntil).toBeGreaterThan(w.tick);
   });
   it('freezes a lost stage and is deterministic under a seeded replay', () => {

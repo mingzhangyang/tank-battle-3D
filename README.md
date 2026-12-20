@@ -25,7 +25,7 @@ TypeScript + Vite + Three.js; WebGL 2 first. A deterministic 2D simulation drive
 ## Status
 
 **T6 campaign and map editor are playable offline. Physical acceptance and production release are pending.**
-Five playable campaign boards, enemy AI, tank damage, three lives, respawn protection, waves,
+Five playable campaign boards, enemy AI, three hits per player tank, three lives, respawn protection, waves,
 scoring, pickups and stage progression, with stage palettes, combat effects, original audio and
 a unified field-kit interface. The T1 fixed laboratory remains separate. Listening, art sign-off
 and the T1 physical-device gate are still pending.
