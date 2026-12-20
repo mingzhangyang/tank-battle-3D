@@ -20,7 +20,21 @@ test('installed shell starts a touch campaign with the network disabled', async 
     const cdp = await context.newCDPSession(page);
     const manifest = await cdp.send('Page.getAppManifest');
     expect(manifest.errors).toEqual([]);
-    expect(JSON.parse(manifest.data!).display).toBe('standalone');
+    const app = JSON.parse(manifest.data!);
+    expect(app.display).toBe('standalone');
+    expect(app.theme_color).toBe('#174941');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      app.theme_color,
+    );
+    for (const size of [192, 512]) {
+      expect(app.icons).toContainEqual(
+        expect.objectContaining({
+          sizes: `${size}x${size}`,
+          purpose: 'any maskable',
+        }),
+      );
+    }
     await page.close();
     await context.setOffline(true);
     const offline = await context.newPage();
@@ -39,6 +53,8 @@ test('incomplete release fails, complete release waits for existing tabs', async
   context,
 }) => {
   const worker = await readFile('dist/sw.js', 'utf8');
+  const revision = /^const revision = "([^"]+)"/.exec(worker)?.[1];
+  if (!revision) throw new Error('Missing generated worker revision');
   let release = 1;
   const server = createServer((req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -66,6 +82,8 @@ test('incomplete release fails, complete release waits for existing tabs', async
   await once(server, 'listening');
   try {
     const url = 'http://127.0.0.1:' + (server.address() as { port: number }).port + '/probe';
+    const cacheName = (version: number) =>
+      `pocket-battlefield:${new URL('/', url).href}:${version}${revision}`;
     await page.goto(url);
     await page.evaluate(async () => {
       await caches.open('unrelated');
@@ -73,6 +91,7 @@ test('incomplete release fails, complete release waits for existing tabs', async
       await navigator.serviceWorker.ready;
     });
     await page.waitForFunction(() => navigator.serviceWorker.controller);
+    expect(await page.evaluate(() => caches.keys())).toEqual(['unrelated', cacheName(1)]);
     const update = () =>
       page.evaluate(async () => {
         const reg = await navigator.serviceWorker.ready;
@@ -103,7 +122,7 @@ test('incomplete release fails, complete release waits for existing tabs', async
     await probe.goto(url);
     await expect
       .poll(() => probe.evaluate(() => caches.keys()))
-      .toEqual(['unrelated', expect.stringMatching(/:3/)]);
+      .toEqual(['unrelated', cacheName(3)]);
   } finally {
     server.close();
     server.closeAllConnections();
