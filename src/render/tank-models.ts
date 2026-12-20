@@ -7,7 +7,14 @@ const SPECS = [
   { width: 0.7, depth: 0.77, height: 0.2, paint: p.scout, wheels: 3, muzzle: 0.49 },
   { width: 0.82, depth: 0.87, height: 0.24, paint: p.gunner, wheels: 4, muzzle: 0.63 },
   { width: 0.92, depth: 0.94, height: 0.3, paint: p.heavy, wheels: 4, muzzle: 0.56 },
+  { width: 0.66, depth: 0.87, height: 0.18, paint: p.enemy, wheels: 3, muzzle: 0.59 },
+  { width: 0.9, depth: 0.9, height: 0.27, paint: p.heavy, wheels: 4, muzzle: 0.64 },
 ] as const;
+
+export const MODEL_COUNT = SPECS.length;
+// The chassis retains the warm enemy paint. Trim matches the warning rings.
+const dartTrim = '#00ced1';
+const siegeTrim = '#be65ff';
 
 /** Render-space socket used by the muzzle flash, independent of the logical shot origin. */
 export function muzzlePose(kind: number) {
@@ -71,6 +78,22 @@ export function createHull(kind: number) {
       parts.push(part(0.16, 0.11, 0.34, side * 0.31, 0.35, 0.025, p.track, 0.035));
     }
   }
+  if (kind === 4) {
+    // Swept tail fins extend just past the tread shoulders.
+    for (const side of [-1, 1]) {
+      const fin = part(0.071, 0.13, 0.34, side * 0.265, 0.345, 0.25, dartTrim, 0.023);
+      fin.ry = side * 0.42;
+      parts.push(fin);
+    }
+  } else if (kind === 5) {
+    // Armoured skirts and paired corner blocks brace the heavy drum.
+    for (const side of [-1, 1]) {
+      parts.push(
+        part(0.155, 0.16, 0.65, side * 0.365, 0.33, 0, dark, 0.04),
+        part(0.158, 0.17, 0.13, side * 0.365, 0.335, -0.265, siegeTrim, 0.024),
+      );
+    }
+  }
   return bake(parts);
 }
 
@@ -96,6 +119,26 @@ export function createTurret(kind: number) {
       part(w * 0.57, 0.16, 0.46, 0, y + 0.105, -0.04, c, 0.048),
       part(0.34, 0.032, 0.31, 0, y + 0.194, 0.018, dark, 0.015),
     );
+  } else if (kind === 4) {
+    // An arrowhead with a long central ridge pointing down the gun.
+    const arrow = cylinder(0.24, 0.305, 0.13, 0, y + 0.09, 0.04, c, 3);
+    arrow.ry = Math.PI;
+    parts.push(
+      arrow,
+      part(0.19, 0.035, 0.265, 0, y + 0.16, 0.025, dark, 0.015),
+      inset(0.06, 0.025, 0.21, 0, y + 0.16, -0.186, dartTrim),
+    );
+  } else if (kind === 5) {
+    parts.push(
+      cylinder(0.29, 0.32, 0.18, 0, y + 0.12, 0, c, 10),
+      cylinder(0.205, 0.245, 0.06, 0, y + 0.23, 0, dark, 10),
+    );
+    for (const side of [-1, 1]) {
+      parts.push(
+        part(0.135, 0.18, 0.38, side * 0.27, y + 0.135, -0.035, p.track, 0.04),
+        part(0.1, 0.046, 0.29, side * 0.27, y + 0.227, -0.035, siegeTrim, 0.02),
+      );
+    }
   } else {
     parts.push(
       part(w * 0.65, 0.17, 0.43, 0, y + 0.11, -0.015, c, 0.055),
@@ -108,7 +151,13 @@ export function createTurret(kind: number) {
   const root = kind === 1 ? 0.13 : 0.18;
   const length = muzzle - root;
   const barrelY = muzzlePose(kind).height;
-  const radius = kind === 3 ? 0.078 : kind === 1 ? 0.049 : 0.061;
+  const radius = [0.061, 0.049, 0.061, 0.078, 0.045, 0.091][kind];
+  if (kind === 5) {
+    parts.push(
+      cylinder(0.125, 0.118, 0.165, 0, barrelY, -0.337, p.track, 8, Math.PI / 2),
+      cylinder(0.122, 0.122, 0.04, 0, barrelY, -0.429, p.gold, 8, Math.PI / 2),
+    );
+  }
   const rim = radius * 1.33;
   const bore = radius * 0.72;
   parts.push(
@@ -117,14 +166,19 @@ export function createTurret(kind: number) {
     cylinder(bore, bore, 0.006, 0, barrelY, -muzzle - 0.001, p.ink, 12, Math.PI / 2),
   );
   // Ink enemy caps are a common hostile-team cue; cream badges identify archetypes.
-  const badgeY = y + [0.203, 0.207, 0.218, 0.23][kind];
+  const badgeY = y + [0.203, 0.207, 0.218, 0.23, 0.185, 0.267][kind];
   if (kind === 0) {
     // Raised gold bezel on the player toy.
     parts.push(cylinder(0.132, 0.145, 0.015, 0, badgeY - 0.007, 0.025, p.gold, 16));
   }
-  const sides = kind === 1 ? 3 : kind === 3 ? 6 : 16;
+  const sides = [16, 3, 16, 6, 4, 8][kind];
   parts.push(cylinder(0.095, 0.095, 0.018, 0, badgeY, 0.025, p.cream, sides));
-  if (kind === 2) {
+  if (kind === 5) {
+    parts.push(
+      inset(0.123, 0.015, 0.04, 0, badgeY + 0.015, 0.025, dark),
+      inset(0.04, 0.014, 0.123, 0, badgeY + 0.015, 0.025, dark),
+    );
+  } else if (kind === 2) {
     for (const side of [-1, 1]) {
       const mark = inset(0.027, 0.014, 0.067, side * 0.022, badgeY + 0.014, 0.025, p.ink);
       mark.ry = side * (Math.PI / 4);

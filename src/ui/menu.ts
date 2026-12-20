@@ -1,3 +1,4 @@
+import type { CampaignProgress, Checkpoint } from '../app/progress';
 // Original field-guide art uses authored map rows and the same palette as the 3D world.
 import { bindEditor } from './editor';
 import tokens from '../../art/design-tokens.json';
@@ -72,10 +73,12 @@ export class Menu {
   private home = node('home-screen');
   private editor = node('editor-screen');
   private guide = node('stage-screen');
+  private resume = document.createElement('button');
   constructor(
     signal: AbortSignal,
-    start: (practice?: MapDefinition) => void,
+    start: (practice?: MapDefinition, checkpoint?: Checkpoint) => void,
     beforeSettings: () => void,
+    private progress?: CampaignProgress,
   ) {
     node('home-art').append(cover(STAGES[0]));
     for (const [i, stage] of STAGES.entries()) {
@@ -120,7 +123,29 @@ export class Menu {
       { signal },
     );
     node('editor-back').addEventListener('click', () => this.showHome(), { signal });
+    this.resume.id = 'continue-campaign';
+    this.resume.className = 'primary-button';
+    this.resume.type = 'button';
+    this.resume.addEventListener(
+      'click',
+      () => {
+        const saved = this.progress?.checkpoint;
+        if (!saved) return;
+        this.front.close();
+        start(undefined, saved);
+      },
+      { signal },
+    );
     const launch = () => {
+      const saved = this.progress?.checkpoint;
+      if (
+        saved &&
+        !window.confirm(
+          'Start over and replace your checkpoint at ' + STAGES[saved.stage].name + '?',
+        )
+      )
+        return;
+      this.progress?.restart();
       this.front.close();
       start();
     };
@@ -147,13 +172,26 @@ export class Menu {
     return this.front.open;
   }
   showHome() {
+    const start = node('start-campaign');
+    const saved = this.progress?.checkpoint;
+    start.classList.toggle('primary-button', !saved);
+    if (saved) {
+      this.resume.textContent = 'Continue · ' + STAGES[saved.stage].name;
+      start.before(this.resume);
+    } else this.resume.remove();
+    if (this.progress && (this.progress.best || this.progress.sessionOnly)) {
+      const stats = ['Best ' + this.progress.best];
+      if (saved) stats.push('Score ' + saved.score, 'Lives ' + saved.lives);
+      if (this.progress.sessionOnly) stats.push('Session only');
+      node('campaign-best').textContent = stats.join(' · ');
+    }
     this.editor.hidden = true;
     this.home.hidden = false;
     this.guide.hidden = true;
     this.front.setAttribute('aria-labelledby', 'front-title');
     if (!this.front.open) this.front.showModal();
     this.front.scrollTop = 0;
-    node('start-campaign').focus();
+    (saved ? this.resume : start).focus();
   }
   private showGuide() {
     this.home.hidden = true;

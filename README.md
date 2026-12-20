@@ -24,7 +24,7 @@ TypeScript + Vite + Three.js; WebGL 2 first. A deterministic 2D simulation drive
 
 ## Status
 
-**T5.9 merged. T5 offline support is implemented. Physical acceptance and production release are pending.**
+**T6 campaign and map editor are playable offline. Physical acceptance and production release are pending.**
 Five playable campaign boards, enemy AI, tank damage, three lives, respawn protection, waves,
 scoring, pickups and stage progression, with stage palettes, combat effects, original audio and
 a unified field-kit interface. The T1 fixed laboratory remains separate. Listening, art sign-off
@@ -56,17 +56,25 @@ No external asset dependency, game engine installation, or CI workflow is needed
 
 ## T6 field guide
 
-Start campaign carries lives and score across five fields. Field guide → Practice starts a
-single field with fresh lives. Reset and Play again repeat that field. The lab remains separate.
+**Start campaign** carries lives and score across five fields. Clearing a field saves the
+next field’s starting lives and score locally. **Continue** returns to that checkpoint even
+after a reload. Leaving a fight discards progress within that field. Starting over, resetting
+a campaign, losing the run or finishing the final field clears the checkpoint. The best campaign
+score stays on the title screen. “Session only” means browser storage is unavailable.
 
+**Field guide → Practice** starts a single field with fresh lives. Reset and Play again
+repeat that field. Practice, custom maps and laboratory runs leave campaign records alone.
+
+- **Clay Citadel** starts two tiles east of the depot. Cross the open back row to intercept
+  either flank. See the [five-field replay and input comparisons](docs/T6_BALANCE.md).
 - **Twin Locks** starts on the left bank. Hold the depot for 55 seconds or clear all 12 tanks.
-  Cyan Darts chase quickly but fall in one hit.
-- **Iron Relay** requires 12 kills within 120 seconds. Purple Siege tanks take two hits and
+  Darts have cyan fins and a high chirp. They chase quickly but fall in one hit.
+- **Iron Relay** requires 12 kills within 120 seconds. Purple-armored Siege tanks take two hits and
   signal their shots for one second. Use the open crossroad to change lanes.
-- **Map editor** starts with a copy of Meadow Depot. Choose a brush and tap tiles.
+- **Map editor** starts with a copy of Meadow Depot. Tap or drag to paint terrain. Undo reverses a whole stroke.
   Move the player (P) or depot (A) in one tap. Add enemy spawns (E) or erase them with Ground.
-  Pick Clear 12, Hold 55s or Clear in 120s. Play field starts an independent practice run.
-- **Local slot** selects one of three browser saves. Save slot asks before replacing different data.
+  The editor flags blocked routes while you paint. Pick Clear 12, Hold 55s or Clear in 120s. Play field starts an independent practice run.
+- **Local slot** previews one of three browser saves before loading. Save slot asks before replacing different data.
   Load slot replaces the draft. Undo and Redo cover up to 100 edits, including loads and imports.
   Reloading the page discards unsaved edits and undo history.
 - **Share field** exports copyable JSON and validates imports before replacing the draft.

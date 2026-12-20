@@ -1,6 +1,7 @@
 // App orchestration: fixed-step loop, pause and page lifecycle, adaptive quality and lab runs.
 import { AudioEngine } from '../audio/engine';
 import { bindAudio } from '../ui/audio';
+import { CampaignProgress, type Checkpoint } from './progress';
 import { Menu } from '../ui/menu';
 import { captureStage, prepareCapture } from './capture-world';
 import { GameplayProfile } from './game-profile';
@@ -24,6 +25,11 @@ const RESET_CONFIRM_MS = 2600;
 export class Game {
   private readonly params = new URLSearchParams(location.search);
   private readonly capture = this.params.get('capture') === '1';
+  private readonly progress = ['benchmark', 'capture', 'profile'].some((key) =>
+    this.params.has(key),
+  )
+    ? undefined
+    : new CampaignProgress();
   private practice?: (typeof STAGES)[number];
   private menu: Menu | undefined;
   private profile: GameplayProfile | undefined;
@@ -78,15 +84,16 @@ export class Game {
       bindAudio(this.audio, signal, this.capture && !this.params.has('benchmark'));
       this.menu = new Menu(
         signal,
-        (practice) => {
+        (practice, checkpoint) => {
           this.practice = practice;
-          this.resetCampaign();
+          this.resetCampaign(checkpoint);
           this.setPaused(false);
           this.audio.ui();
         },
         () => {
           if (!this.paused && !this.lost) this.setPaused(true);
         },
+        this.progress,
       );
       if (this.capture && !this.params.has('benchmark')) this.setupCapture();
       const front = !this.params.has('benchmark') && (!this.capture || this.params.has('screen'));
@@ -199,15 +206,7 @@ export class Game {
             const campaign = this.world.campaign;
             if (!this.practice && campaign.stage + 1 < STAGES.length) {
               const stage = campaign.stage + 1;
-              this.replaceWorld(
-                new World(FIXTURE_SEED + stage, NORMAL_PROXIES, {
-                  rules: 'campaign',
-                  stage,
-                  map: STAGES[stage],
-                  carry: { lives: campaign.lives, score: campaign.score },
-                  presentation: this.audio.enabled,
-                }),
-              );
+              this.resetCampaign({ stage, lives: campaign.lives, score: campaign.score });
             } else this.resetCampaign();
             this.setPaused(false);
           } else if (this.world.campaign?.status === 'lost') {
@@ -222,6 +221,7 @@ export class Game {
         'click',
         (event) => {
           if (this.armReset(event)) return;
+          if (!this.practice) this.progress?.restart();
           this.resetCampaign();
           this.setPaused(false);
           this.audio.ui();
@@ -296,8 +296,8 @@ export class Game {
   private syncHud(now?: number) {
     this.hud.sync(this.world, this.tier, this.scene?.renderer.info.render.calls, now);
   }
-  private resetCampaign() {
-    const map = this.practice ?? STAGES[0];
+  private resetCampaign(checkpoint?: Checkpoint) {
+    const map = this.practice ?? STAGES[checkpoint?.stage ?? 0];
     const stage = Math.max(0, STAGES.indexOf(map));
     this.replaceWorld(
       new World(FIXTURE_SEED + stage, NORMAL_PROXIES, {
@@ -305,6 +305,7 @@ export class Game {
         map,
         stage,
         practice: !!this.practice,
+        carry: checkpoint,
         presentation: this.audio.enabled,
       }),
     );
@@ -455,6 +456,7 @@ export class Game {
           if (this.world.feedback && this.world.campaign?.status === 'playing')
             this.audio.events(this.world.feedback);
         });
+        if (this.world.campaign) this.progress?.record(this.world.campaign);
         scene.render(this.world, alpha, Math.min(elapsed / 1000, 0.08));
         this.benchmark?.frame(now, elapsed, this.world, scene);
         this.profile?.sample(elapsed, this.world, scene, this.audio.audible, this.tier);

@@ -189,3 +189,14 @@ describe('custom field v2', () => {
       expect(() => parseField(JSON.stringify({ ...draft, mission }))).toThrow(/mission/);
   });
 });
+
+it('locates an invalid enemy in the editor using one-based column and row labels', () => {
+  const draft = toDraft(MEADOW);
+  draft.rows[7] = 'sssssssssssss';
+  const load = () => parseField(JSON.stringify({ version: 2, ...draft }));
+  expect(load).toThrow(/column 1, row 1.*blocked/);
+  draft.rows[7] = '.............';
+  draft.rows[0] = '.............';
+  draft.rows[10] = '....b.E.b....';
+  expect(load).toThrow(/column 7, row 11.*too close/);
+});

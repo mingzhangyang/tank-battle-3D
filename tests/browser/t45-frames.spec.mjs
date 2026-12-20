@@ -11,6 +11,7 @@ const frames = [
   { name: 'home', screen: 'home', tick: 0 },
   { name: 'home-portrait', screen: 'home', tick: 0, viewport: portrait },
   { name: 'home-landscape', screen: 'home', tick: 0, viewport: landscape },
+  { name: 'editor-portrait', screen: 'editor', tick: 0, viewport: portrait },
   { name: 'guide', screen: 'guide', tick: 0 },
   { name: 'settings', screen: 'settings', tick: 0, viewport: portrait },
   { name: 'pause', screen: 'pause', tick: 5 },
@@ -26,6 +27,7 @@ const frames = [
   { name: 'meadow-low', stage: 0, tick: 150, quality: 'low' },
   { name: 'river-low', stage: 1, tick: 150, quality: 'low' },
   { name: 'citadel-low', stage: 2, tick: 150, quality: 'low' },
+  { name: 'vehicles-variants', scene: 'variants', tick: 120 },
   { name: 'vehicles-front', scene: 'front', tick: 120 },
   { name: 'vehicles-side', scene: 'side', tick: 120 },
   { name: 'vehicles-rear', scene: 'rear', tick: 120 },
@@ -102,6 +104,10 @@ for (const shot of frames) {
       await page.goto(`${baseURL}/?${params}`);
       await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
       await expect(page.locator('#stats')).toBeHidden();
+      if (shot.screen === 'editor') {
+        await page.locator('#show-editor').click();
+        await expect(page.locator('#field-grid')).toBeInViewport({ ratio: 1 });
+      }
       if (shot.screen === 'guide') await page.locator('#show-stages').click();
       if (shot.screen === 'settings') {
         await page.locator('#home-settings').click();

@@ -22,11 +22,13 @@ function output() {
 
 describe('T4.4 original audio', () => {
   it('maps semantic contacts, archetypes and progression to distinct cues', () => {
-    expect([0, 1, 2, 3].map((tankKind) => cueFor({ type: 'shot', tankKind }))).toEqual([
+    expect([0, 1, 2, 3, 4, 5].map((tankKind) => cueFor({ type: 'shot', tankKind }))).toEqual([
       'fire-player',
       'fire-pip',
       'fire-bolt',
       'fire-bastion',
+      'fire-dart',
+      'fire-siege',
     ]);
     expect(cueFor({ type: 'contact', material: 'b', outcome: 'break' })).toBe('brick-break');
     expect(cueFor({ type: 'contact', material: 's', outcome: 'hit' })).toBe('steel');
@@ -48,6 +50,17 @@ describe('T4.4 original audio', () => {
     expect(
       a.every((sample) => Number.isFinite(sample) && Math.abs(sample) <= SFX_PEAK + 1e-7),
     ).toBe(true);
+  });
+
+  it('gives Dart a short chirp and Siege a longer tail than their earlier stand-ins', () => {
+    const dart = synthesize('fire-dart', 48000);
+    const siege = synthesize('fire-siege', 48000);
+    expect(dart.length).toBeLessThan(synthesize('fire-pip', 48000).length);
+    expect(siege.length).toBeGreaterThan(synthesize('fire-bastion', 48000).length);
+    for (const samples of [dart, siege]) {
+      expect(samples.every((s) => Number.isFinite(s) && Math.abs(s) <= SFX_PEAK + 1e-7)).toBe(true);
+      expect(samples.some((s) => Math.abs(s) > 0.1)).toBe(true);
+    }
   });
 
   it('uses five coordinated tracks, loops and varies orchestration by stage', () => {

@@ -5,11 +5,12 @@ import { DIRS } from '../src/core/rules';
 import { FIXTURE_SEED } from '../src/core/fixture';
 import { World } from '../src/core/world';
 import { createHull, createTurret, TankLayer } from '../src/render/tanks';
+import { muzzlePose } from '../src/render/tank-models';
 import { View } from '../src/render/view';
 
 describe('T4.1 tank production geometry', () => {
   it('keeps each archetype within its art budget with finite coloured vertices', () => {
-    const budgets = [2800, 1600, 2400, 3600];
+    const budgets = [2800, 1600, 2400, 3600, 1900, 2800];
     for (let kind = 0; kind < budgets.length; kind++) {
       const hull = createHull(kind),
         turret = createTurret(kind);
@@ -35,6 +36,7 @@ describe('T4.1 tank production geometry', () => {
         const size = hull.boundingBox!.getSize(new T.Vector3());
         expect(size.x).toBeLessThanOrEqual(1.02);
         expect(size.z).toBeLessThanOrEqual(0.95);
+        expect(turret.boundingBox!.min.z).toBeCloseTo(-muzzlePose(kind).distance - 0.004, 5);
         expect(turret.boundingBox!.min.z).toBeLessThan(-0.47);
         expect(turret.boundingBox!.min.z).toBeGreaterThan(-0.66);
         expect(turret.boundingBox!.max.y).toBeLessThan(0.82);
@@ -42,6 +44,32 @@ describe('T4.1 tank production geometry', () => {
         hull.dispose();
         turret.dispose();
       }
+    }
+  });
+
+  it('allocates independent Siege and Dart batches once and hides them on return to training', () => {
+    const scene = new T.Scene();
+    const layer = new TankLayer(scene);
+    const world = new World(FIXTURE_SEED, 0, { rules: 'campaign' });
+    world.spawnCampaignTank('enemy', 5, { x: 0.5, z: 0.5 });
+    layer.render(world, 1, 0, true);
+    expect(scene.children).toHaveLength(12);
+    world.spawnCampaignTank('enemy', 4, { x: 2.5, z: 0.5 });
+    world.spawnCampaignTank('enemy', 4, { x: 5.5, z: 0.5 });
+    layer.render(world, 1, 0, true);
+    layer.render(world, 1, 0, true);
+    const meshes = scene.children.filter((o): o is T.InstancedMesh => o instanceof T.InstancedMesh);
+    expect(meshes).toHaveLength(14);
+    expect(meshes.slice(10).map((m) => m.count)).toEqual([1, 1, 2, 2]);
+    expect(meshes.slice(10).every((m) => m.visible && m.material === meshes[0].material)).toBe(
+      true,
+    );
+    layer.reset();
+    layer.render(new World(FIXTURE_SEED, 6, { rules: 'training' }), 1, 0, true);
+    expect(meshes.slice(10).every((m) => !m.visible && m.count === 0)).toBe(true);
+    for (const mesh of meshes) {
+      mesh.geometry.dispose();
+      mesh.dispose();
     }
   });
 
