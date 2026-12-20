@@ -84,15 +84,22 @@ export class Hud {
     this.base.textContent = world.rules === 'training' ? '—' : world.baseHp + '/' + BASE_MAX_HP;
     const campaign = world.campaign;
     this.hud.dataset.mode = campaign ? 'campaign' : 'training';
-    const stage = STAGES[campaign?.stage ?? 0];
+    const stage = campaign?.def ?? STAGES[0];
     if (this.stageName.textContent !== stage.name) this.stageName.textContent = stage.name;
-    const number = campaign ? '· ' + String(campaign.stage + 1).padStart(2, '0') : '· LAB';
+    const number =
+      stage.id === 'custom'
+        ? '· CUSTOM'
+        : campaign
+          ? '· ' + String(campaign.stage + 1).padStart(2, '0')
+          : '· LAB';
     if (this.stageNumber.textContent !== number) this.stageNumber.textContent = number;
     if (document.documentElement.dataset.stage !== stage.id)
       document.documentElement.dataset.stage = stage.id;
     this.base.dataset.critical = String(world.rules !== 'training' && world.baseHp <= 1);
     this.stageLabel.textContent = campaign
-      ? 'STAGE ' + (campaign.stage + 1) + ' / ' + STAGES.length
+      ? campaign.practice
+        ? 'PRACTICE'
+        : 'STAGE ' + (campaign.stage + 1) + ' / ' + STAGES.length
       : 'T1 FIXED FIXTURE';
     if (campaign) {
       this.lives.textContent = String(campaign.lives);
@@ -100,8 +107,21 @@ export class Hud {
       this.enemies.textContent = String(campaign.remaining);
       const active = campaign.pickups.active;
       const notes = [depotThreatened(world) ? 'Depot under fire!' : 'Wave ' + campaign.wave + '/3'];
+      if (stage.objective)
+        notes.unshift(
+          (stage.objective.type === 'hold' ? 'Hold ' : 'Clear in ') +
+            campaign.secondsLeft(world.tick) +
+            's',
+        );
       if (campaign.respawnAt !== null) notes.push('Respawning');
-      else if (campaign.warning) notes.push('Enemy arriving');
+      else if (campaign.warning)
+        notes.push(
+          campaign.warning.kind === 4
+            ? 'Dart · fast'
+            : campaign.warning.kind === 5
+              ? 'Siege · 2 HP'
+              : 'Enemy arriving',
+        );
       if (active) notes.push('Pickup: ' + PICKUP_LABELS[active.kind]);
       if (campaign.pickups.rapidUntil > world.tick) notes.push('Rapid fire');
       if (campaign.pickups.baseShieldUntil > world.tick) notes.push('Depot shield');
@@ -138,16 +158,23 @@ export class Hud {
   }
   showResult(campaign: Campaign) {
     const cleared = campaign.status === 'cleared';
-    const final = campaign.stage + 1 === STAGES.length;
+    const final = campaign.practice || campaign.stage + 1 === STAGES.length;
     this.pause.textContent = 'Pause';
     this.pause.setAttribute('aria-pressed', 'true');
     this.overlay.hidden = false;
-    const summary = cleared
-      ? final
-        ? 'Three fields secured. A little adventure to remember.'
-        : 'One field secured. Your campaign continues.'
+    const retry = campaign.practice
+      ? 'Retry this field.'
       : 'Regroup at Meadow Depot and start a fresh run.';
-    this.setOverlayKind(cleared ? 'win' : 'loss', summary, cleared && final);
+    const summary = cleared
+      ? campaign.practice
+        ? 'Practice field secured.'
+        : final
+          ? 'Five fields secured. A little adventure to remember.'
+          : 'One field secured. Your campaign continues.'
+      : campaign.timedOut
+        ? 'Time expired. ' + retry
+        : retry;
+    this.setOverlayKind(cleared ? 'win' : 'loss', summary, cleared && final && !campaign.practice);
     this.overlayKicker.textContent = cleared
       ? 'MISSION REPORT / SUCCESS'
       : 'MISSION REPORT / RETRY';
@@ -156,7 +183,9 @@ export class Hud {
     this.setFieldInert(true);
     this.overlayTitle.textContent = cleared
       ? final
-        ? 'Campaign complete'
+        ? campaign.practice
+          ? 'Practice complete'
+          : 'Campaign complete'
         : 'Stage cleared'
       : 'Mission lost';
     this.overlayText.textContent = 'Score ' + campaign.score + ' · Lives ' + campaign.lives;

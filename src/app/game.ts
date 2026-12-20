@@ -24,6 +24,7 @@ const RESET_CONFIRM_MS = 2600;
 export class Game {
   private readonly params = new URLSearchParams(location.search);
   private readonly capture = this.params.get('capture') === '1';
+  private practice?: (typeof STAGES)[number];
   private menu: Menu | undefined;
   private profile: GameplayProfile | undefined;
   private audio = new AudioEngine(!this.params.has('benchmark') && !this.params.has('capture'));
@@ -77,7 +78,8 @@ export class Game {
       bindAudio(this.audio, signal, this.capture && !this.params.has('benchmark'));
       this.menu = new Menu(
         signal,
-        () => {
+        (practice) => {
+          this.practice = practice;
           this.resetCampaign();
           this.setPaused(false);
           this.audio.ui();
@@ -195,7 +197,7 @@ export class Game {
           if (this.lost) location.reload();
           else if (this.world.campaign?.status === 'cleared') {
             const campaign = this.world.campaign;
-            if (campaign.stage + 1 < STAGES.length) {
+            if (!this.practice && campaign.stage + 1 < STAGES.length) {
               const stage = campaign.stage + 1;
               this.replaceWorld(
                 new World(FIXTURE_SEED + stage, NORMAL_PROXIES, {
@@ -295,10 +297,14 @@ export class Game {
     this.hud.sync(this.world, this.tier, this.scene?.renderer.info.render.calls, now);
   }
   private resetCampaign() {
+    const map = this.practice ?? STAGES[0];
+    const stage = Math.max(0, STAGES.indexOf(map));
     this.replaceWorld(
-      new World(FIXTURE_SEED, NORMAL_PROXIES, {
+      new World(FIXTURE_SEED + stage, NORMAL_PROXIES, {
         rules: 'campaign',
-        map: STAGES[0],
+        map,
+        stage,
+        practice: !!this.practice,
         presentation: this.audio.enabled,
       }),
     );

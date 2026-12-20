@@ -10,7 +10,7 @@ test('front menu holds the simulation and the field guide preserves campaign ord
   await expect(page.locator('#start-campaign')).toBeFocused();
   await expect(canvas).toHaveAttribute('data-tick', '0');
   await page.locator('#show-stages').click();
-  await expect(page.locator('.stage-card')).toHaveCount(3);
+  await expect(page.locator('.stage-card')).toHaveCount(5);
   await expect(page.locator('#guide-title')).toBeFocused();
   await expect(canvas).toHaveAttribute('data-tick', '0');
   await page.keyboard.press('Escape');

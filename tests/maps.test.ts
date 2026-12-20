@@ -134,3 +134,20 @@ describe('T3 campaign boards', () => {
     }
   });
 });
+
+import { parseField } from '../src/maps/custom';
+it('checks version, tile shape, base, spawns and connectivity before playing a field', () => {
+  const field = { version: 1, name: 'Test', rows: MEADOW.rows };
+  expect(parseField(JSON.stringify({ ...field, id: 'relay' })).id).toBe('custom');
+  for (const invalid of [
+    '{',
+    ' '.repeat(4097),
+    JSON.stringify({ ...field, version: 2 }),
+    ...['x', 'A............', 'b............', 'sssssssssssss'].map((row, i) => {
+      const rows = [...field.rows];
+      rows[i === 3 ? 7 : 0] = row;
+      return JSON.stringify({ ...field, rows });
+    }),
+  ])
+    expect(() => parseField(invalid)).toThrow();
+});

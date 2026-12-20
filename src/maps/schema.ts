@@ -19,6 +19,7 @@ export const quarterZ = (q: Quarter) => Math.floor(q / 2) * 0.5;
 
 /** Serializable, render-independent map description. */
 export type MapDefinition = {
+  objective?: { type: 'hold' | 'blitz'; seconds: number };
   id: string;
   name: string;
   width: number;

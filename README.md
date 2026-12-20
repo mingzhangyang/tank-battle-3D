@@ -25,7 +25,7 @@ TypeScript + Vite + Three.js; WebGL 2 first. A deterministic 2D simulation drive
 ## Status
 
 **T5.9 merged. T5 offline support is implemented. Physical acceptance and production release are pending.**
-Three playable campaign boards, enemy AI, tank damage, three lives, respawn protection, waves,
+Five playable campaign boards, enemy AI, tank damage, three lives, respawn protection, waves,
 scoring, pickups and stage progression, with stage palettes, combat effects, original audio and
 a unified field-kit interface. The T1 fixed laboratory remains separate. Listening, art sign-off
 and the T1 physical-device gate are still pending.
@@ -53,3 +53,21 @@ for far-row readability and frame time are pending.
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 
 No external asset dependency, game engine installation, or CI workflow is needed to view the concept gallery.
+
+## T6 field guide
+
+Start campaign carries lives and score across five fields. Field guide → Practice starts a
+single field with fresh lives. Reset and Play again repeat that field. The lab remains separate.
+
+- **Twin Locks** starts on the left bank. Hold the depot for 55 seconds or clear all 12 tanks.
+  Cyan Darts chase quickly but fall in one hit.
+- **Iron Relay** requires 12 kills within 120 seconds. Purple Siege tanks take two hits and
+  signal their shots for one second. Use the open crossroad to change lanes.
+- **Map editor** starts with a copy of Meadow Depot. Pick a brush and tap tiles. P and E are
+  fixed. Move depot relocates A. Play field uses the draft without overwriting the saved slot.
+  Save slot replaces one local browser save. Load slot replaces the draft.
+- **Share field** exports copyable JSON. Import validates before replacing the draft.
+  Version 1 uses `{version: 1, name: string, rows: string[]}` with a 1–18 character name,
+  13 rows of 13 tiles and a 4096 character input limit. Ground, brick, steel, water and depot
+  use `.`, `b`, `s`, `w` and `A`. Each enemy needs an open route to the player.
+  Custom fields use the standard 12-enemy objective and fixed Meadow spawn points.

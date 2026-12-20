@@ -90,7 +90,7 @@
               </div>
             </div>
           </div>
-          <div class="corner-label"><span id="stage-label">STAGE 1 / 3</span></div>
+          <div class="corner-label"><span id="stage-label">STAGE 1 / 5</span></div>
         </div>
         <div class="controls">
           <div
@@ -148,13 +148,14 @@
             </div>
             <p class="menu-kicker">A LITTLE WORLD. A BIG ADVENTURE.</p>
             <h1 id="front-title">Pocket<br />Battlefield<span>.</span></h1>
-            <p>Three miniature battlefields, one little tank. Keep the depot standing.</p>
+            <p>Five miniature battlefields, one little tank. Keep the depot standing.</p>
             <div class="menu-actions">
               <button id="start-campaign" class="primary-button" type="button">
                 Start campaign
               </button>
               <button id="show-stages" type="button">Field guide</button>
-              <button id="home-settings" class="text-button" type="button" aria-haspopup="dialog">
+              <button id="show-editor">Map editor</button
+              ><button id="home-settings" class="text-button" type="button" aria-haspopup="dialog">
                 Settings
               </button>
             </div>
@@ -165,7 +166,7 @@
           </figure>
         </div>
         <section id="stage-screen" aria-labelledby="guide-title" hidden>
-          <p class="menu-kicker">FIELD COLLECTION / THREE MISSIONS</p>
+          <p class="menu-kicker">FIELD COLLECTION / FIVE MISSIONS</p>
           <h2 id="guide-title" tabindex="-1">Choose your journey.</h2>
           <p>Begin at Meadow Depot. Clear each mission to continue to the next field.</p>
           <div id="stage-cards" class="stage-cards"></div>
@@ -175,6 +176,32 @@
             </button>
             <button id="guide-back" class="text-button" type="button">Back to main menu</button>
           </div>
+        </section>
+        <section hidden id="editor-screen" aria-labelledby="editor-title">
+          <h2 id="editor-title" tabindex="-1">Map editor</h2>
+          <label>Name <input id="field-name" maxlength="18" value="My Depot" /></label>
+          <label
+            >Brush
+            <select id="brush">
+              <option value="b">Brick</option>
+              <option value="s">Steel</option>
+              <option value="w">Water</option>
+              <option value=".">Ground</option>
+              <option value="A">Move depot</option>
+            </select></label
+          >
+          <div id="field-grid"></div>
+          <p id="editor-status" role="status"></p>
+          <div class="menu-actions">
+            <button id="field-play" class="primary-button">Play field</button
+            ><button id="field-save">Save slot</button><button id="field-load">Load slot</button
+            ><button id="editor-back">Back</button>
+          </div>
+          <details>
+            <summary>Share field · JSON</summary>
+            <textarea aria-label="Field JSON" id="field-data" maxlength="4096"></textarea>
+            <button id="field-export">Export</button><button id="field-import">Import</button>
+          </details>
         </section>
       </dialog>
       <dialog

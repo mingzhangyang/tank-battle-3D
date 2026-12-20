@@ -1,7 +1,14 @@
 import type { PresentationEvent } from '../core/types';
 import type { Cue } from './sfx';
 
-const shots: readonly Cue[] = ['fire-player', 'fire-pip', 'fire-bolt', 'fire-bastion'];
+const shots: readonly Cue[] = [
+  'fire-player',
+  'fire-pip',
+  'fire-bolt',
+  'fire-bastion',
+  'fire-pip',
+  'fire-bastion',
+];
 
 /** Exhaustive translation from semantic presentation events; no simulation writes. */
 export function cueFor(event: PresentationEvent): Cue {

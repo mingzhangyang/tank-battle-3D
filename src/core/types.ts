@@ -9,7 +9,7 @@ export type Tank = {
   z: number;
   /** Cardinal direction index into DIRS. */
   dir: number;
-  /** Visual/archetype index: 0 Mint (player), 1 Pip, 2 Bolt, 3 Bastion. */
+  /** Visual/archetype index: 0 Mint (player), 1 Pip, 2 Bolt, 3 Bastion, 4 Dart, 5 Siege. */
   kind: number;
   cooldown: number;
   /** Campaign-only health and timed protection/attack warning. */

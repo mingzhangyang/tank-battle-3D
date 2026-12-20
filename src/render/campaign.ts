@@ -33,8 +33,10 @@ export class CampaignMarkers {
     };
     if (campaign) {
       const warning = campaign.warning;
-      if (warning) ring(warning.x, warning.z, p.gold);
+      const marker = (kind: number) => (kind === 4 ? '#00ced1' : kind === 5 ? '#be65ff' : p.gold);
+      if (warning) ring(warning.x, warning.z, marker(warning.kind));
       for (const tank of world.tanks) {
+        if (tank.kind >= 4) ring(tank.x, tank.z, marker(tank.kind), 0.78);
         if ((tank.telegraphUntil ?? 0) > world.tick) ring(tank.x, tank.z, p.enemy, 1.05);
         if ((tank.protectedUntil ?? 0) > world.tick) ring(tank.x, tank.z, p.friendly, 1.12);
       }
