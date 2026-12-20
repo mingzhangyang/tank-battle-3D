@@ -1462,12 +1462,20 @@ html {
   box-shadow: none;
   font-size: 12px;
 }
-#field-grid button:disabled {
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+#field-grid [data-tile='E'],
+#field-grid [data-tile='P'] {
   opacity: 1;
   color: #fff;
   background: #944b3d;
 }
-#field-grid button:disabled:nth-child(150) {
+#field-grid [data-tile='P'] {
   background: #276a59;
 }
 #field-grid [data-tile='b'] {

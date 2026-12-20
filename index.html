@@ -188,10 +188,30 @@
               <option value="w">Water</option>
               <option value=".">Ground</option>
               <option value="A">Move depot</option>
+              <option value="P">Move player</option>
+              <option value="E">Enemy spawn</option>
             </select></label
           >
+          <div class="editor-tools">
+            <label
+              >Mission
+              <select id="field-mission">
+                <option value="clear">Clear 12</option>
+                <option value="hold">Hold 55s</option>
+                <option value="blitz">Clear in 120s</option>
+              </select></label
+            >
+            <button id="field-undo">Undo</button><button id="field-redo">Redo</button>
+          </div>
           <div id="field-grid"></div>
           <p id="editor-status" role="status"></p>
+          <label
+            >Local slot
+            <select id="field-slot">
+              <option value="1"></option>
+              <option value="2"></option>
+              <option value="3"></option></select
+          ></label>
           <div class="menu-actions">
             <button id="field-play" class="primary-button">Play field</button
             ><button id="field-save">Save slot</button><button id="field-load">Load slot</button

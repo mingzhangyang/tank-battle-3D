@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+// Allow software WebGL to finish the multi-screen flows under parallel CI load.
+test.describe.configure({ timeout: 90000 });
 test('edit, persist, import, play, practice and restart campaign', async ({ page }) => {
   await page.goto('/');
   await page.click('#show-editor');
@@ -48,10 +50,45 @@ test('small screen editor and timed practice return to the same field', async ({
   await page.getByRole('button', { name: 'Practice Twin Locks' }).click();
   await expect(page.locator('#campaign-note')).toContainText('Hold');
   await expect
-    .poll(async () => Number(await page.getAttribute('#battle', 'data-tick')), { timeout: 15000 })
+    .poll(async () => Number(await page.getAttribute('#battle', 'data-tick')), { timeout: 45000 })
     .toBeGreaterThan(120);
   await page.click('#restart');
   await page.click('#restart');
   await expect(page.locator('#stage-name')).toHaveText('Twin Locks');
   await expect(page.locator('#stage-label')).toHaveText('PRACTICE');
+});
+
+test('custom spawns, missions and history survive separate save slots', async ({ page }) => {
+  await page.goto('/');
+  await page.click('#show-editor');
+  await page.click('#field-save');
+  await page.selectOption('#field-slot', '2');
+  await page.fill('#field-name', 'East Gate');
+  await page.selectOption('#field-mission', 'hold');
+  const cells = page.locator('#field-grid button');
+  await page.selectOption('#brush', 'P');
+  await cells.nth(7 * 13 + 8).click();
+  await page.click('#field-undo');
+  await expect(cells.nth(149)).toHaveText('P');
+  await page.click('#field-redo');
+  await expect(cells.nth(7 * 13 + 8)).toHaveText('P');
+  await page.selectOption('#brush', '.');
+  await cells.first().click();
+  await page.selectOption('#brush', 'E');
+  await cells.nth(3).click();
+  await page.click('#field-save');
+  await expect(page.locator('#editor-status')).toContainText('Saved');
+  await page.reload();
+  await page.click('#show-editor');
+  await page.selectOption('#field-slot', '2');
+  await page.click('#field-load');
+  await expect(cells.nth(3)).toHaveText('E');
+  await expect(page.locator('#field-name')).toHaveValue('East Gate');
+  await page.selectOption('#field-slot', '1');
+  await page.click('#field-load');
+  await expect(page.locator('#field-name')).toHaveValue('My Depot');
+  await page.click('#field-undo');
+  await page.click('#field-play');
+  await expect(page.locator('#campaign-note')).toContainText('Hold');
+  await expect(page.locator('#battle')).toHaveAttribute('data-player-x', '8.500');
 });

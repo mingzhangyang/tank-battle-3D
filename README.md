@@ -63,11 +63,15 @@ single field with fresh lives. Reset and Play again repeat that field. The lab r
   Cyan Darts chase quickly but fall in one hit.
 - **Iron Relay** requires 12 kills within 120 seconds. Purple Siege tanks take two hits and
   signal their shots for one second. Use the open crossroad to change lanes.
-- **Map editor** starts with a copy of Meadow Depot. Pick a brush and tap tiles. P and E are
-  fixed. Move depot relocates A. Play field uses the draft without overwriting the saved slot.
-  Save slot replaces one local browser save. Load slot replaces the draft.
-- **Share field** exports copyable JSON. Import validates before replacing the draft.
-  Version 1 uses `{version: 1, name: string, rows: string[]}` with a 1–18 character name,
-  13 rows of 13 tiles and a 4096 character input limit. Ground, brick, steel, water and depot
-  use `.`, `b`, `s`, `w` and `A`. Each enemy needs an open route to the player.
-  Custom fields use the standard 12-enemy objective and fixed Meadow spawn points.
+- **Map editor** starts with a copy of Meadow Depot. Choose a brush and tap tiles.
+  Move the player (P) or depot (A) in one tap. Add enemy spawns (E) or erase them with Ground.
+  Pick Clear 12, Hold 55s or Clear in 120s. Play field starts an independent practice run.
+- **Local slot** selects one of three browser saves. Save slot asks before replacing different data.
+  Load slot replaces the draft. Undo and Redo cover up to 100 edits, including loads and imports.
+  Reloading the page discards unsaved edits and undo history.
+- **Share field** exports copyable JSON and validates imports before replacing the draft.
+  Version 2 stores `version`, `name` (1–18 characters), `mission` (`clear`, `hold` or `blitz`)
+  and `rows` (13 strings of 13 tiles). The input limit is 4096 characters.
+  Ground, brick, steel and water use `.`, `b`, `s` and `w`. Include one A, one P and 1–6 E.
+  Each enemy needs clearance and an open route to the player. Version 1 imports use the
+  original Meadow spawn points and Clear 12. Existing saves remain in slot one.
