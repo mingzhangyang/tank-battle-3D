@@ -62,11 +62,13 @@ No external asset dependency, game engine installation, or CI workflow is needed
 next field’s starting lives and score locally. **Continue** returns to that checkpoint even
 after a reload. Leaving a fight discards progress within that field. Starting over, resetting
 a campaign, losing the run or finishing the final field clears the checkpoint. The best campaign
-score stays on the title screen. “Session only” means browser storage is unavailable.
+score stays on the title screen. Reset asks for a second press when it would erase a checkpoint. “Session only” means browser storage is unavailable.
 
 **Field guide → Practice** starts a single field with fresh lives. Reset and Play again
 repeat that field. Practice, custom maps and laboratory runs leave campaign records alone.
 
+- **Meadow Depot** shields the depot for the first 20 seconds. Enemies fire at a third of their usual rate until
+  four are down.
 - **Clay Citadel** starts two tiles east of the depot. Cross the open back row to intercept
   either flank. See the [five-field replay and input comparisons](docs/T6_BALANCE.md).
 - **Twin Locks** starts on the left bank. Hold the depot for 55 seconds or clear all 12 tanks.

@@ -7,7 +7,7 @@ import { captureStage, prepareCapture } from './capture-world';
 import { GameplayProfile } from './game-profile';
 import { FixedClock } from '../core/clock';
 import { FIXTURE_SEED, scriptedCommand } from '../core/fixture';
-import { World } from '../core/world';
+import { GENTLE_START, World } from '../core/world';
 import { STAGES } from '../maps/campaign';
 import { Input } from '../input/actions';
 import { Battlefield } from '../render/battlefield';
@@ -306,6 +306,7 @@ export class Game {
         stage,
         practice: !!this.practice,
         carry: checkpoint,
+        gentle: map === STAGES[0] ? GENTLE_START : undefined,
         presentation: this.audio.enabled,
       }),
     );
@@ -349,18 +350,20 @@ export class Game {
   }
   /**
    * A stray tap on Reset must not wipe a live run: touch and pen ask for a second tap within
-   * a short window. Mouse clicks and keyboard activation keep the immediate desktop behaviour.
+   * a short window. Every input must confirm when Reset would erase a saved checkpoint.
+   * Otherwise mouse clicks and keyboard activation act immediately.
    */
   private armReset(event: Event) {
     const type = event instanceof PointerEvent ? event.pointerType : '';
-    if ((type !== 'touch' && type !== 'pen') || this.world.campaign?.status !== 'playing')
-      return false;
+    const touch = type === 'touch' || type === 'pen';
+    const erases = !this.practice && !!this.progress?.checkpoint;
+    if (!erases && (!touch || this.world.campaign?.status !== 'playing')) return false;
     if (performance.now() < this.resetArmedUntil) {
       this.disarmReset();
       return false;
     }
     this.resetArmedUntil = performance.now() + RESET_CONFIRM_MS;
-    this.hud.armReset(true);
+    this.hud.armReset(true, touch ? 'Tap again' : 'Click again');
     clearTimeout(this.resetTimer);
     this.resetTimer = window.setTimeout(() => this.disarmReset(), RESET_CONFIRM_MS);
     return true;

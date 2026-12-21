@@ -235,3 +235,35 @@ it('clears all five fields in sequence with movement and fire alone', () => {
     carry = { lives: c.lives, score: c.score };
   }
 });
+
+import { GENTLE_START } from '../src/core/world';
+describe('first field learning start', () => {
+  const opening = (gentle?: typeof GENTLE_START) =>
+    new World(FIXTURE_SEED, 0, { rules: 'campaign', gentle });
+  it('gives an idle player at least half as long again without making the field winnable', () => {
+    const survive = (w: World) => {
+      while (w.campaign!.status === 'playing' && w.tick < 120 * HZ) w.step(idle);
+      expect(w.campaign!.status).toBe('lost');
+      return w.tick;
+    };
+    expect(survive(opening(GENTLE_START))).toBeGreaterThan(survive(opening()) * 1.5);
+  });
+  it('returns to the normal cadence after the first wave and keeps longer shields', () => {
+    const w = opening(GENTLE_START),
+      items = w.campaign!.pickups;
+    w.spawnCampaignTank('enemy', 1, { x: 0.5, z: 0.5 });
+    const enemy = w.tanks[1];
+    for (const [defeated, cooldown] of [
+      [0, 48 * GENTLE_START.cooldown],
+      [4, 48],
+    ]) {
+      w.campaign!.defeated = defeated;
+      enemy.cooldown = 0;
+      w.fire(enemy);
+      expect(enemy.cooldown).toBe(cooldown);
+    }
+    items.active = { ...w.player, expires: 60, kind: 'reinforce' };
+    items.advance(w);
+    expect(items.baseShieldUntil).toBe(GENTLE_START.shieldSeconds * HZ);
+  });
+});
