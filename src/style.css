@@ -1418,6 +1418,13 @@ html {
     gap: 2px 8px;
     padding: 5px 9px;
   }
+  /* Score sits on one line; the space goes to the note, whose wrapping varies by system font. */
+  .hud div:has(> #score) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
   .stick {
     --stick: 104px;
   }

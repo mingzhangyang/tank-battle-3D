@@ -424,6 +424,8 @@ for (const size of [
     const page = await context.newPage();
     await startCampaign(page, '/?quality=low');
     await page.locator('#pause').click();
+    // The game uses the system font, so wrapping varies by device; a wide face is the hard case.
+    await page.addStyleTag({ content: ":root { font-family: 'DejaVu Sans', Verdana }" });
     // Every note at once: the HUD grows, but must not push the stick off the screen.
     const bottom = await page.evaluate(() => {
       document.querySelector('#campaign-note')!.textContent =
