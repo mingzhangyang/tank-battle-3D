@@ -21,7 +21,8 @@ export function surfaceDetails(map: TileGrid) {
   const gold = C(p.gold),
     cream = C(p.cream),
     iron = C(p.steelDark),
-    leaf = C('#5A914D');
+    leaf = C('#5A914D'),
+    pebble = C(p.steelLight).lerp(C(p.dirt), 0.35);
   const { finish } = theme;
   // Tiny folded facets share the terrain detail buffer, including their normals.
   function fan(
@@ -66,11 +67,92 @@ export function surfaceDetails(map: TileGrid) {
     point(u + w, v);
     point(u + w + skew, v + h);
   }
+  /** A squat faceted pebble whose crown always clears the water line. */
+  function stone(x: number, z: number, r: number) {
+    const rim = (i: number, k: number, y: number, value: number) => {
+      const a = (i * Math.PI * 2) / 6 + 0.4;
+      vertex(x + Math.cos(a) * r * k, y, z + Math.sin(a) * r * k, pebble, value);
+    };
+    const crown = r * 0.75;
+    for (let i = 0; i < 6; i++) {
+      rim(i, 1, -0.03, 0.62);
+      rim(i, 0.62, crown, 1);
+      rim(i + 1, 1, -0.03, 0.62);
+      rim(i + 1, 1, -0.03, 0.62);
+      rim(i, 0.62, crown, 1);
+      rim(i + 1, 0.62, crown, 1);
+      vertex(x, crown + 0.006, z, pebble, 1.1);
+      rim(i + 1, 0.62, crown, 1);
+      rim(i, 0.62, crown, 1);
+    }
+  }
+  /** A tuft of curved blades, lit from root to tip. */
+  function tuft(x: number, z: number, blades: number, height: number, random: () => number) {
+    for (let i = 0; i < blades; i++) {
+      const a = (i / blades) * Math.PI * 2 + random();
+      const lean = 0.025 + random() * 0.045,
+        h = height * (0.65 + random() * 0.35);
+      const w = 0.016;
+      vertex(x - w, 0.002, z, grass, 0.5);
+      vertex(x + w, 0.002, z, grass, 0.62);
+      vertex(x + Math.cos(a) * lean, h, z - 0.03 + Math.sin(a) * lean, grass, 1.2 + random() * 0.5);
+    }
+  }
+  /** Turf creeps over the straight edge of a dirt road in uneven scallops. */
+  function verge(x: number, z: number, dx: number, dz: number, random: () => number) {
+    const turf = (x + dx + z + dz) % 2 ? grass : C(theme.groundLight);
+    const point = (along: number, inset: number, value: number) =>
+      vertex(
+        x + 0.5 + dx * (0.5 - inset) - dz * along,
+        0.0035,
+        z + 0.5 + dz * (0.5 - inset) + dx * along,
+        turf,
+        value,
+      );
+    for (let i = 0; i < 6; i++) {
+      const a = -0.5 + i / 6,
+        b = a + 1 / 6;
+      const depth = 0.03 + random() * 0.07;
+      point(a, 0, 0.98);
+      point(b, 0, 0.98);
+      point(a + 0.045, depth, 0.88);
+      point(a + 0.045, depth, 0.88);
+      point(b, 0, 0.98);
+      point(b - 0.045, depth * 0.85, 0.88);
+      if (random() < 0.42) {
+        const along = a + 0.08;
+        tuft(
+          x + 0.5 + dx * 0.455 - dz * along,
+          z + 0.5 + dz * 0.455 + dx * along,
+          3,
+          0.075,
+          random,
+        );
+      }
+    }
+  }
   for (const { x, z, kind } of map.cells()) {
     // Cell-local seed keeps the finish stable across destruction and map resets.
     let seed = Math.imul(x + 1, 73856093) ^ Math.imul(z + 1, 19349663);
     const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     if (kind === 'w') {
+      if (finish !== 'foundry')
+        for (const [dx, dz] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          if (map.get(x + dx, z + dz) === 'w') continue;
+          // Rounded stones break up the bank and give the recessed water a visible depth.
+          for (const slot of [-0.34, 0.02, 0.33]) {
+            if (random() < 0.3) continue;
+            const r = 0.05 + random() * 0.045,
+              along = slot + (random() - 0.5) * 0.12;
+            const inset = 0.5 - r - 0.004;
+            stone(x + 0.5 + dx * inset - dz * along, z + 0.5 + dz * inset + dx * along, r);
+          }
+        }
       if (finish === 'marsh' && (x + z) % 2 === 0) {
         const u = x + 0.27 + random() * 0.46,
           v = z + 0.51;
@@ -164,6 +246,18 @@ export function surfaceDetails(map: TileGrid) {
       continue;
     }
     if (vertical || horizontal) {
+      for (const [dx, dz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const u = x + dx,
+          v = z + dz;
+        if (u < 0 || v < 0 || u >= map.width || v >= map.height) continue;
+        if (map.paths.columns.includes(u) || map.paths.rows.includes(v)) continue;
+        if (map.get(u, v) !== 'w') verge(x, z, dx, dz, random);
+      }
       // Broken pairs of wheel marks, fading before intersections.
       if (vertical !== horizontal)
         for (const side of [-1, 1]) {
@@ -194,17 +288,11 @@ export function surfaceDetails(map: TileGrid) {
           fan(u, 0.06, v, 0.035, gold, 5, 0.027);
           fan(u + 0.085, 0.025, v + 0.064, 0.045, gold, 5, 0.03);
         }
-        for (const side of [-1, 1]) {
-          vertex(u, 0.002, v, grass, 0.52);
-          vertex(u + side * 0.055, 0.002, v + 0.009, grass, 0.71);
-          vertex(
-            u + side * (0.05 + random() * 0.075),
-            0.035 + random() * 0.055,
-            v - 0.058,
-            grass,
-            side === 1 ? 1.55 : 0.95,
-          );
-        }
+        tuft(u, v, 5, 0.085 + random() * 0.05, random);
+      }
+      if (random() < 0.3) {
+        const r = 0.028 + random() * 0.025;
+        fan(x + 0.12 + random() * 0.76, 0.002, z + 0.12 + random() * 0.76, r, pebble, 5, r * 0.8);
       }
     }
   }

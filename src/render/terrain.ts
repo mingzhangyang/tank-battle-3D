@@ -9,9 +9,11 @@ import {
   contactPatch,
   contactMaterial,
   bake,
+  block,
   colorMat,
   cylinder,
   instance,
+  mix,
   p,
   part,
   setAt,
@@ -20,6 +22,7 @@ import {
 import { sceneryGeometry } from './scenery';
 import { trayGeometry } from './tray';
 import { brickFinish } from './terrain-finish';
+import { flockTexture, worldGrain } from './studio';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 import { surfaceDetails } from './surface-details';
 import { WaterMotion } from './water-motion';
@@ -109,6 +112,18 @@ function star(r: number, x: number, y: number, z: number, c: string): Part {
   const g = new T.ExtrudeGeometry(shape, { depth: 0.018, bevelEnabled: false });
   return { g, x, y, z, c, rx: -Math.PI / 2, ao: 0 };
 }
+/** A swallow-tailed flag with a baked wave, extruded so it reads from both sides. */
+function pennant(x: number, y: number, z: number): Part {
+  const shape = new T.Shape();
+  const top = [0, 0.09, 0.18, 0.27, 0.34];
+  const wave = (u: number) => Math.sin(u * 17) * 0.014;
+  shape.moveTo(0, -0.08);
+  for (const u of top.slice(1)) shape.lineTo(u, -0.08 + wave(u));
+  shape.lineTo(0.26, 0.004);
+  for (const u of [...top].reverse()) shape.lineTo(u, 0.08 + wave(u));
+  const g = new T.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false });
+  return { g, x, y, z, c: p.gold, ao: 0.2 };
+}
 function depotParts(cells: readonly Cell[], hp: number): Part[] {
   // Cream bunker plinth, friendly-blue roof, gold star medallion and a small pennant: the one
   // object on the board that belongs to the player and must read as "defend me" at a glance.
@@ -117,34 +132,128 @@ function depotParts(cells: readonly Cell[], hp: number): Part[] {
     .flatMap(({ x, z }) => {
       const cx = x + 0.5,
         cz = z + 0.5;
+      const roof = hp === 1 ? p.friendlyDark : p.friendly;
+      const stone = mix(p.cream, p.steelLight, 0.35);
       const parts: Part[] = [
-        part(0.92, 0.1, 0.92, cx, 0.05, cz, p.steelLight, 0.04),
-        part(0.8, 0.26, 0.8, cx, 0.22, cz, p.cream, 0.07),
-        part(0.86, 0.09, 0.86, cx, 0.385, cz, p.friendlyDark, 0.04),
-        part(0.66, 0.07, 0.66, cx, 0.45, cz, hp === 1 ? p.friendlyDark : p.friendly, 0.035),
-        cylinder(0.17, 0.17, 0.03, cx, 0.495, cz, p.gold, 20),
-        star(0.12, cx, 0.51, cz, p.cream),
-        cylinder(0.018, 0.018, 0.5, cx + 0.33, 0.68, cz - 0.33, p.track, 6),
-        part(0.2, 0.11, 0.025, cx + 0.44, 0.86, cz - 0.33, p.gold, 0.012),
+        block(0.98, 0.07, 0.98, cx, 0.035, cz, p.steel, 0.02),
+        block(0.9, 0.06, 0.9, cx, 0.095, cz, p.steelLight, 0.02),
+        { ...block(0.72, 0.36, 0.72, cx, 0.3, cz, p.cream, 0.02), ao: 0.3 },
+        // Stepped roof: overhanging eave, drum and medallion.
+        part(0.88, 0.085, 0.88, cx, 0.5, cz, p.friendlyDark, 0.035),
+        part(0.72, 0.09, 0.72, cx, 0.575, cz, roof, 0.035),
+        cylinder(0.255, 0.285, 0.06, cx, 0.645, cz, p.friendlyDark, 16),
+        cylinder(0.215, 0.215, 0.025, cx, 0.683, cz, p.gold, 20),
+        star(0.17, cx, 0.695, cz, p.cream),
+        // South door with a lintel lamp and two steps.
+        block(0.24, 0.27, 0.05, cx, 0.255, cz + 0.365, p.friendlyDark, 0.02),
+        block(0.17, 0.22, 0.03, cx, 0.235, cz + 0.39, p.woodDark, 0.01),
+        block(0.3, 0.05, 0.14, cx, 0.15, cz + 0.42, stone, 0.012),
+        block(0.07, 0.05, 0.05, cx, 0.415, cz + 0.385, p.gold, 0.012),
+        // Tall mast and a swallow-tailed pennant.
+        cylinder(0.014, 0.022, 0.52, cx + 0.33, 0.79, cz - 0.33, p.track, 6),
+        cylinder(0.032, 0.032, 0.04, cx + 0.33, 1.06, cz - 0.33, p.gold, 8),
+        pennant(cx + 0.34, 0.93, cz - 0.33),
       ];
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1])
+          // Four battered corner buttresses carry the eave.
+          parts.push(cylinder(0.075, 0.115, 0.38, cx + sx * 0.35, 0.29, cz + sz * 0.35, stone, 8));
+        // Lit firing slits on both flanks and beside the door.
+        parts.push(
+          block(0.03, 0.07, 0.24, cx + sx * 0.36, 0.33, cz, p.ink, 0.005),
+          block(0.09, 0.09, 0.03, cx + sx * 0.2, 0.33, cz + 0.36, p.gold, 0.008),
+        );
+      }
       // Broad, dark roof scars are visible at board scale; the star remains intact.
       if (hp < BASE_MAX_HP)
-        parts.push({
-          ...part(0.2, 0.012, 0.045, cx + 0.2, 0.491, cz + 0.18, p.ink, 0.005),
-          ry: 0.4,
-        });
+        parts.push(
+          { ...block(0.24, 0.014, 0.07, cx + 0.23, 0.625, cz + 0.25, p.ink, 0.005), ry: 0.4 },
+          { ...block(0.13, 0.08, 0.1, cx + 0.4, 0.16, cz + 0.42, p.friendlyDark, 0.02), ry: 0.7 },
+          { ...block(0.09, 0.06, 0.08, cx + 0.28, 0.15, cz + 0.44, stone, 0.015), ry: 0.2 },
+        );
       if (hp === 1)
-        parts.push({
-          ...part(0.18, 0.012, 0.06, cx - 0.22, 0.491, cz - 0.17, p.ink, 0.005),
-          ry: -0.5,
-        });
+        parts.push(
+          { ...block(0.24, 0.014, 0.09, cx - 0.24, 0.625, cz - 0.24, p.ink, 0.005), ry: -0.5 },
+          { ...block(0.07, 0.014, 0.26, cx - 0.27, 0.626, cz + 0.12, p.ink, 0.005), ry: 0.3 },
+          { ...block(0.16, 0.09, 0.12, cx - 0.4, 0.165, cz + 0.42, p.friendlyDark, 0.02), ry: 0.5 },
+        );
       return parts;
     });
 }
 
-/** Two squat clay chips (24 triangles), wholly inside a missing quarter and below tracks. */
+/** Every normal points up, so subpixel cracks between tiles shade like the turf around them. */
+function groundTile() {
+  const g = new T.BoxGeometry(1, 0.075, 1);
+  const normal = g.attributes.normal;
+  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0);
+  return g;
+}
+
+/**
+ * One breakable quarter: three bonded courses around a mortar core. Alternate courses run
+ * across each other, so the quarter turns in brickFinish give four different wall faces.
+ */
+function brickGeometry() {
+  const clay = mix(p.brickLight, '#C98A5E', 0.16),
+    warm = mix(p.brick, '#C98A5E', 0.34),
+    pale = mix(p.brickLight, p.cream, 0.2);
+  const lower = mix(p.brickDark, '#A86F4A', 0.22);
+  const course = (y: number, h: number, across: boolean, a: string, b: string, dip = 0) =>
+    [-1, 1].map((side) => {
+      const offset = side * 0.1115;
+      const lift = side > 0 ? -dip : 0;
+      const [w, d] = across ? [0.445, 0.212] : [0.212, 0.445];
+      const c = side > 0 ? a : b;
+      const [x, z] = across ? [0, offset] : [offset, 0];
+      return { ...block(w, h + lift, d, x, y + lift / 2, z, c, 0.02), ao: 0.2 };
+    });
+  return bake([
+    { g: new T.BoxGeometry(0.405, 0.37, 0.405), x: 0, y: 0.185, z: 0, c: p.brickDark, ao: 0.4 },
+    ...course(0.065, 0.122, false, lower, p.brickDark),
+    ...course(0.2, 0.122, true, warm, clay),
+    ...course(0.338, 0.13, false, pale, clay, 0.022),
+  ]);
+}
+
+/** Riveted steel strongpoint: corner posts, ribbed flanks and a braced lid. */
+function steelGeometry() {
+  const parts: Part[] = [
+    { ...block(0.94, 0.12, 0.94, 0, 0.06, 0, p.steelDark, 0.03), ao: 0.3 },
+    { ...block(0.82, 0.34, 0.82, 0, 0.25, 0, mix(p.steelDark, p.steel, 0.3), 0.02), ao: 0.4 },
+    block(0.7, 0.035, 0.7, 0, 0.435, 0, p.steel, 0.012),
+    cylinder(0.12, 0.13, 0.045, 0, 0.47, 0, p.steelLight, 8),
+    cylinder(0.05, 0.05, 0.02, 0, 0.5, 0, p.steelDark, 6),
+  ];
+  for (const a of [-1, 1]) {
+    // Diagonal bracing, then three ribs on each flank.
+    parts.push({
+      ...block(0.86, 0.03, 0.085, 0, 0.459, 0, p.steelLight, 0.01),
+      ry: (a * Math.PI) / 4,
+    });
+    for (const u of [-0.2, 0, 0.2])
+      parts.push(
+        block(0.055, 0.25, 0.04, u, 0.25, a * 0.42, p.steel, 0.01),
+        block(0.04, 0.25, 0.055, a * 0.42, 0.25, u, p.steel, 0.01),
+      );
+    for (const b of [-1, 1])
+      parts.push(
+        block(0.17, 0.4, 0.17, a * 0.365, 0.29, b * 0.365, p.steelLight, 0.03),
+        cylinder(0.034, 0.04, 0.025, a * 0.365, 0.5, b * 0.365, p.steelHighlight, 8),
+      );
+  }
+  return bake(parts);
+}
+
+/** Broken clay scattered inside a missing quarter, below track height. */
 function rubbleGeometry() {
   return bake([
+    ...(
+      [
+        [0.09, 0.05, 0.07, 0.13, -0.12, p.brick, 0.8],
+        [0.06, 0.035, 0.08, -0.13, -0.09, p.brickLight, 0.2],
+        [0.05, 0.03, 0.045, 0.02, 0.13, p.brickDark, -0.5],
+      ] as const
+    ).map(([w, h, d, x, z, c, ry]) => ({ ...block(w, h, d, x, h / 2, z, c, 0.012), ry })),
     {
       g: new T.BoxGeometry(0.15, 0.025, 0.095),
       x: -0.07,
@@ -213,14 +322,14 @@ export class Terrain {
     this.ground = instance(
       scene,
       // Abutting tiles keep the soft checker rhythm without a dark spreadsheet-like grid.
-      new T.BoxGeometry(1, 0.075, 1),
-      new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
+      groundTile(),
+      worldGrain(new T.MeshLambertMaterial({ color: 0xffffff }), flockTexture(), 6.5, 0.42),
       map.width * map.height,
     );
     const cells = map.cells();
     this.details = new T.Mesh(
       surfaceDetails(map),
-      new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 1 }),
+      new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
     );
     this.details.name = 'surface-details';
     this.details.receiveShadow = true;
@@ -239,37 +348,9 @@ export class Terrain {
     for (const c of cells) this.paintGround(c.x, c.z, c.kind);
     this.ground.instanceMatrix.needsUpdate = true;
     if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
-    // Four breakable quarters. Warm sand-clay, a darker lower course and a slightly asymmetric
-    // beveled top produce hand-made variety without new geometry batches or collision changes.
-    const brick = bake([
-      {
-        g: new T.BoxGeometry(0.42, 0.17, 0.42),
-        x: 0,
-        y: 0.085,
-        z: 0,
-        c: p.brickDark,
-        ao: 0.25,
-      },
-      { ...part(0.44, 0.17, 0.4, 0.007, 0.258, -0.004, p.brickLight, 0.035), ao: 0.18 },
-    ]);
+    const brick = brickGeometry();
     const brickLayer = new TileLayer(scene, 'b', brick, true, cells);
-    // Heavy slate block: dark plinth, raised lighter plate and four rivets. Darker and cooler
-    // than the meadow so it reads as indestructible metal, not as a pale paper tile.
-    const steelParts: Part[] = [
-      { ...part(0.9, 0.3, 0.9, 0, 0.15, 0, p.steelDark, 0.05), ao: 0.25 },
-      part(0.84, 0.08, 0.84, 0, 0.33, 0, p.steel, 0.035),
-      part(0.6, 0.035, 0.6, 0, 0.383, 0, p.steelLight, 0.015),
-      { g: new T.BoxGeometry(0.44, 0.004, 0.045), x: 0, y: 0.402, z: -0.11, c: p.steelHighlight },
-      { g: new T.BoxGeometry(0.44, 0.004, 0.035), x: 0, y: 0.402, z: 0.11, c: p.steel, ao: 0 },
-    ];
-    for (const [rx, rz] of [
-      [-0.36, -0.36],
-      [0.36, -0.36],
-      [-0.36, 0.36],
-      [0.36, 0.36],
-    ])
-      steelParts.push(cylinder(0.035, 0.035, 0.03, rx, 0.389, rz, p.steelDark, 8));
-    const steel = bake(steelParts);
+    const steel = steelGeometry();
     const steelMaterial = new T.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.42,

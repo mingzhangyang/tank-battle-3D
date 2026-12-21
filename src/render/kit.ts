@@ -57,6 +57,73 @@ export function cylinder(
 ): Part {
   return { g: new T.CylinderGeometry(r1, r2, h, segments, 1), x, y, z, c, rx, rz, ao: 0.08 };
 }
+/** Flat-sided block with a chamfered top edge: a crisp cast toy piece for 18 triangles. */
+export function chamfer(w: number, h: number, d: number, b = 0.025) {
+  const ring = (inset: number, y: number) => {
+    const x = w / 2 - inset,
+      z = d / 2 - inset;
+    return [
+      [-x, y, z],
+      [x, y, z],
+      [x, y, -z],
+      [-x, y, -z],
+    ];
+  };
+  const rings = [ring(0, -h / 2), ring(0, h / 2 - b), ring(b, h / 2)];
+  const out: number[] = [];
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4,
+        [a, c] = [rings[r][i], rings[r][j]],
+        [e, g] = [rings[r + 1][i], rings[r + 1][j]];
+      out.push(...a, ...c, ...g, ...a, ...g, ...e);
+    }
+  const [a, c, e, g] = rings[2];
+  out.push(...a, ...c, ...e, ...a, ...e, ...g);
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(out, 3));
+  geometry.setAttribute(
+    'uv',
+    new T.Float32BufferAttribute(new Float32Array((out.length / 3) * 2), 2),
+  );
+  geometry.computeVertexNormals();
+  return geometry;
+}
+export function block(
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  y: number,
+  z: number,
+  c: string,
+  b = 0.025,
+): Part {
+  return { g: chamfer(w, h, d, b), x, y, z, c };
+}
+/**
+ * Extrudes a side silhouette across the model's width with a beveled rim. Points are
+ * [forward, height]; forward is -Z, matching the tanks. Eight triangles per point.
+ */
+export function profile(
+  points: readonly (readonly [number, number])[],
+  width: number,
+  bevel = 0.025,
+) {
+  const shape = new T.Shape(points.map(([u, y]) => new T.Vector2(u, y)));
+  const geometry = new T.ExtrudeGeometry(shape, {
+    depth: width - bevel * 2,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelOffset: -bevel,
+    bevelSegments: 1,
+  });
+  return geometry.translate(0, 0, bevel - width / 2).rotateY(Math.PI / 2);
+}
+/** Mix palette colours in linear space. */
+export function mix(a: string, b: string, amount: number) {
+  return '#' + C(a).lerp(C(b), amount).getHexString();
+}
 /**
  * Transforms, vertex-colours and merges parts into one geometry (disposes the inputs). Each part
  * gets a soft bottom-to-top value ramp so stacked toy pieces separate without outlines or maps.

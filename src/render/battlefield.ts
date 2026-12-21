@@ -5,12 +5,14 @@ import type { World } from '../core/world';
 import type { TileGrid } from '../maps/grid';
 import { CampaignMarkers } from './campaign';
 import { CameraImpulse } from './camera-impulse';
+import { createDesk } from './desk';
 import { Effects } from './effects';
 import { ProjectileLayer } from './projectiles';
 import type { Tier } from './quality';
 import { Stage } from './stage';
 import { TankLayer } from './tanks';
 import { Terrain } from './terrain';
+import { TreadLayer } from './treads';
 import { View } from './view';
 
 export class Battlefield {
@@ -19,6 +21,7 @@ export class Battlefield {
   private view: View;
   private terrain: Terrain;
   private tanks: TankLayer;
+  private treads: TreadLayer;
   private projectiles: ProjectileLayer;
   private effects: Effects;
   private shake = new CameraImpulse();
@@ -44,6 +47,8 @@ export class Battlefield {
       map.id,
     );
     this.terrain = new Terrain(this.scene, map);
+    createDesk(this.scene, map.width, map.height);
+    this.treads = new TreadLayer(this.scene);
     this.tanks = new TankLayer(this.scene);
     this.projectiles = new ProjectileLayer(this.scene);
     this.effects = new Effects(this.scene);
@@ -59,6 +64,7 @@ export class Battlefield {
     this.shake.reset();
     this.view.setShake(0);
     this.tanks.reset();
+    this.treads.reset();
     this.projectiles.reset();
   }
   setQuality(tier: Tier) {
@@ -82,10 +88,11 @@ export class Battlefield {
     this.stage.setTheme(world.map.id);
     this.terrain.sync(world.map, world.baseHp);
     this.terrain.animateWater(world.tick / HZ, !reduced && this.view.currentTier !== 'low');
+    this.treads.render(world);
     this.tanks.render(world, alpha, dt, reduced);
     this.projectiles.render(world, alpha);
     this.effects.render(dt, this.view.currentTier, reduced);
-    this.markers.render(world);
+    this.markers.render(world, reduced);
     this.view.setShake(this.shake.step(dt, reduced));
     this.renderer.render(this.scene, this.view.camera);
   }
@@ -138,12 +145,14 @@ export class Battlefield {
         if (o instanceof T.InstancedMesh) o.dispose();
       }
     });
+    this.markers.dispose();
     gs.forEach((g) => g.dispose());
     ms.forEach((m) => {
-      if (m instanceof T.MeshStandardMaterial) m.map?.dispose();
+      if (m instanceof T.MeshLambertMaterial) m.map?.dispose();
+      (m.userData.grain as T.Texture | undefined)?.dispose();
       m.dispose();
     });
-    this.view.sun.shadow.dispose();
+    this.view.dispose();
     this.renderer.dispose();
   }
 }

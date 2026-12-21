@@ -117,6 +117,10 @@
         "ground": "#8C9A82",
         "intensity": 1.2
       },
+      "studio": {
+        "intensity": 0.13,
+        "skyShare": 0.88
+      },
       "shadowRadiusTiles": 10
     }
   },
