@@ -3,7 +3,8 @@
 // on every tier (including Low, which has no shadow map) for one draw call.
 import * as T from 'three';
 import { TRAY_RIM_X, TRAY_RIM_Z, SHELF_DEPTH } from './framing';
-import { C, p } from './kit';
+import { BACKDROP, C, p } from './kit';
+import { plankTexture, worldGrain } from './studio';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 
 /** Table quad edge length in world units. The perspective camera sees about 37 tiles behind the
@@ -58,7 +59,7 @@ export function tableTexture(boardW: number, boardH: number, offsetX = 0.45, off
 }
 
 export class Stage {
-  readonly mesh: T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>;
+  readonly mesh: T.Mesh<T.PlaneGeometry, T.MeshLambertMaterial>;
   private theme: TerrainTheme | null = null;
   constructor(
     private scene: T.Scene,
@@ -76,19 +77,24 @@ export class Stage {
     g.rotateX(-Math.PI / 2);
     this.mesh = new T.Mesh(
       g,
-      new T.MeshStandardMaterial({
-        map: tableTexture(
-          boardW + TRAY_RIM_X * 2,
-          boardH + TRAY_RIM_Z * 2 + SHELF_DEPTH,
-          0.45,
-          0.7 - SHELF_DEPTH / 2,
-        ),
-        vertexColors: true,
-        roughness: 1,
-      }),
+      worldGrain(
+        new T.MeshLambertMaterial({
+          map: tableTexture(
+            boardW + TRAY_RIM_X * 2,
+            boardH + TRAY_RIM_Z * 2 + SHELF_DEPTH,
+            0.45,
+            0.7 - SHELF_DEPTH / 2,
+          ),
+          vertexColors: true,
+        }),
+        plankTexture(),
+        13,
+        0.62,
+      ),
     );
     // Sits just under the tray so it never z-fights with the slab's bottom bevel.
     this.mesh.position.set(cx, -0.63, cz);
+    this.mesh.renderOrder = BACKDROP.table;
     scene.add(this.mesh);
     this.setTheme(mapId);
   }

@@ -28,6 +28,9 @@ import type { BattleEvent, Command, Hit, PresentationEvent, Projectile, Tank, Te
 export type BattleRules = 'destructible' | 'training' | 'campaign';
 export { BASE_MAX_HP };
 
+/** Gives new players time to find the controls on the first field. */
+export const GENTLE_START = { shieldSeconds: 20, cooldown: 3 };
+
 export type WorldOptions = {
   /** Map to load; a fresh mutable grid is built for this World. Defaults to Meadow Depot. */
   map?: MapDefinition;
@@ -38,6 +41,8 @@ export type WorldOptions = {
   stage?: number;
   practice?: boolean;
   carry?: Carry;
+  /** Learning start: a timed depot shield, and a slower enemy cadence through the first wave. */
+  gentle?: { shieldSeconds: number; cooldown: number };
   /** Opt-in presentation details; disabled for deterministic fixtures and the lab. */
   presentation?: boolean;
 };
@@ -65,10 +70,12 @@ export class World {
   readonly rng: Rng;
   readonly map: TileGrid;
   readonly controller: TankController;
+  private readonly gentleCooldown: number;
   constructor(seed = FIXTURE_SEED, proxyCount = 6, options: WorldOptions = {}) {
     const def = options.map ?? MEADOW;
     this.rules = options.rules ?? 'training';
     this.feedback = options.presentation ? [] : undefined;
+    this.gentleCooldown = options.gentle?.cooldown ?? 1;
     this.rng = new Rng(seed);
     this.map = loadMap(def);
     this.controller =
@@ -88,6 +95,7 @@ export class World {
       this.playerTank.hp = PLAYER_HP;
       this.playerTank.protectedUntil = 2 * HZ;
       this.campaign = new Campaign(def, options.stage ?? 0, options.carry, options.practice);
+      this.campaign.pickups.baseShieldUntil = (options.gentle?.shieldSeconds ?? 0) * HZ;
       return;
     }
     let cells = this.map
@@ -262,7 +270,7 @@ export class World {
       return;
     tank.cooldown =
       this.campaign && tank.team === 'enemy'
-        ? [0, 48, 54, 84, 75, 36][tank.kind]
+        ? [0, 48, 54, 84, 75, 36][tank.kind] * (this.campaign.wave === 1 ? this.gentleCooldown : 1)
         : this.campaign && this.campaign.pickups.rapidUntil > this.tick
           ? 11
           : fireCooldown(tank);

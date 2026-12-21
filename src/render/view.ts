@@ -2,6 +2,7 @@ import * as T from 'three';
 import tokens from '../../art/design-tokens.json';
 import { frameField } from './framing';
 import { C } from './kit';
+import { studioTexture } from './studio';
 import { TIERS, shadowMapSize, shadowsEnabled, type Tier } from './quality';
 
 const light = tokens.world.lighting;
@@ -17,8 +18,10 @@ export class View {
   private width = 1;
   private height = 1;
   private readonly homeX: number;
+  private readonly studio = studioTexture();
+  private readonly sky = new T.HemisphereLight(light.sky.color, light.sky.ground);
   constructor(
-    scene: T.Scene,
+    private readonly scene: T.Scene,
     private renderer: T.WebGLRenderer,
     private readonly boardWidth: number,
     private readonly boardDepth: number,
@@ -30,7 +33,8 @@ export class View {
     // model forms and cast readable shadows.
     renderer.toneMapping = T.NeutralToneMapping;
     renderer.toneMappingExposure = light.exposure;
-    scene.add(new T.HemisphereLight(light.sky.color, light.sky.ground, light.sky.intensity));
+    scene.add(this.sky);
+    scene.environmentIntensity = light.studio.intensity;
     // Grazing fill picks out the right-hand bevels without a second shadow pass.
     const rim = new T.DirectionalLight(light.rim.color, light.rim.intensity);
     rim.position.set(cx + 9, 3, cz - 5);
@@ -80,7 +84,17 @@ export class View {
       this.sun.shadow.needsUpdate = true;
     }
     this.sun.castShadow = shadowsEnabled(tier);
+    // Reflections come from the studio panorama. It also replaces part of the sky fill;
+    // Low keeps the plain hemisphere and skips the extra texture reads.
+    const reflective = tier !== 'low';
+    this.scene.environment = reflective ? this.studio : null;
+    this.sky.intensity = light.sky.intensity * (reflective ? light.studio.skyShare : 1);
     this.resize(this.width, this.height);
+  }
+  dispose() {
+    this.scene.environment = null;
+    this.studio.dispose();
+    this.sun.shadow.dispose();
   }
   resize(width: number, height: number) {
     const ratio = Math.min(window.devicePixelRatio || 1, TIERS[this.tier].pixelRatioCap);

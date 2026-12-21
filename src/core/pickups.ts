@@ -73,7 +73,7 @@ export class Pickups {
         player.cooldown = Math.min(player.cooldown, 11);
         break;
       case 'reinforce':
-        this.baseShieldUntil = world.tick + 8 * HZ;
+        this.baseShieldUntil = Math.max(this.baseShieldUntil, world.tick + 8 * HZ);
         break;
     }
   }

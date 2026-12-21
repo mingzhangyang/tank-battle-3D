@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "test": "vitest run tests/world.test.ts tests/campaign-regression.test.ts tests/benchmark.test.ts tests/golden.test.ts tests/maps.test.ts tests/adaptive-quality.test.ts tests/terrain.test.ts tests/view.test.ts tests/tank-models.test.ts tests/effects.test.ts tests/audio.test.ts tests/stick.test.ts tests/progress.test.ts",
+    "test": "vitest run tests/world.test.ts tests/campaign-regression.test.ts tests/benchmark.test.ts tests/golden.test.ts tests/maps.test.ts tests/adaptive-quality.test.ts tests/terrain.test.ts tests/view.test.ts tests/tank-models.test.ts tests/effects.test.ts tests/visuals.test.ts tests/audio.test.ts tests/stick.test.ts tests/progress.test.ts",
     "test:browser": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -25,7 +25,7 @@
     "@types/three": "0.180.0",
     "prettier": "3.10.3",
     "typescript": "5.9.3",
-    "vite": "7.2.2",
-    "vitest": "3.2.4"
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
   }
 }

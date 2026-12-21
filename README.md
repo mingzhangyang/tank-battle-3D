@@ -50,6 +50,8 @@ for far-row readability and frame time are pending.
 
 **[T5 installation and release](docs/T5_RELEASE.md)** · Build with `npm run build` and serve with `npm run preview`. Open Settings and wait for “Ready to play offline.” Use Install game when offered, or Share → Add to Home Screen in iOS Safari. Close all game windows to apply a downloaded update.
 
+**T7 diorama pass** rebuilds the 3D art without touching the simulation. Walls are bonded clay courses, steel blocks are braced strongpoints, and the depot is a small bunker with a door, buttresses and visible damage. Tanks have sloped hulls, looped tracks and gun mantlets, and leave fading track prints. Each pickup has its own raised icon. High and Balanced add image-based light from a generated studio panorama. Low skips it. Desk props sit outside the tray. All geometry and textures are generated in code.
+
 Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 
 No external asset dependency, game engine installation, or CI workflow is needed to view the concept gallery.
@@ -60,11 +62,13 @@ No external asset dependency, game engine installation, or CI workflow is needed
 next field’s starting lives and score locally. **Continue** returns to that checkpoint even
 after a reload. Leaving a fight discards progress within that field. Starting over, resetting
 a campaign, losing the run or finishing the final field clears the checkpoint. The best campaign
-score stays on the title screen. “Session only” means browser storage is unavailable.
+score stays on the title screen. Reset asks for a second press when it would erase a checkpoint. “Session only” means browser storage is unavailable.
 
 **Field guide → Practice** starts a single field with fresh lives. Reset and Play again
 repeat that field. Practice, custom maps and laboratory runs leave campaign records alone.
 
+- **Meadow Depot** shields the depot for the first 20 seconds. Enemies fire at a third of their usual rate until
+  four are down.
 - **Clay Citadel** starts two tiles east of the depot. Cross the open back row to intercept
   either flank. See the [five-field replay and input comparisons](docs/T6_BALANCE.md).
 - **Twin Locks** starts on the left bank. Hold the depot for 55 seconds or clear all 12 tanks.

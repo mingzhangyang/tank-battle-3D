@@ -1,7 +1,7 @@
 {
   "name": "Pocket Battlefield",
   "short_name": "Battlefield",
-  "description": "Defend your base across three miniature tank battlefields.",
+  "description": "Defend your base across five miniature tank battlefields.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

@@ -74,6 +74,7 @@ export class Menu {
   private editor = node('editor-screen');
   private guide = node('stage-screen');
   private resume = document.createElement('button');
+  private leaving = false;
   constructor(
     signal: AbortSignal,
     start: (practice?: MapDefinition, checkpoint?: Checkpoint) => void,
@@ -101,14 +102,14 @@ export class Menu {
       practice.textContent = 'Practice';
       practice.setAttribute('aria-label', 'Practice ' + stage.name);
       practice.onclick = () => {
-        this.front.close();
+        this.leave();
         start(stage);
       };
       card.append(cover(stage), step, title, description, practice);
       node('stage-cards').append(card);
     }
     bindEditor(signal, (map) => {
-      this.front.close();
+      this.leave();
       start(map);
     });
     node('show-editor').addEventListener(
@@ -131,7 +132,7 @@ export class Menu {
       () => {
         const saved = this.progress?.checkpoint;
         if (!saved) return;
-        this.front.close();
+        this.leave();
         start(undefined, saved);
       },
       { signal },
@@ -146,7 +147,7 @@ export class Menu {
       )
         return;
       this.progress?.restart();
-      this.front.close();
+      this.leave();
       start();
     };
     for (const id of ['start-campaign', 'guide-start'])
@@ -161,6 +162,24 @@ export class Menu {
       },
       { signal },
     );
+    // Chrome closes a dialog on a repeated Escape even when cancel is prevented. Handle the
+    // key first, and reopen the title if a close request still gets through (Android Back).
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || event.isComposing || !this.open || this.settings.open) return;
+        event.preventDefault();
+        if (!event.repeat && this.home.hidden) this.showHome();
+      },
+      { signal },
+    );
+    this.front.addEventListener(
+      'close',
+      () => {
+        if (!this.leaving && !this.front.open) this.showHome();
+      },
+      { signal },
+    );
     const openSettings = () => {
       beforeSettings();
       if (!this.settings.open) this.settings.showModal();
@@ -171,7 +190,13 @@ export class Menu {
   get open() {
     return this.front.open;
   }
+  /** Close the title on purpose, to start a field or show a failure. */
+  private leave() {
+    this.leaving = true;
+    this.front.close();
+  }
   showHome() {
+    this.leaving = false;
     const start = node('start-campaign');
     const saved = this.progress?.checkpoint;
     start.classList.toggle('primary-button', !saved);
@@ -202,6 +227,6 @@ export class Menu {
   }
   close() {
     if (this.settings.open) this.settings.close();
-    if (this.front.open) this.front.close();
+    if (this.front.open) this.leave();
   }
 }

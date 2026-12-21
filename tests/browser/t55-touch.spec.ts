@@ -414,6 +414,32 @@ for (const { notched, ...size } of layouts) {
   }
 }
 
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 667, height: 375 },
+  { width: 320, height: 568 },
+]) {
+  test(`${size.width}×${size.height} fits the longest status note`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: size, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await startCampaign(page, '/?quality=low');
+    await page.locator('#pause').click();
+    // The game uses the system font, so wrapping varies by device; a wide face is the hard case.
+    await page.addStyleTag({ content: ":root { font-family: 'DejaVu Sans', Verdana }" });
+    // Every note at once: the HUD grows, but must not push the stick off the screen.
+    const bottom = await page.evaluate(() => {
+      document.querySelector('#campaign-note')!.textContent =
+        'Clear in 114s · Depot under fire! · Siege · 2 HP · Pickup: Depot repair · Rapid fire · Depot shield';
+      return Math.max(
+        document.documentElement.scrollHeight,
+        document.querySelector('#stick')!.getBoundingClientRect().bottom,
+      );
+    });
+    expect(bottom).toBeLessThanOrEqual(size.height);
+    await context.close();
+  });
+}
+
 test('desktop mouse can drive the stick and keyboard still plays', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   // Low tier keeps CI's software GPU responsive; input paths do not depend on the tier.
