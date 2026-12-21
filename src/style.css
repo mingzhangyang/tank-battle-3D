@@ -973,7 +973,7 @@ input:focus-visible,
   }
   .viewport {
     min-height: 180px;
-    max-height: max(180px, calc(100dvh - 343px - var(--safe-top) - var(--safe-bottom)));
+    max-height: max(180px, calc(100dvh - 347px - var(--safe-top) - var(--safe-bottom)));
   }
   .controls {
     padding-block: 4px;
@@ -1404,6 +1404,22 @@ html {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+/* Smallest landscape phones: leave room for a wrapped status note above the stick. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .shell {
+    row-gap: 3px;
+  }
+  .eyebrow {
+    display: none;
+  }
+  .hud {
+    gap: 2px 8px;
+    padding: 5px 9px;
+  }
+  .stick {
+    --stick: 104px;
   }
 }
 .stick.disabled {

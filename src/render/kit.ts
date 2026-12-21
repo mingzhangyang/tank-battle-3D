@@ -8,12 +8,11 @@ export const p = tokens.palette;
 export const C = (hex: string) => new T.Color(hex);
 /** Scratch transform reused for instance matrices. */
 export const O = new T.Object3D();
-/** Shared vertex-coloured material for baked tank and terrain kits. */
-export const colorMat = new T.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.72,
-  metalness: 0,
-});
+/** Shared matte material for baked terrain kits. Lambert keeps these large surfaces free of
+ * environment reads; reflections belong to tanks, steel and water. */
+export const colorMat = new T.MeshLambertMaterial({ vertexColors: true });
+/** Opaque backdrops draw after the models standing on them, so hidden pixels are never shaded. */
+export const BACKDROP = { ground: 1, tray: 2, table: 3 } as const;
 export type Part = {
   g: T.BufferGeometry;
   x: number;

@@ -65,7 +65,13 @@ export class CampaignMarkers {
     this.rings = instance(
       scene,
       geometry,
-      new T.MeshBasicMaterial({ color: 0xffffff, depthWrite: false, side: T.DoubleSide }),
+      // The transparent pass runs after the ground, which is drawn last among opaque models.
+      new T.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        depthWrite: false,
+        side: T.DoubleSide,
+      }),
       12,
     );
     this.rings.receiveShadow = false;

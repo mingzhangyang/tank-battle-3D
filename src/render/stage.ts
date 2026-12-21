@@ -3,7 +3,7 @@
 // on every tier (including Low, which has no shadow map) for one draw call.
 import * as T from 'three';
 import { TRAY_RIM_X, TRAY_RIM_Z, SHELF_DEPTH } from './framing';
-import { C, p } from './kit';
+import { BACKDROP, C, p } from './kit';
 import { plankTexture, worldGrain } from './studio';
 import { themeFor, type TerrainTheme } from './terrain-theme';
 
@@ -94,6 +94,7 @@ export class Stage {
     );
     // Sits just under the tray so it never z-fights with the slab's bottom bevel.
     this.mesh.position.set(cx, -0.63, cz);
+    this.mesh.renderOrder = BACKDROP.table;
     scene.add(this.mesh);
     this.setTheme(mapId);
   }

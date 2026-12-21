@@ -5,6 +5,7 @@ import { BASE_MAX_HP } from '../core/world';
 import type { Cell, GroundPaths, TileGrid } from '../maps/grid';
 import { QUARTERS, quarterX, quarterZ, type HitKind, type TileKind } from '../maps/schema';
 import {
+  BACKDROP,
   C,
   contactPatch,
   contactMaterial,
@@ -37,7 +38,7 @@ class TileLayer {
     private shadow: boolean,
     cells: readonly Cell[],
     private tint?: string,
-    private material = colorMat,
+    private material: T.Material = colorMat,
   ) {
     const own = this.instances(cells);
     this.mesh = instance(scene, geometry, material, own.length, shadow);
@@ -298,7 +299,7 @@ export class Terrain {
   private rubbleKeys: number[] = [];
   private theme: TerrainTheme;
   private readonly scenery: T.Mesh;
-  private readonly tray: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  private readonly tray: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>;
   private map: TileGrid;
   private version: number;
   /** Tile kinds currently drawn, row-major; diffed against the grid on sync. */
@@ -311,6 +312,7 @@ export class Terrain {
     this.tray = new T.Mesh(trayGeometry(map.width, map.height, this.theme), colorMat.clone());
     this.tray.material.color.set(this.theme.trayTint);
     this.tray.name = 'tray';
+    this.tray.renderOrder = BACKDROP.tray;
     this.tray.position.set(map.width / 2, 0, map.height / 2);
     this.tray.receiveShadow = true;
     scene.add(this.tray);
@@ -326,6 +328,7 @@ export class Terrain {
       worldGrain(new T.MeshLambertMaterial({ color: 0xffffff }), flockTexture(), 6.5, 0.42),
       map.width * map.height,
     );
+    this.ground.renderOrder = BACKDROP.ground;
     const cells = map.cells();
     this.details = new T.Mesh(
       surfaceDetails(map),

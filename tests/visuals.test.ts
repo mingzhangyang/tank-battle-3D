@@ -4,7 +4,13 @@ import { FIXTURE_SEED } from '../src/core/fixture';
 import { PICKUP_KINDS } from '../src/core/pickups';
 import { World } from '../src/core/world';
 import { CampaignMarkers, pickupGeometry } from '../src/render/campaign';
-import { deskGeometry } from '../src/render/desk';
+import { loadMap } from '../src/maps/loader';
+import { MEADOW } from '../src/maps/meadow';
+import { createDesk, deskGeometry } from '../src/render/desk';
+import { ProjectileLayer } from '../src/render/projectiles';
+import { Stage } from '../src/render/stage';
+import { TankLayer } from '../src/render/tanks';
+import { Terrain } from '../src/render/terrain';
 import { TRAY_RIM_X, TRAY_RIM_Z, SHELF_DEPTH } from '../src/render/framing';
 import { flockTexture, plankTexture, studioTexture } from '../src/render/studio';
 import { TreadLayer } from '../src/render/treads';
@@ -132,4 +138,23 @@ describe('pickup tokens', () => {
     expect(pose(10, true)).toEqual(pose(50, true));
     expect(pose(10, false)).not.toEqual(pose(50, false));
   });
+});
+
+it('draws backdrops after the models and never over ground markers', () => {
+  const scene = new T.Scene();
+  new Stage(scene, 6.5, 6.5, 13, 13);
+  new Terrain(scene, loadMap(MEADOW));
+  createDesk(scene, 13, 13);
+  new TreadLayer(scene);
+  new TankLayer(scene);
+  new ProjectileLayer(scene);
+  new CampaignMarkers(scene);
+  const meshes = scene.children.filter((o): o is T.Mesh => o instanceof T.Mesh);
+  expect(meshes.filter((m) => m.renderOrder > 0)).toHaveLength(3);
+  for (const mesh of meshes) {
+    const material = mesh.material as T.Material;
+    // An opaque marker that skips depth would be painted over by the ground.
+    if (!material.depthWrite) expect(material.transparent).toBe(true);
+    if (mesh.renderOrder > 0) expect(material.transparent).toBe(false);
+  }
 });
