@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 
 // Include lazy chunks too. Integrity checks reject mixed releases and HTML fallbacks.
+// The share image is only for link previews on other sites.
 const files = (await readdir('dist', { recursive: true, withFileTypes: true })).filter(
-  (entry) => entry.isFile() && !['sw.js', '_headers'].includes(entry.name),
+  (entry) => entry.isFile() && !['sw.js', '_headers', 'share.jpg'].includes(entry.name),
 );
 const digest = (data) => createHash('sha256').update(data).digest('base64');
 const assets = {};

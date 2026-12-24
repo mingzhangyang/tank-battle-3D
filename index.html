@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#174941" />
+    <meta
+      name="description"
+      content="Defend your depot across five miniature tank battlefields. A 3D arcade game with a map editor that plays in your browser, on phones and offline."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Pocket Battlefield" />
+    <meta
+      property="og:description"
+      content="Five miniature battlefields, one little tank. Keep the depot standing."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon-192.png" />
@@ -51,6 +62,11 @@
             aria-label="Three-dimensional miniature tank battlefield"
           ></canvas>
           <div class="loading" id="loading" role="status">Preparing the miniature battlefield…</div>
+          <noscript
+            ><p class="loading">
+              Pocket Battlefield needs JavaScript. Turn it on and reload to play.
+            </p></noscript
+          >
           <div class="overlay" id="overlay" role="region" aria-labelledby="overlay-title" hidden>
             <div>
               <div class="result-seal" id="result-seal" aria-hidden="true" hidden>
@@ -131,7 +147,6 @@
       </section>
       <footer>
         <span>POCKET BATTLEFIELD · An original tabletop game</span>
-        <a href="?benchmark=1&quality=balanced">Performance laboratory</a>
       </footer>
       <dialog id="front-menu" class="field-dialog front-menu" aria-labelledby="front-title">
         <div id="home-screen" class="home-screen">
@@ -266,6 +281,11 @@
         <p class="settings-note">Motion follows your device's reduced-motion preference.</p>
         <p id="offline-status" class="settings-note" role="status" hidden></p>
         <button id="install" type="button" hidden>Install game</button>
+        <p class="settings-note">
+          <a href="./third-party-licenses.txt" target="_blank" rel="noopener"
+            >Open-source licenses</a
+          >
+        </p>
         <form method="dialog">
           <button id="settings-done" class="primary-button" type="submit">Done</button>
         </form>

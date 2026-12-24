@@ -4,7 +4,7 @@
 
 Use Node 22. Run `npm ci`, `npm test`, `npm run build`, `npx playwright install chromium` and `npm run test:browser`. To use a local Chromium set `CHROMIUM_PATH` to its executable. Run `npm run preview` on localhost. The development server does not register a worker.
 
-The build generates a worker from the actual output, including lazy assets. Each file must pass an integrity check before the new cache can activate. Disable HTML rewriting and script injection on the host. Diagnostic query parameters still reach the game through the page URL. The worker stores only build files. Offline access requires a successful online load and available browser storage. Clearing site data or storage eviction requires another online visit. Closing the app ends the current match.
+The build generates a worker from the actual output, including lazy assets. Each file must pass an integrity check before the new cache can activate. Disable HTML rewriting and script injection on the host. Diagnostic query parameters still reach the game through the page URL. The worker stores only build files, without `share.jpg`, which only other sites request. The build also writes the three.js license to `third-party-licenses.txt`, linked from Settings. Offline access requires a successful online load and available browser storage. Clearing site data or storage eviction requires another online visit. Closing the app ends the current match.
 
 ## T5.12 device verification — pending
 
@@ -15,6 +15,8 @@ Complete the [physical checklist](T5_9_VALIDATION.md#physical-acceptance-checkli
 3. Restore connectivity and open another tab after an update. Verify the existing game stays playable and Settings shows the waiting update. Close every game window and relaunch. Confirm the new version and repeat offline.
 
 ## T5.13 Cloudflare Workers Static Assets — pending
+
+Build with the public address so shared links show the preview image, for example `SITE_URL=https://example.com/ npm run build`. The build warns when it is missing.
 
 Confirm the target account and Worker name in `wrangler.jsonc` before publishing. Use an authenticated Wrangler 4 session. Run `npx wrangler@4 whoami` and `npx wrangler@4 deploy --dry-run` after a clean build. Record the current deployment ID with `npx wrangler@4 deployments list` for an existing Worker. Run `npx wrangler@4 deploy` from the repository root. Only the built static directory is served.
 

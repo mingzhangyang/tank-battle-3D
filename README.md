@@ -24,7 +24,7 @@ TypeScript + Vite + Three.js; WebGL 2 first. A deterministic 2D simulation drive
 
 ## Status
 
-**T6 campaign and map editor are playable offline. Physical acceptance and production release are pending.**
+**1.0.0 is ready for release. The five-field campaign and map editor are playable offline. Acceptance on physical phones and the production deployment are pending.**
 Five playable campaign boards, enemy AI, three hits per player tank, three lives, respawn protection, waves,
 scoring, pickups and stage progression, with stage palettes, combat effects, original audio and
 a unified field-kit interface. The T1 fixed laboratory remains separate. Listening, art sign-off
@@ -52,7 +52,7 @@ for far-row readability and frame time are pending.
 
 **T7 diorama pass** rebuilds the 3D art without touching the simulation. Walls are bonded clay courses, steel blocks are braced strongpoints, and the depot is a small bunker with a door, buttresses and visible damage. Tanks have sloped hulls, looped tracks and gun mantlets, and leave fading track prints. Each pickup has its own raised icon. High and Balanced add image-based light from a generated studio panorama. Low skips it. Desk props sit outside the tray. All geometry and textures are generated in code.
 
-Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open the Performance laboratory in the footer for repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
+Run with Node 22: `npm ci`, then `npm run dev`. Format with `npm run format`. Open `/?benchmark=1&quality=balanced` for the Performance laboratory and repeatable benchmarks. See [T1 validation and limitations](docs/T1_VALIDATION.md). The T0 SVGs remain original art targets, not game screenshots; the historical pre-T2 render is in [docs/screenshots](docs/screenshots/after-desktop-high.png).
 
 No external asset dependency, game engine installation, or CI workflow is needed to view the concept gallery.
 
