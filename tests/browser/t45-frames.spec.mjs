@@ -52,6 +52,9 @@ const frames = [
   },
 ];
 
+// CI gives each of these fields its own machine: two desktop High replays at once can time out.
+const fields = ['@meadow', '@river', '@citadel'];
+
 test('standalone replay report keeps renderer metadata without visible diagnostics', async ({
   page,
 }) => {
@@ -80,14 +83,15 @@ test('standalone replay report keeps renderer metadata without visible diagnosti
 });
 
 for (const shot of frames) {
-  test(`T4.5 golden frame: ${shot.name}`, async ({ browser, baseURL }, info) => {
+  const replay = !shot.screen && !shot.scene;
+  const tag = (replay && fields[shot.stage]) || [];
+  test(`T4.5 golden frame: ${shot.name}`, { tag }, async ({ browser, baseURL }, info) => {
     const viewport = shot.viewport ?? desktop;
     const quality = shot.quality ?? (shot.viewport ? 'balanced' : 'high');
     const reducedMotion = shot.reduced ? 'reduce' : 'no-preference';
     // Desktop High at DPR 2 can be slow on CI's software GPU, including PNG readback.
     // Keep the exact replay and image settings; this timeout is not a performance budget.
-    if (!shot.screen && !shot.scene)
-      test.setTimeout(quality === 'high' && !shot.viewport ? 240_000 : 120_000);
+    if (replay) test.setTimeout(quality === 'high' && !shot.viewport ? 240_000 : 120_000);
     const context = await browser.newContext({
       viewport,
       deviceScaleFactor: 2,
