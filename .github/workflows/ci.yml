@@ -6,10 +6,14 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A new commit replaces the running checks of the same pull request. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
-  verify:
+  checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,13 +26,38 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: python3 -m unittest discover -s tests -p test_gallery_contrast.py
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Three shards spread the slow High golden frames; four put them all in one.
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: t1-validation
-          path: |
-            playwright-report/
-            test-results/
+          name: t1-validation-${{ matrix.shard }}
+          path: test-results/
           if-no-files-found: ignore
+  # The one check to require before merging. It must always run: GitHub counts a skipped check as passed.
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [checks, browser]
+    if: always()
+    steps:
+      - run: test "$CHECKS" = success && test "$BROWSER" = success
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          BROWSER: ${{ needs.browser.result }}
