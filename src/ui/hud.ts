@@ -145,6 +145,11 @@ export class Hud {
         this.stats.textContent = tier.toUpperCase() + ' · ' + drawCalls + ' DC';
     }
   }
+  /** Returns the keyboard to play: the live field, or the open overlay's main action. */
+  focusPlay() {
+    if (this.overlay.hidden) this.canvas.focus({ preventScroll: true });
+    else this.resume.focus();
+  }
   showPaused(value: boolean) {
     this.pause.textContent = value ? 'Resume' : 'Pause';
     this.pause.setAttribute('aria-pressed', String(value));
@@ -157,8 +162,7 @@ export class Hud {
     this.overlayTitle.textContent = 'Paused';
     this.overlayText.textContent = 'The battlefield is resting.';
     this.resume.textContent = 'Resume';
-    if (value) this.resume.focus();
-    else this.canvas.focus({ preventScroll: true });
+    this.focusPlay();
   }
   showResult(campaign: Campaign) {
     const cleared = campaign.status === 'cleared';

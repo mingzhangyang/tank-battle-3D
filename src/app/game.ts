@@ -16,6 +16,7 @@ import type { Hud } from '../ui/hud';
 import { AdaptiveQuality } from './adaptive-quality';
 import { Benchmark } from './benchmark';
 import { downloadReport, parseFixture } from './lab';
+import { readQuality, saveQuality } from './quality-preference';
 
 /** Enemy proxies in the normal-load fixture (matches the campaign enemy cap). */
 const NORMAL_PROXIES = 6;
@@ -25,11 +26,11 @@ const RESET_CONFIRM_MS = 2600;
 export class Game {
   private readonly params = new URLSearchParams(location.search);
   private readonly capture = this.params.get('capture') === '1';
-  private readonly progress = ['benchmark', 'capture', 'profile'].some((key) =>
+  /** Diagnostic routes never read or write the player's saved progress and preferences. */
+  private readonly diagnostic = ['benchmark', 'capture', 'profile'].some((key) =>
     this.params.has(key),
-  )
-    ? undefined
-    : new CampaignProgress();
+  );
+  private readonly progress = this.diagnostic ? undefined : new CampaignProgress();
   private practice?: (typeof STAGES)[number];
   private menu: Menu | undefined;
   private profile: GameplayProfile | undefined;
@@ -63,7 +64,9 @@ export class Game {
     requestedTier: Tier | null,
   ) {
     this.adaptive = new AdaptiveQuality(initialTier);
-    this.tier = requestedTier ?? initialTier;
+    const saved = requestedTier || this.diagnostic ? null : readQuality();
+    if (saved) hud.quality.value = saved;
+    this.tier = requestedTier ?? saved ?? initialTier;
     if (this.params.has('profile') && requestedTier && this.audio.enabled)
       this.profile = new GameplayProfile(requestedTier);
   }
@@ -230,8 +233,12 @@ export class Game {
       );
       hud.quality.addEventListener(
         'change',
-        () =>
-          this.setTier(isTier(hud.quality.value) ? hud.quality.value : this.adaptive.initialTier),
+        () => {
+          const tier = isTier(hud.quality.value) ? hud.quality.value : null;
+          if (!this.diagnostic) saveQuality(tier);
+          this.adaptive.restart();
+          this.setTier(tier ?? this.adaptive.initialTier);
+        },
         { signal },
       );
       hud.startBench.addEventListener('click', () => this.startLab(), { signal });
@@ -268,7 +275,7 @@ export class Game {
       console.error(error);
       this.fail(
         'WebGL 2 unavailable',
-        'This prototype needs WebGL 2. Enable hardware acceleration or try another current browser.',
+        'Pocket Battlefield needs WebGL 2. Enable hardware acceleration or try another current browser.',
       );
       hud.resume.onclick = () => location.reload();
     }
@@ -364,6 +371,9 @@ export class Game {
     }
     this.resetArmedUntil = performance.now() + RESET_CONFIRM_MS;
     this.hud.armReset(true, touch ? 'Tap again' : 'Click again');
+    // A clicked button keeps focus, so the next Space would confirm instead of firing.
+    // Keyboard activation (detail 0) stays on the button to allow its second press.
+    if ((event as UIEvent).detail > 0) this.hud.focusPlay();
     clearTimeout(this.resetTimer);
     this.resetTimer = window.setTimeout(() => this.disarmReset(), RESET_CONFIRM_MS);
     return true;

@@ -31,6 +31,10 @@ export class Input {
     window.addEventListener(
       'keydown',
       (e) => {
+        // macOS sends no keyup for a letter released while Command is down.
+        if (e.key === 'Meta') this.clear();
+        // Browser and system shortcuts are not game input.
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         // Preserve native keyboard navigation and scrolling in modal menus.
         if (document.querySelector('dialog[open]')) return;
         if (
