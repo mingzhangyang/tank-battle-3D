@@ -9,7 +9,7 @@ digests are retained for comparison. Do not start T2 without the mobile evidence
 
 ## Run locally
 
-Node 22 recommended (minimum 20.19). In a network-enabled environment:
+Node 24 recommended (minimum 20.19). In a network-enabled environment:
 
 ```sh
 npm install
