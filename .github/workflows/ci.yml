@@ -27,13 +27,20 @@ jobs:
       - run: npm run build
       - run: python3 -m unittest discover -s tests -p test_gallery_contrast.py
   browser:
+    name: browser (${{ matrix.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # Three shards spread the slow High golden frames; four put them all in one.
-        shard: [1, 2, 3]
+        # Each field has one slow High golden frame, so each gets its own machine.
+        # Every other test, including new ones, runs in the general groups.
+        include:
+          - { name: meadow, tests: '--grep @meadow' }
+          - { name: river, tests: '--grep @river' }
+          - { name: citadel, tests: '--grep @citadel' }
+          - { name: general-1, tests: '--grep-invert "@meadow|@river|@citadel" --shard=1/2' }
+          - { name: general-2, tests: '--grep-invert "@meadow|@river|@citadel" --shard=2/2' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,11 +50,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:browser -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - run: npm run test:browser -- ${{ matrix.tests }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: t1-validation-${{ matrix.shard }}
+          name: t1-validation-${{ matrix.name }}
           path: test-results/
           if-no-files-found: ignore
   # The one check to require before merging. It must always run: GitHub counts a skipped check as passed.

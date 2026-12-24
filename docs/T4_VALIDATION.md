@@ -180,7 +180,7 @@ npx playwright test tests/browser/t45-frames.spec.mjs
 ```
 
 Each T4.5 frame test writes PNG and JSON under `test-results/`; the standard public PR CI
-uploads that directory in the `t1-validation-1` to `-3` artifacts, one per shard. The manifest gives seed,
+uploads that directory in one `t1-validation-*` artifact per browser job. The manifest gives seed,
 tick, scene, viewport, DPR, quality, reduced-motion and GL counts. The still fixtures
 deliberately arrange art states; they are not proof that gameplay produces those outcomes.
 The legacy `scripts/art-frames.mjs` continues to support matched before/after runs against
