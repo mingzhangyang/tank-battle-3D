@@ -28,6 +28,8 @@ For automatic deployment, connect the repository in Cloudflare Workers Builds. C
 | Deploy command       | `npx wrangler@4 deploy`               |
 | Build variable       | `SITE_URL=https://tank.orangely.xyz/` |
 
+Pull requests get their own preview address through the default Preview command, `npx wrangler preview`. It needs the empty `previews` block in `wrangler.jsonc`.
+
 Add the domain under Settings → Domains & Routes → Custom Domain. The zone must be active in the same account, without an existing CNAME for `tank`. Keep routes out of `wrangler.jsonc`, or the next deployment replaces the domain set in the dashboard. A changed page fails the worker's integrity check and offline play cannot install. The `no-transform` header prevents automatic Web Analytics injection, so keep it, and do not enable other HTML rewriting for this hostname.
 
 To deploy by hand:
