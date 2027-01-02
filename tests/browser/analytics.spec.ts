@@ -34,7 +34,10 @@ test('the public site counts visits once, and only after the page has loaded', a
   await expect(tag(page)).toHaveCount(1);
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { counted?: string[] }).counted))
-    .toEqual(['complete', expect.stringMatching(/^\{"token":"[0-9a-f]{32}"\}$/)]);
+    .toEqual([
+      'complete',
+      expect.stringMatching(/^\{"token":"[0-9a-f]{32}","send":\{"to":"\/cdn-cgi\/rum"\}\}$/),
+    ]);
   expect(requests).toBe(1);
 });
 
